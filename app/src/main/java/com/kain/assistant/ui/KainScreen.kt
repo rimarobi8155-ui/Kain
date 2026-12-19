@@ -243,7 +243,124 @@ private fun HudTopBar(
                         contentDescription = "AI API beállítások",
                         tint = HudCyanPrimary,
                         modifier = Modifier.size(18.dp)
-                    )            Spacer(modifier = Modifier.height(6.dp))
+                    )
+                    Text(
+                        text = "AI API",
+                        color = HudTextPrimary,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        letterSpacing = 1.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabletHudLayout(
+    uiState: KainUiState,
+    onCoreTap: () -> Unit,
+    onSendText: (String) -> Unit,
+    onClearHistory: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CoreStatusSection(
+            uiState = uiState,
+            onCoreTap = onCoreTap,
+            isCompact = false,
+            modifier = Modifier
+                .weight(0.42f)
+                .fillMaxHeight()
+        )
+
+        ConversationPanel(
+            messages = uiState.messages,
+            onSendText = onSendText,
+            onClearHistory = onClearHistory,
+            modifier = Modifier
+                .weight(0.58f)
+                .fillMaxHeight()
+        )
+    }
+}
+
+@Composable
+private fun PhoneHudLayout(
+    uiState: KainUiState,
+    onCoreTap: () -> Unit,
+    onSendText: (String) -> Unit,
+    onClearHistory: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CoreStatusSection(
+            uiState = uiState,
+            onCoreTap = onCoreTap,
+            isCompact = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        ConversationPanel(
+            messages = uiState.messages,
+            onSendText = onSendText,
+            onClearHistory = onClearHistory,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun CoreStatusSection(
+    uiState: KainUiState,
+    onCoreTap: () -> Unit,
+    isCompact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        JarvisCoreMic(
+            assistantState = uiState.assistantState,
+            onTap = onCoreTap
+        )
+
+        Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 14.dp))
+
+        val statusLabel = when (uiState.assistantState) {
+            AssistantState.IDLE -> "RENDSZER KÉSZENLÉTBEN"
+            AssistantState.LISTENING -> "HANGPARANCS FIGYELÉSE..."
+            AssistantState.PROCESSING -> "ADATFELDOLGOZÁS..."
+            AssistantState.SPEAKING -> "VÁLASZ KÖZLÉSE..."
+        }
+
+        Text(
+            text = statusLabel,
+            color = HudCyanPrimary,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (isCompact) 11.sp else 13.sp,
+            letterSpacing = 1.5.sp,
+            textAlign = TextAlign.Center
+        )
+
+        val liveTranscript = uiState.partialTranscript.ifBlank { uiState.errorMessage.orEmpty() }
+        if (liveTranscript.isNotBlank()) {
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = liveTranscript,
                 color = if (uiState.errorMessage != null) HudCrimsonAlert else HudTextSecondary,
