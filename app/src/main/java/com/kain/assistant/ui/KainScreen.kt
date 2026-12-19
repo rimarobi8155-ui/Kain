@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
@@ -357,21 +356,6 @@ private fun CoreStatusSection(
             letterSpacing = 1.5.sp,
             textAlign = TextAlign.Center
         )
-
-        val liveTranscript = uiState.partialTranscript.ifBlank { uiState.errorMessage.orEmpty() }
-        if (liveTranscript.isNotBlank()) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = liveTranscript,
-                color = if (uiState.errorMessage != null) HudCrimsonAlert else HudTextSecondary,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-        }
     }
 }
 
