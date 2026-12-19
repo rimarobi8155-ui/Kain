@@ -243,174 +243,58 @@ private fun HudTopBar(
                         contentDescription = "AI API beállítások",
                         tint = HudCyanPrimary,
                         modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "AI API",
-                        color = HudTextPrimary,
-Körültekintően használja a kódot.
-fontFamily = FontFamily.Monospace,
-fontWeight = FontWeight.Bold,
-fontSize = 12.sp,
-letterSpacing = 1.sp
-)
+                    )            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = liveTranscript,
+                color = if (uiState.errorMessage != null) HudCrimsonAlert else HudTextSecondary,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
+    }
 }
-}
-}
-}
-}
-@Composable
-private fun TabletHudLayout(
-uiState: KainUiState,
-onCoreTap: () -> Unit,
-onSendText: (String) -> Unit,
-onClearHistory: () -> Unit,
-modifier: Modifier = Modifier
-) {
-Row(
-modifier = modifier.fillMaxWidth(),
-horizontalArrangement = Arrangement.spacedBy(16.dp),
-verticalAlignment = Alignment.CenterVertically
-) {
-CoreStatusSection(
-uiState = uiState,
-onCoreTap = onCoreTap,
-isCompact = false,
-modifier = Modifier
-.weight(0.42f)
-.fillMaxHeight()
-)
-ConversationPanel(
-messages = uiState.messages,
-onSendText = onSendText,
-onClearHistory = onClearHistory,
-modifier = Modifier
-.weight(0.58f)
-.fillMaxHeight()
-)
-}
-}
-@Composable
-private fun PhoneHudLayout(
-uiState: KainUiState,
-onCoreTap: () -> Unit,
-onSendText: (String) -> Unit,
-onClearHistory: () -> Unit,
-modifier: Modifier = Modifier
-) {
-Column(
-modifier = modifier.fillMaxWidth(),
-verticalArrangement = Arrangement.spacedBy(12.dp),
-horizontalAlignment = Alignment.CenterHorizontally
-) {
-CoreStatusSection(
-uiState = uiState,
-onCoreTap = onCoreTap,
-isCompact = true,
-modifier = Modifier.fillMaxWidth()
-)
-ConversationPanel(
-messages = uiState.messages,
-onSendText = onSendText,
-onClearHistory = onClearHistory,
-modifier = Modifier
-.weight(1f)
-.fillMaxWidth()
-)
-}
-}
-@Composable
-private fun CoreStatusSection(
-uiState: KainUiState,
-onCoreTap: () -> Unit,
-isCompact: Boolean,
-modifier: Modifier = Modifier
-) {
-Column(
-modifier = modifier,
-horizontalAlignment = Alignment.CenterHorizontally,
-verticalArrangement = Arrangement.Center
-) {
-JarvisCoreMic(
-assistantState = uiState.assistantState,
-onTap = onCoreTap
-)
-Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 14.dp))
-val statusLabel = when (uiState.assistantState) {
-AssistantState.IDLE -> "RENDSZER KÉSZENLÉTBEN"
-AssistantState.LISTENING -> "HANGPARANCS FIGYELÉSE..."
-AssistantState.PROCESSING -> "ADATFELDOLGOZÁS..."
-AssistantState.SPEAKING -> "VÁLASZ KÖZLÉSE..."
-}
-Text(
-text = statusLabel,
-color = HudCyanPrimary,
-fontFamily = FontFamily.Monospace,
-fontWeight = FontWeight.Bold,
-fontSize = if (isCompact) 11.sp else 13.sp,
-letterSpacing = 1.5.sp,
-textAlign = TextAlign.Center
-)
-val liveTranscript = uiState.partialTranscript.ifBlank { uiState.errorMessage.orEmpty() }
-if (liveTranscript.isNotBlank()) {
-Spacer(modifier = Modifier.height(6.dp))
-Text(
-text = liveTranscript,
-color = if (uiState.errorMessage != null) HudCrimsonAlert else HudTextSecondary,
-fontFamily = FontFamily.Monospace,
-fontSize = 12.sp,
-textAlign = TextAlign.Center,
-maxLines = 2,
-overflow = TextOverflow.Ellipsis,
-modifier = Modifier.padding(horizontal = 16.dp)
-)
-}
-}
-}
+
 @Composable
 private fun PermissionBanner(onOpenSettings: () -> Unit) {
-Surface(
-modifier = Modifier.fillMaxWidth(),
-shape = RoundedCornerShape(10.dp),
-color = HudCrimsonAlert.copy(alpha = 0.15f),
-border = BorderStroke(1.dp, HudCrimsonAlert.copy(alpha = 0.5f))
-) {
-Row(
-modifier = Modifier
-.fillMaxWidth()
-.padding(horizontal = 12.dp, vertical = 6.dp),
-verticalAlignment = Alignment.CenterVertically,
-horizontalArrangement = Arrangement.SpaceBetween
-) {
-Text(
-text = "A mikrofon jogosultság tiltva van.",
-color = HudTextPrimary,
-fontFamily = FontFamily.Monospace,
-fontSize = 11.sp,
-modifier = Modifier.weight(1f)
-)
-TextButton(onClick = onOpenSettings) {
-Text(
-text = "BEÁLLÍTÁSOK",
-color = HudAmberAccent,
-fontFamily = FontFamily.Monospace,
-fontWeight = FontWeight.Bold,
-fontSize = 11.sp
-)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = HudCrimsonAlert.copy(alpha = 0.15f),
+        border = BorderStroke(1.dp, HudCrimsonAlert.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "A mikrofon jogosultság tiltva van.",
+                color = HudTextPrimary,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onOpenSettings) {
+                Text(
+                    text = "BEÁLLÍTÁSOK",
+                    color = HudAmberAccent,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp
+                )
+            }
+        }
+    }
 }
-}
-}
-}
+
 private tailrec fun Context.findActivity(): Activity? = when (this) {
-is Activity -> this
-is ContextWrapper -> baseContext.findActivity()
-else -> null
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
-
-### Figyelem egy apró részletre!
-A `ConversationPanel(...)` hívásnál a fenti kódban ezeket a paramétereket adtam meg:
-`messages = uiState.messages, onSendText = onSendText, onClearHistory = onClearHistory`
-Ha a saját `ConversationPanel.kt` fájlodban esetleg kicsit más a paraméterek neve vagy sorrendje (pl. `isProcessing = ...`), akkor a GitHub Actions build pontosan ki fogja írni arra az egy sorra, hogy melyik paraméter hiányzik.
-
-<FollowUp>
-Frissítsd mindkét fájlt a GitHubon (`JarvisCoreMic.kt` és `KainScreen.kt`), majd indítsd el újra a buildet – ha a `ConversationPanel` paramétereinél még jelezne eltérést, másold be a **`ConversationPanel.kt` első 25 sorát**, és azt is azonnal összehangolom!
-</FollowUp>
