@@ -6,7 +6,7 @@
 <title>KAIN AI</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-  body { background: #0A0D12; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 18px 28px; }
+  body { background: #0A0D12; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 28px 18px 48px; }
   .header { display: flex; justify-content: space-between; align-items: center; }
   .title { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #38BDF8; }
   .status { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #94A3B8; }
@@ -115,14 +115,14 @@
     }
 
     try {
-            const r = await fetch(['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash:generateContent?key='].join('/') + encodeURIComponent(apiKey), {
-
+      const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash:generateContent?key='].join('/') + encodeURIComponent(apiKey);
+      const r = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts: [{ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens. Válaszolj röviden, lényegre törően: ' + text }] }] })
       });
       const data = await r.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Nem érkezett válasz.';
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
       addMsg(reply, 'kain');
     } catch (err) {
       addMsg('Hálózati hiba történt a Gemini elérésekor.', 'kain');
