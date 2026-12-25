@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">KAIN</string>
+    <string name="kain_accessibility_summary">KAIN képernyővezérlés és automatizálás</string>
+    <string name="kain_accessibility_description">Lehetővé teszi, hogy a KAIN asszisztens a te jóváhagyásoddal koppintásokat és automatizmusokat hajtson végre a képernyőn.</string>
 </resources>
