@@ -11,9 +11,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.kain.assistant.core.automation.KainAccessibilityService
-import com.kain.assistant.core.automation.KainWebBridge
-import com.kain.assistant.ui.main.KainScreen
+import com.kain.assistant.core.KainAccessibilityService
+import com.kain.assistant.core.KainWebBridge
+import com.kain.assistant.ui.KainScreen
 import com.kain.assistant.ui.theme.KainColors
 import com.kain.assistant.ui.theme.KainTheme
 
