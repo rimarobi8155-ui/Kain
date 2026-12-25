@@ -1,209 +1,342 @@
-package com.kain.assistant.ui
+package com.kain.assistant.ui.main
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.kain.assistant.ai.AiEngine
-import com.kain.assistant.model.AiConfig
-import com.kain.assistant.model.AssistantState
-import com.kain.assistant.model.ChatMessage
-import com.kain.assistant.model.KainUiState
-import com.kain.assistant.model.MessageSender
-import com.kain.assistant.voice.KainSpeechManager
-import com.kain.assistant.voice.KainTtsManager
+import com.kain.assistant.core.ai.HybridAiBrain
+import com.kain.assistant.core.automation.AutomationCommand
+import com.kain.assistant.core.automation.KainAccessibilityService
+import com.kain.assistant.core.automation.PendingAutomationRequest
+import com.kain.assistant.core.automation.ScrollDirection
+import com.kain.assistant.core.model.AssistantState
+import com.kain.assistant.core.model.ChatMessage
+import com.kain.assistant.core.model.KainUiState
+import com.kain.assistant.core.skills.SkillRegistry
+import com.kain.assistant.core.voice.AndroidSpeechInputManager
+import com.kain.assistant.core.voice.AndroidTtsOutputManager
+import com.kain.assistant.core.voice.SpeechEvent
+import com.kain.assistant.skills.builtin.DeviceStatusSkill
+import com.kain.assistant.skills.builtin.IdentitySkill
+import com.kain.assistant.skills.builtin.TimeDateSkill
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class KainViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val aiEngine = AiEngine(application)
+    private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val _uiState = MutableStateFlow(
-        KainUiState(
-            aiConfig = aiEngine.loadConfig(),
-            messages = listOf(
-                ChatMessage(
-                    text = "KAIN rendszer online. Érintsd meg a központi magot a hangvezérléshez, vagy írj parancsot.",
-                    sender = MessageSender.KAIN
-                )
-            )
+    private val skillRegistry = SkillRegistry(
+        initialSkills = listOf(
+            TimeDateSkill(),
+            DeviceStatusSkill(),
+            IdentitySkill()
         )
     )
+
+    private val aiBrain = HybridAiBrain(
+        appContext = application.applicationContext,
+        skillRegistry = skillRegistry
+    )
+
+    private val speechInput = AndroidSpeechInputManager(application.applicationContext)
+    private val ttsOutput = AndroidTtsOutputManager(application.applicationContext)
+
+    private var listenJob: Job? = null
+    private var processJob: Job? = null
+
+    private val _uiState = MutableStateFlow(KainUiState())
     val uiState: StateFlow<KainUiState> = _uiState.asStateFlow()
 
-    private val ttsManager = KainTtsManager(
-        context = application,
-        onSpeakingStarted = {
-            _uiState.update {
-                it.copy(
-                    assistantState = AssistantState.SPEAKING,
-                    statusNote = "VÁLASZ FELOLVASÁSA..."
-                )
-            }
-        },
-        onSpeakingFinished = {
-            _uiState.update {
-                if (it.assistantState == AssistantState.SPEAKING) {
-                    it.copy(
-                        assistantState = AssistantState.IDLE,
-                        statusNote = "RENDSZER KÉSZENLÉTBEN"
-                    )
-                } else it
-            }
-        }
-    )
+    // Kisegítő lehetőségek (AccessibilityService) híd állapotai
+    val isAccessibilityConnected: StateFlow<Boolean> = KainAccessibilityService.isConnected
+    val pendingAutomation: StateFlow<PendingAutomationRequest?> = KainAccessibilityService.pendingRequest
+    val accessibilityStatusMessage: StateFlow<String> = KainAccessibilityService.lastStatusMessage
 
-    private val speechManager = KainSpeechManager(
-        context = application,
-        onReadyForSpeech = {
-            _uiState.update {
-                it.copy(
-                    assistantState = AssistantState.LISTENING,
-                    liveTranscript = "",
-                    statusNote = "HALLGATLAK..."
-                )
-            }
-        },
-        onPartialResult = { partial ->
-            _uiState.update { it.copy(liveTranscript = partial) }
-        },
-        onFinalResult = { finalText ->
-            _uiState.update { it.copy(liveTranscript = "") }
-            processUserQuery(finalText)
-        },
-        onRmsChanged = { rms ->
-            _uiState.update { it.copy(rmsLevel = rms) }
-        },
-        onError = { errorMsg ->
-            _uiState.update {
-                it.copy(
-                    assistantState = AssistantState.IDLE,
-                    liveTranscript = "",
-                    rmsLevel = 0f,
-                    statusNote = errorMsg
-                )
-            }
-        }
-    )
+    init {
+        val savedKey = prefs.getString(KEY_GEMINI_API, "") ?: ""
+        val disabledSet = prefs.getStringSet(KEY_DISABLED_SKILLS, emptySet()) ?: emptySet()
+        disabledSet.forEach { id -> skillRegistry.setSkillEnabled(id, false) }
+        aiBrain.apiKey = savedKey
 
-    fun updateMicPermission(granted: Boolean) {
-        _uiState.update { it.copy(hasMicPermission = granted) }
+        KainAccessibilityService.refreshConnectionState()
+
+        _uiState.update {
+            it.copy(
+                geminiApiKey = savedKey,
+                installedSkills = skillRegistry.getSkillInfos()
+            )
+        }
     }
 
-    fun onCoreMicTapped(onRequestPermission: () -> Unit) {
+    fun onMicClicked() {
         when (_uiState.value.assistantState) {
-            AssistantState.IDLE -> {
-                if (!_uiState.value.hasMicPermission) {
-                    onRequestPermission()
-                    return
-                }
-                ttsManager.stop()
-                speechManager.startListening()
-            }
-            AssistantState.LISTENING -> {
-                speechManager.stopListening()
+            AssistantState.LISTENING -> stopListening()
+            AssistantState.SPEAKING -> {
+                ttsOutput.stop()
                 _uiState.update {
                     it.copy(
                         assistantState = AssistantState.IDLE,
-                        liveTranscript = "",
-                        statusNote = "LEÁLLÍTVA"
+                        audioAmplitude = 0f
                     )
                 }
             }
-            AssistantState.SPEAKING -> {
-                ttsManager.stop()
-            }
-            AssistantState.PROCESSING -> Unit
+            AssistantState.THINKING -> Unit
+            AssistantState.IDLE, AssistantState.ERROR -> startListening()
         }
     }
 
-    fun sendTextCommand(text: String) {
-        val clean = text.trim()
-        if (clean.isEmpty()) return
-        if (_uiState.value.assistantState == AssistantState.LISTENING) {
-            speechManager.stopListening()
+    fun onPermissionDenied() {
+        _uiState.update {
+            it.copy(
+                assistantState = AssistantState.ERROR,
+                errorMessage = "A hangvezérléshez mikrofon engedély szükséges.",
+                lastAssistantMessage = "Engedélyezd a mikrofont a hangalapú kommunikációhoz, vagy használd a szöveges bevitelt."
+            )
         }
-        ttsManager.stop()
-        processUserQuery(clean)
     }
 
-    private fun processUserQuery(userText: String) {
-        val userMessage = ChatMessage(text = userText, sender = MessageSender.USER)
+    private fun startListening() {
+        ttsOutput.stop()
+        listenJob?.cancel()
 
         _uiState.update {
             it.copy(
-                assistantState = AssistantState.PROCESSING,
-                messages = it.messages + userMessage,
-                statusNote = "FELDOLGOZÁS..."
+                assistantState = AssistantState.LISTENING,
+                partialTranscript = "",
+                audioAmplitude = 0f,
+                errorMessage = null
             )
         }
 
-        viewModelScope.launch {
-            val currentState = _uiState.value
-            val replyText = aiEngine.generateReply(
-                userText = userText,
-                history = currentState.messages,
-                config = currentState.aiConfig
-            )
+        listenJob = viewModelScope.launch {
+            speechInput.listenHungarian().collect { event ->
+                when (event) {
+                    is SpeechEvent.Ready -> {
+                        _uiState.update { it.copy(assistantState = AssistantState.LISTENING) }
+                    }
+                    is SpeechEvent.RmsChanged -> {
+                        _uiState.update { it.copy(audioAmplitude = event.normalizedLevel) }
+                    }
+                    is SpeechEvent.PartialResult -> {
+                        _uiState.update { it.copy(partialTranscript = event.text) }
+                    }
+                    is SpeechEvent.FinalResult -> {
+                        _uiState.update {
+                            it.copy(
+                                partialTranscript = "",
+                                audioAmplitude = 0f
+                            )
+                        }
+                        processUserPrompt(event.text)
+                    }
+                    is SpeechEvent.Error -> {
+                        _uiState.update {
+                            it.copy(
+                                assistantState = AssistantState.ERROR,
+                                audioAmplitude = 0f,
+                                partialTranscript = "",
+                                errorMessage = event.message
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 
-            val kainMessage = ChatMessage(text = replyText, sender = MessageSender.KAIN)
+    private fun stopListening() {
+        speechInput.stopListening()
+        listenJob?.cancel()
+        listenJob = null
+        _uiState.update {
+            it.copy(
+                assistantState = AssistantState.IDLE,
+                audioAmplitude = 0f,
+                partialTranscript = ""
+            )
+        }
+    }
+
+    fun submitTextQuery(rawText: String) {
+        val cleaned = rawText.trim()
+        if (cleaned.isEmpty()) return
+        stopListening()
+        ttsOutput.stop()
+        processUserPrompt(cleaned)
+    }
+
+    private fun processUserPrompt(prompt: String) {
+        processJob?.cancel()
+
+        val normalized = prompt.lowercase(Locale.forLanguageTag("hu-HU"))
+        // Példa hang/szöveg alapú automatizmus kérésre -> csak jóváhagyási sorba kerül
+        if (normalized.contains("görgess le") || normalized.contains("görgetés le")) {
+            KainAccessibilityService.enqueueForApproval(
+                command = AutomationCommand.Scroll(ScrollDirection.DOWN),
+                source = "Hangparancs"
+            )
+            _uiState.update {
+                it.copy(
+                    assistantState = AssistantState.IDLE,
+                    lastUserMessage = prompt,
+                    lastAssistantMessage = "Görgetési műveletet készítettem elő. Kattints az „Engedélyezem a műveletet” gombra a végrehajtáshoz."
+                )
+            }
+            return
+        }
+        if (normalized.contains("görgess fel") || normalized.contains("görgetés fel")) {
+            KainAccessibilityService.enqueueForApproval(
+                command = AutomationCommand.Scroll(ScrollDirection.UP),
+                source = "Hangparancs"
+            )
+            _uiState.update {
+                it.copy(
+                    assistantState = AssistantState.IDLE,
+                    lastUserMessage = prompt,
+                    lastAssistantMessage = "Felfelé görgetési műveletet készítettem elő. Hagyd jóvá a végrehajtáshoz."
+                )
+            }
+            return
+        }
+
+        val userMessage = ChatMessage(
+            id = System.currentTimeMillis(),
+            isUser = true,
+            text = prompt
+        )
+
+        _uiState.update {
+            it.copy(
+                assistantState = AssistantState.THINKING,
+                lastUserMessage = prompt,
+                errorMessage = null,
+                history = (it.history + userMessage).takeLast(MAX_HISTORY)
+            )
+        }
+
+        processJob = viewModelScope.launch {
+            val response = aiBrain.processInput(prompt)
+            val assistantMessage = ChatMessage(
+                id = System.currentTimeMillis() + 1,
+                isUser = false,
+                text = response.text,
+                sourceTag = response.sourceTag
+            )
 
             _uiState.update {
                 it.copy(
-                    messages = it.messages + kainMessage,
-                    assistantState = if (it.autoSpeak) AssistantState.SPEAKING else AssistantState.IDLE,
-                    statusNote = if (it.autoSpeak) "VÁLASZ FELOLVASÁSA..." else "RENDSZER KÉSZENLÉTBEN"
+                    assistantState = AssistantState.SPEAKING,
+                    lastAssistantMessage = response.text,
+                    history = (it.history + assistantMessage).takeLast(MAX_HISTORY)
                 )
             }
 
-            if (_uiState.value.autoSpeak) {
-                ttsManager.speak(replyText)
+            ttsOutput.speak(
+                text = response.text,
+                onStart = {
+                    viewModelScope.launch {
+                        _uiState.update { it.copy(assistantState = AssistantState.SPEAKING) }
+                    }
+                },
+                onDone = {
+                    viewModelScope.launch {
+                        _uiState.update {
+                            if (it.assistantState == AssistantState.SPEAKING) {
+                                it.copy(assistantState = AssistantState.IDLE, audioAmplitude = 0f)
+                            } else {
+                                it
+                            }
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    fun approvePendingAutomation(requestId: String) {
+        KainAccessibilityService.approveAndExecute(requestId) { success, message ->
+            viewModelScope.launch {
+                _uiState.update {
+                    it.copy(
+                        assistantState = if (success) AssistantState.IDLE else AssistantState.ERROR,
+                        lastAssistantMessage = message,
+                        errorMessage = if (success) null else message
+                    )
+                }
             }
         }
     }
 
-    fun toggleAutoSpeak() {
-        val next = !_uiState.value.autoSpeak
-        if (!next) {
-            ttsManager.stop()
-        }
-        _uiState.update { it.copy(autoSpeak = next) }
-    }
-
-    fun openConfigDialog() {
-        _uiState.update { it.copy(showConfigDialog = true) }
-    }
-
-    fun dismissConfigDialog() {
-        _uiState.update { it.copy(showConfigDialog = false) }
-    }
-
-    fun saveAiConfig(config: AiConfig) {
-        aiEngine.saveConfig(config)
+    fun cancelPendingAutomation(requestId: String) {
+        KainAccessibilityService.cancelPending(requestId)
         _uiState.update {
             it.copy(
-                aiConfig = config,
-                showConfigDialog = false,
-                statusNote = if (config.isConfigured) "AI VÉGPONT CSATLAKOZTATVA" else "HELYI MÓD AKTÍV"
+                assistantState = AssistantState.IDLE,
+                lastAssistantMessage = "A kért képernyőműveletet elutasítottad."
             )
         }
+    }
+
+    fun openAccessibilitySettings() {
+        KainAccessibilityService.openAccessibilitySettings(getApplication())
+    }
+
+    fun refreshAccessibilityStatus() {
+        KainAccessibilityService.refreshConnectionState()
+    }
+
+    fun toggleSkill(skillId: String, enabled: Boolean) {
+        skillRegistry.setSkillEnabled(skillId, enabled)
+        val updated = skillRegistry.getSkillInfos()
+        val disabledIds = updated.filterNot { it.isEnabled }.map { it.id }.toSet()
+        prefs.edit().putStringSet(KEY_DISABLED_SKILLS, disabledIds).apply()
+        _uiState.update { it.copy(installedSkills = updated) }
+    }
+
+    fun updateApiKey(newKey: String) {
+        val trimmed = newKey.trim()
+        aiBrain.apiKey = trimmed
+        prefs.edit().putString(KEY_GEMINI_API, trimmed).apply()
+        _uiState.update { it.copy(geminiApiKey = trimmed) }
     }
 
     fun clearHistory() {
         _uiState.update {
             it.copy(
-                messages = emptyList(),
-                statusNote = "NAPLÓ TÖRÖLVE"
+                history = emptyList(),
+                lastUserMessage = "",
+                lastAssistantMessage = "Az előzmények törölve. Miben segíthetek?"
+            )
+        }
+    }
+
+    fun dismissError() {
+        _uiState.update {
+            it.copy(
+                assistantState = AssistantState.IDLE,
+                errorMessage = null
             )
         }
     }
 
     override fun onCleared() {
-        speechManager.destroy()
-        ttsManager.shutdown()
+        listenJob?.cancel()
+        processJob?.cancel()
+        speechInput.stopListening()
+        ttsOutput.shutdown()
         super.onCleared()
+    }
+
+    private companion object {
+        const val PREFS_NAME = "kain_prefs"
+        const val KEY_GEMINI_API = "gemini_api_key"
+        const val KEY_DISABLED_SKILLS = "disabled_skills"
+        const val MAX_HISTORY = 40
     }
 }
