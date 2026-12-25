@@ -1,20 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  AndroidManifest.xml <application> blokkjába illesztendő regisztráció:
-
-  <service
-      android:name=".core.automation.KainAccessibilityService"
-      android:exported="true"
-      android:label="@string/kain_accessibility_label"
-      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-      <intent-filter>
-          <action android:name="android.accessibilityservice.AccessibilityService" />
-      </intent-filter>
-      <meta-data
-          android:name="android.accessibilityservice"
-          android:resource="@xml/kain_accessibility_service" />
-  </service>
--->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
@@ -22,7 +6,7 @@
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
-    android:description="@string/kain_accessibility_description"
+    android:description="KAIN AI képernyővezérlő és automatizáló szolgáltatás"
     android:notificationTimeout="120"
-    android:summary="@string/kain_accessibility_summary"
+    android:summary="Képernyő tartalmának olvasása és érintések végrehajtása"
     tools:targetApi="s" />
