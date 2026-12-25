@@ -3,61 +3,47 @@ package com.kain.assistant
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Bundle
+import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
 import com.kain.assistant.core.KainAccessibilityService
 import com.kain.assistant.core.KainWebBridge
-import com.kain.assistant.ui.KainScreen
-import com.kain.assistant.ui.theme.KainColors
-import com.kain.assistant.ui.theme.KainTheme
 
 class MainActivity : ComponentActivity() {
+    private lateinit var webView: WebView
+
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
-        setContent {
-            KainTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = KainColors.VoidBlack
-                ) {
-                    KainScreen()
-                }
-            }
+
+        webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#0A0D12"))
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+            addJavascriptInterface(
+                KainWebBridge(
+                    context = applicationContext,
+                    onResult = { _, _ -> }
+                ),
+                "KainAndroidBridge"
+            )
+            loadUrl("file:///android_asset/index.html")
         }
+        setContentView(webView)
     }
 
     override fun onResume() {
         super.onResume()
         KainAccessibilityService.refreshConnectionState()
-    }
-
-    /**
-     * WebView-alapú KAIN felület csatlakoztatása a Kisegítő lehetőségek hídhoz.
-     * Csak megbízható (pl. saját) webes originre engedélyezd a JavaScript interfészt!
-     */
-    @SuppressLint("SetJavaScriptEnabled")
-    fun attachKainWebBridge(
-        webView: WebView,
-        onAutomationResult: (success: Boolean, message: String) -> Unit = { _, _ -> }
-    ) {
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.addJavascriptInterface(
-            KainWebBridge(
-                context = applicationContext,
-                onResult = onAutomationResult
-            ),
-            "KainAndroidBridge"
-        )
     }
 }
