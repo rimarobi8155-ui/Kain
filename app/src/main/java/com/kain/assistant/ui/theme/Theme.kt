@@ -43,3 +43,4 @@ object KainColors {
     val TextPrimary = Color(0xFFF8FAFC)
     val TextSecondary = Color(0xFF94A3B8)
 }
+val VoidBlack = Color(0xFF0A0D12)
