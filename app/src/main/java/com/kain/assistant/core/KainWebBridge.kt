@@ -1,4 +1,4 @@
-package com.kain.assistant.core.automation
+package com.kain.assistant.core
 
 import android.content.Context
 import android.webkit.JavascriptInterface
