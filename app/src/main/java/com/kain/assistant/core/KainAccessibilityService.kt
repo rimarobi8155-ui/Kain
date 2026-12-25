@@ -1,4 +1,4 @@
-package com.kain.assistant.core.automation
+package com.kain.assistant.core
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
