@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KAIN AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #0A0D12; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 18px 28px; }
+  .header { display: flex; justify-content: space-between; align-items: center; }
+  .title { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #38BDF8; }
+  .status { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #94A3B8; }
+  .status.ok { color: #34D399; border-color: #065F46; }
+  .chat { flex: 1; overflow-y: auto; margin: 18px 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 1.4; }
+  .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
+  .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
+  .controls { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .mic { width: 76px; height: 76px; border-radius: 50%; border: 2px solid #38BDF8; background: radial-gradient(circle, #0284C7 0%, #0A0D12 75%); color: #FFF; font-size: 28px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 24px rgba(56,189,248,0.35); cursor: pointer; }
+  .mic.listening { border-color: #F43F5E; box-shadow: 0 0 30px rgba(244,63,94,0.6); }
+  .input-row { width: 100%; display: flex; gap: 8px; }
+  input { flex: 1; background: #131822; border: 1px solid #1E293B; border-radius: 12px; padding: 12px 14px; color: #FFF; font-size: 15px; outline: none; }
+  button.send { background: #38BDF8; color: #0A0D12; border: none; border-radius: 12px; padding: 0 18px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .actions-row { display: flex; gap: 8px; width: 100%; }
+  .chip { flex: 1; background: #131822; border: 1px solid #1E293B; color: #94A3B8; padding: 8px; border-radius: 10px; font-size: 12px; text-align: center; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">KAIN // CORE</div>
+    <div id="accStatus" class="status">Híd ellenőrzése...</div>
+  </div>
+
+  <div id="chat" class="chat">
+    <div class="msg kain">Szia! KAIN aktív. Mondd ki vagy írd be a parancsot (pl. „Nyisd meg a YouTube-ot”, „Koppints a keresésre”, „Görgess le”).</div>
+  </div>
+
+  <div class="controls">
+    <div class="actions-row">
+      <div class="chip" onclick="openAccSettings()">⚙️ Kisegítő engedély</div>
+      <div class="chip" onclick="setApiKey()">🔑 Gemini API kulcs</div>
+    </div>
+    <button id="micBtn" class="mic" onclick="toggleVoice()">🎙️</button>
+    <div class="input-row">
+      <input id="cmdInput" type="text" placeholder="Írj parancsot a KAIN-nak..." onkeydown="if(event.key==='Enter') sendCmd()">
+      <button class="send" onclick="sendCmd()">Küldés</button>
+    </div>
+  </div>
+
+<script>
+  const chat = document.getElementById('chat');
+  const accStatus = document.getElementById('accStatus');
+  const micBtn = document.getElementById('micBtn');
+  const cmdInput = document.getElementById('cmdInput');
+
+  function addMsg(text, who) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function refreshBridge() {
+    if (window.KainAndroidBridge) {
+      try {
+        const connected = window.KainAndroidBridge.isAccessibilityConnected();
+        accStatus.textContent = connected ? '● Híd aktív' : '○ Híd kikapcsolva';
+        accStatus.className = connected ? 'status ok' : 'status';
+      } catch (e) {
+        accStatus.textContent = '● Híd kész';
+        accStatus.className = 'status ok';
+      }
+    } else {
+      accStatus.textContent = 'Web mód';
+    }
+  }
+  setInterval(refreshBridge, 2000);
+  refreshBridge();
+
+  function openAccSettings() {
+    if (window.KainAndroidBridge && window.KainAndroidBridge.openAccessibilitySettings) {
+      window.KainAndroidBridge.openAccessibilitySettings();
+    } else {
+      addMsg('Nyisd meg a Beállítások -> Kisegítő lehetőségek -> KAIN menüt.', 'kain');
+    }
+  }
+
+  function setApiKey() {
+    const current = localStorage.getItem('kain_gemini_key') || '';
+    const key = prompt('Add meg a Google Gemini API kulcsodat:', current);
+    if (key !== null) {
+      localStorage.setItem('kain_gemini_key', key.trim());
+      addMsg('Gemini API kulcs elmentve.', 'kain');
+    }
+  }
+
+  async function sendCmd(overrideText) {
+    const text = (overrideText || cmdInput.value).trim();
+    if (!text) return;
+    cmdInput.value = '';
+    addMsg(text, 'user');
+
+    if (window.KainAndroidBridge && window.KainAndroidBridge.executeNaturalCommand) {
+      try {
+        const res = window.KainAndroidBridge.executeNaturalCommand(text);
+        if (res) { addMsg(res, 'kain'); return; }
+      } catch (e) {}
+    }
+
+    const apiKey = localStorage.getItem('kain_gemini_key');
+    if (!apiKey) {
+      addMsg('Parancs fogadva: „' + text + '”. Teljes AI válaszokhoz add meg fent a Gemini API kulcsodat.', 'kain');
+      return;
+    }
+
+    try {
+      const r = await fetch('https://googleapis.com' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens. Válaszolj röviden, lényegre törően: ' + text }] }] })
+      });
+      const data = await r.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Nem érkezett válasz.';
+      addMsg(reply, 'kain');
+    } catch (err) {
+      addMsg('Hálózati hiba történt a Gemini elérésekor.', 'kain');
+    }
+  }
+
+  let recognition = null;
+  function toggleVoice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { addMsg('A hangfelismerés ezen az eszközön nem támogatott.', 'kain'); return; }
+    if (recognition) { recognition.stop(); recognition = null; micBtn.classList.remove('listening'); return; }
+    recognition = new SR();
+    recognition.lang = 'hu-HU';
+    recognition.onstart = () => micBtn.classList.add('listening');
+    recognition.onend = () => { micBtn.classList.remove('listening'); recognition = null; };
+    recognition.onresult = (e) => {
+      const spoken = e.results[0][0].transcript;
+      sendCmd(spoken);
+    };
+    recognition.start();
+  }
+</script>
+</body>
+</html>
