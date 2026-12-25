@@ -36,3 +36,10 @@ fun KainTheme(content: @Composable () -> Unit) {
         content = content
     )
 }
+object KainColors {
+    val Background = Color(0xFF0A0D12)
+    val Surface = Color(0xFF131822)
+    val Primary = Color(0xFF38BDF8)
+    val TextPrimary = Color(0xFFF8FAFC)
+    val TextSecondary = Color(0xFF94A3B8)
+}
