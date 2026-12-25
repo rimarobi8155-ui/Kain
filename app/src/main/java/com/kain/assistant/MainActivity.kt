@@ -1,7 +1,7 @@
 package com.kain.assistant
 
 import android.annotation.SuppressLint
-import android.graphics.Colo
+import android.graphics.Color
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
