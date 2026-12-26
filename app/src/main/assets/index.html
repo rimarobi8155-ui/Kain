@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="hu">
 <head>
@@ -19,8 +20,10 @@
   .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
   .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
   .controls { display: flex; flex-direction: column; gap: 12px; align-items: center; }
-  .mic { width: 76px; height: 76px; border-radius: 50%; border: 2px solid #38BDF8; background: radial-gradient(circle, #0284C7 0%, #0A0D12 75%); color: #FFF; font-size: 28px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 24px rgba(56,189,248,0.35); cursor: pointer; }
-  .mic.listening { border-color: #F43F5E; box-shadow: 0 0 30px rgba(244,63,94,0.6); }
+  .mic { width: 76px; height: 76px; border-radius: 24px; border: 1px solid rgba(56,189,248,0.4); background: linear-gradient(135deg, rgba(19,24,34,0.9) 0%, rgba(10,13,18,0.95) 100%); color: #38BDF8; font-size: 32px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1); cursor: pointer; backdrop-filter: blur(8px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+  .mic:hover { border-color: #38BDF8; transform: translateY(-2px); box-shadow: 0 12px 40px rgba(56,189,248,0.25), inset 0 1px 0 rgba(255,255,255,0.2); }
+  .mic.listening { border-color: #F43F5E; color: #F43F5E; background: linear-gradient(135deg, rgba(244,63,94,0.15) 0%, rgba(10,13,18,0.95) 100%); box-shadow: 0 0 35px rgba(244,63,94,0.4), inset 0 1px 0 rgba(244,63,94,0.3); animation: pulse-glow 1.5s infinite; }
+  @keyframes pulse-glow { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
   .input-row { width: 100%; display: flex; gap: 8px; }
   input { flex: 1; background: #131822; border: 1px solid #1E293B; border-radius: 12px; padding: 12px 14px; color: #FFF; font-size: 15px; outline: none; }
   button.send { background: #38BDF8; color: #0A0D12; border: none; border-radius: 12px; padding: 0 18px; font-weight: 700; font-size: 15px; cursor: pointer; }
@@ -191,3 +194,4 @@
 
 </body>
 </html>
+```
