@@ -39,6 +39,8 @@
     <div class="actions-row">
       <div class="chip" onclick="openAccSettings()">⚙️ Kisegítő engedély</div>
       <div class="chip" onclick="setApiKey()">🔑 Gemini API kulcs</div>
+           <div class="chip" onclick="setGhToken()">🐙 GitHub Token</div>
+     
     </div>
     <button id="micBtn" class="mic" onclick="toggleVoice()">🎙️</button>
     <div class="input-row">
@@ -94,7 +96,11 @@
       addMsg('Gemini API kulcs elmentve.', 'kain');
     }
   }
-
+  function setGhToken() {
+    const t = prompt('Add meg a GitHub Tokenedet:', localStorage.getItem('kain_gh_token') || '');
+    if (t !== null) { localStorage.setItem('kain_gh_token', t.trim()); addMsg('GitHub Token elmentve.', 'kain'); }
+  }
+ 
   async function sendCmd(overrideText) {
     const text = (overrideText || cmdInput.value).trim();
     if (!text) return;
