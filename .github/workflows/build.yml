@@ -25,7 +25,6 @@ jobs:
 
       - name: Increment versionCode
         run: |
-          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/g" app/build.gradle*
           sed -i "s/versionCode = [0-9]*/versionCode = ${{ github.run_number }}/g" app/build.gradle*
 
       - name: Build Unsigned Release APK
