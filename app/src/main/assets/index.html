@@ -106,6 +106,31 @@
     if (!text) return;
     cmdInput.value = '';
     addMsg(text, 'user');
+    if (text.toLowerCase().startsWith('fejleszd magad:')) {
+      const goal = text.slice(15).trim();
+      const gKey = localStorage.getItem('kain_gemini_key');
+      const ghToken = localStorage.getItem('kain_gh_token');
+      if (!gKey || !ghToken) { addMsg('Add meg mindkét kulcsot!', 'kain'); return; }
+      addMsg('Önfejlesztés indítása a felhőben...', 'kain');
+      try {
+        const ghUrl = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html'].join('/');
+        const file = await (await fetch(ghUrl, { headers: { Authorization: 'Bearer ' + ghToken } })).json();
+        const oldHtml = decodeURIComponent(escape(atob(file.content)));
+        const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
+        const aiData = await (await fetch(gemUrl, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg! Csak a tiszta HTML kódot add vissza:\n\n${oldHtml}` }] }] })
+        })).json();
+        const newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text?.replace(/```html|```/g, '').trim();
+        if (!newHtml || !newHtml.includes('</html>')) { addMsg('Hiba a kód generálásakor.', 'kain'); return; }
+        const putRes = await fetch(ghUrl, {
+          method: 'PUT', headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'KAIN önfejlesztés: ' + goal, content: btoa(unescape(encodeURIComponent(newHtml))), sha: file.sha })
+        });
+        addMsg(putRes.ok ? 'Kész! Átírtam magam a felhőben, ~1 perc múlva elkészül az új APK!' : 'Hiba a feltöltéskor.', 'kain');
+      } catch (e) { addMsg('Hiba: ' + e.message, 'kain'); }
+      return;
+    }
 
     if (window.KainAndroidBridge && window.KainAndroidBridge.executeNaturalCommand) {
       try {
