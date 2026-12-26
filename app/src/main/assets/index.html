@@ -8,9 +8,12 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
   body { background: #0A0D12; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 28px 18px 48px; }
   .header { display: flex; justify-content: space-between; align-items: center; }
+  .header-right { display: flex; align-items: center; gap: 8px; }
   .title { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #38BDF8; }
   .status { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #94A3B8; }
   .status.ok { color: #34D399; border-color: #065F46; }
+  .clear-btn { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #F43F5E; cursor: pointer; }
+  .clear-btn:hover { background: #1E293B; }
   .chat { flex: 1; overflow-y: auto; margin: 18px 0; display: flex; flex-direction: column; gap: 10px; }
   .msg { max-width: 85%; padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 1.4; }
   .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
@@ -28,7 +31,10 @@
 <body>
   <div class="header">
     <div class="title">KAIN // CORE</div>
-    <div id="accStatus" class="status">Híd ellenőrzése...</div>
+    <div class="header-right">
+      <button class="clear-btn" onclick="clearChat()">🗑️ Törlés</button>
+      <div id="accStatus" class="status">Híd ellenőrzése...</div>
+    </div>
   </div>
 
   <div id="chat" class="chat">
@@ -39,8 +45,7 @@
     <div class="actions-row">
       <div class="chip" onclick="openAccSettings()">⚙️ Kisegítő engedély</div>
       <div class="chip" onclick="setApiKey()">🔑 Gemini API kulcs</div>
-           <div class="chip" onclick="setGhToken()">🐙 GitHub Token</div>
-     
+      <div class="chip" onclick="setGhToken()">🐙 GitHub Token</div>
     </div>
     <button id="micBtn" class="mic" onclick="toggleVoice()">🎙️</button>
     <div class="input-row">
@@ -61,6 +66,11 @@
     div.textContent = text;
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
+  }
+
+  function clearChat() {
+    chat.innerHTML = '';
+    addMsg('Szia! KAIN aktív. Mondd ki vagy írd be a parancsot (pl. „Nyisd meg a YouTube-ot”, „Koppints a keresésre”, „Görgess le”).', 'kain');
   }
 
   function refreshBridge() {
@@ -121,8 +131,8 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts: [{ text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg! Csak a tiszta HTML kódot add vissza:\n\n${oldHtml}` }] }] })
         })).json();
-        const newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text?.replace(/```html|```/g, '').trim();
-                if (!newHtml || !newHtml.includes('</html>')) { addMsg('API válasz: ' + (aiData?.error?.message || JSON.stringify(aiData).slice(0, 150)), 'kain'); return; }
+        const newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text?.replace(/|/g, '').trim();
+        if (!newHtml || !newHtml.includes('</html>')) { addMsg('API válasz: ' + (aiData?.error?.message || JSON.stringify(aiData).slice(0, 150)), 'kain'); return; }
        
         const putRes = await fetch(ghUrl, {
           method: 'PUT', headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
@@ -177,7 +187,7 @@
     recognition.start();
   }
 </script>
- <script src="kain-evolve.js"></script>
+<script src="kain-evolve.js"></script>
 
 </body>
 </html>
