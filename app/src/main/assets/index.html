@@ -122,7 +122,8 @@
           body: JSON.stringify({ contents: [{ parts: [{ text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg! Csak a tiszta HTML kódot add vissza:\n\n${oldHtml}` }] }] })
         })).json();
         const newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text?.replace(/```html|```/g, '').trim();
-        if (!newHtml || !newHtml.includes('</html>')) { addMsg('Hiba a kód generálásakor.', 'kain'); return; }
+                if (!newHtml || !newHtml.includes('</html>')) { addMsg('API válasz: ' + (aiData?.error?.message || JSON.stringify(aiData).slice(0, 150)), 'kain'); return; }
+       
         const putRes = await fetch(ghUrl, {
           method: 'PUT', headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: 'KAIN önfejlesztés: ' + goal, content: btoa(unescape(encodeURIComponent(newHtml))), sha: file.sha })
