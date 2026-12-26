@@ -1,4 +1,5 @@
-window.addEventListener('DOMContentLoaded', () => {
+(function() {
+  
   const row = document.querySelector('.actions-row');
   if (row) {
     const btn = document.createElement('div');
@@ -14,7 +15,8 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     row.appendChild(btn);
   }
-});
+})();
+
 
 const origSend = window.sendCmd;
 window.sendCmd = async function(overrideText) {
