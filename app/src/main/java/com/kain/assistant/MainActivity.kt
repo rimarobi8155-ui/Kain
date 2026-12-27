@@ -275,31 +275,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             runOnUiThread {
                 try {
                     val lowerAppName = appName.lowercase(Locale.ROOT)
-                    val intent = when {
-                        lowerAppName.contains("youtube") -> {
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com")).apply {
-                                setPackage("com.google.android.youtube")
-                            }
-                        }
-                        lowerAppName.contains("google") || lowerAppName.contains("böngésző") -> {
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
-                        }
-                        else -> {
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(appName)))
-                        }
-                    }.apply {
+                    val uri = when {
+                        lowerAppName.contains("youtube") -> Uri.parse("https://youtube.com")
+                        lowerAppName.contains("google") || lowerAppName.contains("böngésző") -> Uri.parse("https://google.com")
+                        else -> Uri.parse("https://youtube.com" + Uri.encode(appName))
+                    }
+                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-
-                    try {
-                        startActivity(intent)
-                    } catch (e: Exception) {
-                        // Ha a csomag alapú vagy specifikus indítás sikertelen, fallback webes ACTION_VIEW-ra
-                        val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(appName))).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(fallbackIntent)
-                    }
+                    startActivity(intent)
                 } catch (e: Exception) {
                     val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
                     webView.evaluateJavascript("alert('Alkalmazás indítási hiba: $msg');", null)
@@ -311,22 +295,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun playMusic(songQuery: String) {
             runOnUiThread {
                 try {
-                    val encodedQuery = Uri.encode(songQuery)
-                    val youtubeUri = Uri.parse("https://www.youtube.com/results?search_query=$encodedQuery")
-                    
-                    val intent = Intent(Intent.ACTION_VIEW, youtubeUri).apply {
-                        setPackage("com.google.android.youtube")
+                    val uri = Uri.parse("https://youtube.com" + Uri.encode(songQuery))
+                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-
-                    try {
-                        startActivity(intent)
-                    } catch (e: Exception) {
-                        val browserIntent = Intent(Intent.ACTION_VIEW, youtubeUri).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(browserIntent)
-                    }
+                    startActivity(intent)
                 } catch (e: Exception) {
                     val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
                     webView.evaluateJavascript("alert('Zene lejátszási hiba: $msg');", null)
