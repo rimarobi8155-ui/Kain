@@ -407,7 +407,7 @@
     try {
       const lowerGoal = goal.toLowerCase();
       const nativeKeywords = ['natív', 'mainactivity', 'android', 'alkalmazás', 'zene', 'rendszer'];
-      const isNativeTarget = nativeKeywords.some(kw => lowerGoal.includes(kw));
+      const isNativeTarget = lowerGoal.startsWith('kotlin:');
 
       const targets = [];
       if (isNativeTarget) {
