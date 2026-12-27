@@ -321,7 +321,7 @@
     <div class="msg kain">Szia! KAIN aktív. Koppints az arcomra a beszédhez, vagy írd be a parancsot!</div>
   </div>
 
-  <!-- ÚJ NŐI DIGITÁLIS ARC VEZÉRLŐ KÖZÉP-FELSŐ RÉSZRE IGAZÍTVA -->
+  <!-- ÚJ NŐI DIGITÁLIS ARC VEZÉRLŐ KÖZÉP-FELSŐ RÉSZre IGAZÍTVA -->
   <div class="center-face-container">
     <div id="digitalFace" class="digital-face" onclick="toggleVoice()">
       <div class="face-contour"></div>
@@ -535,40 +535,92 @@
 
   let recognition = null;
   function toggleVoice() {
+    // 1. Android natív híd ellenőrzése (RECORD_AUDIO, Android SpeechRecognizer, Java oldali teljes folyamat)
+    if (window.KainAndroidBridge && typeof window.KainAndroidBridge.startVoiceRecognition === 'function') {
+      try {
+        setFaceState('listening', 'KAIN figyel...');
+        const bridgeResult = window.KainAndroidBridge.startVoiceRecognition();
+        // Ha a Java oldali híd nem indult el vagy hibát dobott stringként:
+        if (bridgeResult && typeof bridgeResult === 'string' && bridgeResult.startsWith('Hiba:')) {
+          throw new Error(bridgeResult);
+        }
+        return;
+      } catch (err) {
+        setFaceState(null, 'Koppints a beszédhez');
+        addMsg('Mikrofon hiba: ' + (err.message || 'Nem sikerült elindítani a hangbevitelt.'), 'kain');
+        return;
+      }
+    }
+
+    // 2. Webkit / Web Speech API fallback (ha nem natív Android WebView környezetben fut)
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { 
-      addMsg('A hangfelismerés ezen az eszközön nem támogatott.', 'kain'); 
+      addMsg('A mikrofon használata nem támogatott ezen a böngészőn. Ellenőrizd a RECORD_AUDIO engedélyt.', 'kain'); 
       return; 
     }
     
     if (recognition) { 
-      recognition.stop(); 
+      try { recognition.stop(); } catch(e) {}
       recognition = null; 
       setFaceState(null, 'Koppints a beszédhez');
       return; 
     }
     
-    recognition = new SR();
-    recognition.lang = 'hu-HU';
-    
-    recognition.onstart = () => {
-      setFaceState('listening', 'KAIN figyel...');
-    };
-    
-    recognition.onend = () => {
-      if (digitalFace.classList.contains('listening')) {
+    try {
+      recognition = new SR();
+      recognition.lang = 'hu-HU';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      
+      recognition.onstart = () => {
+        setFaceState('listening', 'KAIN figyel...');
+      };
+      
+      recognition.onerror = (event) => {
+        let errDesc = event.error || 'ismeretlen hiba';
+        if (errDesc === 'not-allowed' || errDesc === 'permission-denied') {
+          errDesc = 'Nincs mikrofonengedély megadva (RECORD_AUDIO)! Engedélyezd a beállításokban.';
+        } else if (errDesc === 'no-speech') {
+          errDesc = 'Nem érzékelhető beszéd. Próbáld újra.';
+        }
+        addMsg('Mikrofon hiba: ' + errDesc, 'kain');
         setFaceState(null, 'Koppints a beszédhez');
-      }
+        recognition = null;
+      };
+
+      recognition.onend = () => {
+        if (digitalFace.classList.contains('listening')) {
+          setFaceState(null, 'Koppints a beszédhez');
+        }
+        recognition = null;
+      };
+      
+      recognition.onresult = (e) => {
+        const spoken = e.results[0][0].transcript;
+        setFaceState(null, 'Koppints a beszédhez');
+        sendCmd(spoken);
+      };
+      
+      recognition.start();
+    } catch (ex) {
+      setFaceState(null, 'Koppints a beszédhez');
+      addMsg('Hiba a mikrofon inicializálásakor: ' + (ex.message || ex), 'kain');
       recognition = null;
-    };
-    
-    recognition.onresult = (e) => {
-      const spoken = e.results[0][0].transcript;
-      sendCmd(spoken);
-    };
-    
-    recognition.start();
+    }
   }
+
+  // Globális visszahívás a Java Android Native oldalról érkező beszéderedményekhez vagy hibaüzenetekhez
+  window.onNativeVoiceResult = function(text) {
+    if (text && text.startsWith('Hiba:')) {
+      setFaceState(null, 'Koppints a beszédhez');
+      addMsg(text, 'kain');
+    } else if (text) {
+      setFaceState(null, 'Koppints a beszédhez');
+      sendCmd(text);
+    } else {
+      setFaceState(null, 'Koppints a beszédhez');
+    }
+  };
 </script>
 <script src="kain-evolve.js"></script>
 
