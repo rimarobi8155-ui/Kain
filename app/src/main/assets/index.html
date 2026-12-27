@@ -16,7 +16,7 @@
   .clear-btn:hover { background: #1E293B; }
   
   .chat { flex: 1; overflow-y: auto; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; max-height: 18vh; padding-right: 4px; }
-  .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; }
+  .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-break: break-word; }
   .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
   .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
   
@@ -603,7 +603,7 @@
         return;
       } catch (err) {
         setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain');
+        addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy egyéb hídhiba. Technikai ok: ' + (err.message || err), 'kain');
         return;
       }
     }
@@ -611,7 +611,7 @@
     // 2. Webkit / Web Speech API fallback (ha nem natív Android WebView környezetben fut)
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { 
-      addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain'); 
+      addMsg('Hiba: Web Speech API nem érhető el ebben a környezetben (pl. hiányzó WebChromeClient engedély). Technikai ok: SpeechRecognition API not supported / WebView restriction.', 'kain'); 
       return; 
     }
     
@@ -633,15 +633,16 @@
       };
       
       recognition.onerror = (event) => {
-        let errDesc = event.error || 'ismeretlen hiba';
-        if (errDesc === 'not-allowed' || errDesc === 'permission-denied' || errDesc === 'audio-capture') {
-          errDesc = 'Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.';
-        } else if (errDesc === 'no-speech') {
-          errDesc = 'Nem érzékelhető beszéd. Próbáld újra.';
-        } else {
-          errDesc = 'Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.';
+        let errCode = event.error || 'unknown_error';
+        let techReason = 'WebkitSpeechRecognition error code: ' + errCode;
+        if (errCode === 'not-allowed' || errCode === 'permission-denied') {
+          techReason = 'ERROR_INSUFFICIENT_PERMISSIONS (Context check failed or permission denied in WebView/Android settings)';
+        } else if (errCode === 'audio-capture') {
+          techReason = 'ERROR_AUDIO (Audio capture failed or microphone in use by another app)';
+        } else if (errCode === 'no-speech') {
+          techReason = 'ERROR_NO_MATCH (No speech input detected)';
         }
-        addMsg(errDesc, 'kain');
+        addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy hangfelismerési hiba. Technikai ok: ' + techReason, 'kain');
         setFaceState(null, 'Koppints a beszédhez');
         recognition = null;
       };
@@ -662,16 +663,16 @@
       recognition.start();
     } catch (ex) {
       setFaceState(null, 'Koppints a beszédhez');
-      addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain');
+      addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy kivétel lépett fel. Technikai ok: ' + (ex.message || ex), 'kain');
       recognition = null;
     }
   }
 
   // Globális visszahívás a Java Android Native oldalról érkező beszéderedményekhez vagy hibaüzenetekhez
   window.onNativeVoiceResult = function(text) {
-    if (text && (text.startsWith('Hiba:') || text.includes('RECORD_AUDIO') || text.includes('mikrofon'))) {
+    if (text && (text.startsWith('Hiba:') || text.includes('RECORD_AUDIO') || text.includes('mikrofon') || text.includes('ERROR_'))) {
       setFaceState(null, 'Koppints a beszédhez');
-      addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain');
+      addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy natív SpeechRecognizer hiba. Technikai ok: ' + text, 'kain');
     } else if (text) {
       setFaceState(null, 'Koppints a beszédhez');
       sendCmd(text);
