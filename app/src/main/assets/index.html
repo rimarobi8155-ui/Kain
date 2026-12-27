@@ -394,20 +394,37 @@
       const file = await fileRes.json();
       const oldHtml = decodeURIComponent(escape(atob(file.content)));
       
-      const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
-      const aiResponse = await fetch(gemUrl, {
+      let gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
+      let payload = { 
+        contents: [{ 
+          parts: [{ 
+            text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más:\n\n${oldHtml}` 
+          }] 
+        }] 
+      };
+
+      let aiResponse = await fetch(gemUrl, {
         method: 'POST', 
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          contents: [{ 
-            parts: [{ 
-              text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más:\n\n${oldHtml}` 
-            }] 
-          }] 
-        })
+        body: JSON.stringify(payload)
       });
       
-      const aiData = await aiResponse.json();
+      let aiData = await aiResponse.json();
+      let errorMsg = aiData?.error?.message || (aiResponse.ok ? '' : 'HTTP ' + aiResponse.status);
+
+      // Automatikus tartalék modell és újrapróbálkozás túlterheltség / high demand esetén
+      if (!aiResponse.ok || (errorMsg && (errorMsg.toLowerCase().includes('high demand') || errorMsg.toLowerCase().includes('overloaded') || aiResponse.status === 503 || aiResponse.status === 429 || errorMsg.toLowerCase().includes('resource_exhausted')))) {
+        addMsg('A gemini-3.5-flash túlterhelt, váltás a gemini-3.5-flash-lite modellre...', 'kain');
+        const fallbackUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
+        payload.generationConfig = { maxOutputTokens: 65536 };
+        aiResponse = await fetch(fallbackUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        aiData = await aiResponse.json();
+      }
+
       let newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
       
       if (!newHtml) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
@@ -671,7 +688,7 @@
             contents: [{
               parts: [
                 {
-                  text: "Te vagy KAIN. Most kaptam egy hangüzenetet tőled. Kérlek, röviden jelezd vissza, mit értettél belőle, és válaszolj természetes, élőbeszédszerű magyar mondatokkal!"
+                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal!"
                 },
                 {
                   inline_data: {
@@ -686,8 +703,17 @@
 
         const data = await response.json();
         const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
-        addMsg(reply, 'kain');
-        speakResponse(reply);
+        
+        const trimmedReply = reply.trim();
+        if (trimmedReply.startsWith('SELF_IMPROVE:')) {
+          const goal = trimmedReply.replace('SELF_IMPROVE:', '').trim();
+          addMsg('Hangutasítással indított önfejlesztés: ' + goal, 'kain');
+          speakResponse('Értettem, indítom a hangalapú önfejlesztést!');
+          selfImprove(goal);
+        } else {
+          addMsg(reply, 'kain');
+          speakResponse(reply);
+        }
       };
     } catch (err) {
       const errMsg = 'Hiba történt a hangfájl Gemini API-nak való küldésekor.';
