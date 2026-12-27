@@ -276,20 +276,30 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun playMusic(songQuery: String) {
-            runOnUiThread {
-                val message = "Külső alkalmazások, mint a YouTube, közvetlen elindítása vagy vezérlése nem tartozik a jelenlegi rendszerfunkcióim közé, mivel nincs hozzáférésem az eszközöd operációs rendszeréhez vagy külső applikációihoz."
-                webView.evaluateJavascript("alert('$message');", null)
-                tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "kain_tts_limitation")
+            val trimmedQuery = songQuery.trim()
+            val urlString = if (trimmedQuery.isEmpty() || trimmedQuery.equals("youtube", ignoreCase = true)) {
+                "https://www.youtube.com"
+            } else {
+                "https://www.youtube.com/results?search_query=" + Uri.encode(trimmedQuery)
             }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(urlString)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            applicationContext.startActivity(intent)
         }
 
         @JavascriptInterface
         fun openApp(appName: String) {
-            runOnUiThread {
-                val message = "Külső alkalmazások, mint a YouTube, közvetlen elindítása vagy vezérlése nem tartozik a jelenlegi rendszerfunkcióim közé, mivel nincs hozzáférésem az eszközöd operációs rendszeréhez vagy külső applikációihoz."
-                webView.evaluateJavascript("alert('$message');", null)
-                tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "kain_tts_limitation")
+            val trimmedQuery = appName.trim()
+            val urlString = if (trimmedQuery.isEmpty() || trimmedQuery.equals("youtube", ignoreCase = true)) {
+                "https://www.youtube.com"
+            } else {
+                "https://www.youtube.com/results?search_query=" + Uri.encode(trimmedQuery)
             }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(urlString)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            applicationContext.startActivity(intent)
         }
 
         @JavascriptInterface
