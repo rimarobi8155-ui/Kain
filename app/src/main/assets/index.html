@@ -15,6 +15,9 @@
   .clear-btn { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #F43F5E; cursor: pointer; display: none; }
   .clear-btn:hover { background: #1E293B; }
   
+  /* Digitális óra stílus a jobb sarokhoz */
+  .digital-clock { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #38BDF8; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+  
   .chat { flex: 1; overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; max-height: 15vh; padding-right: 4px; }
   .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-break: break-word; }
   .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
@@ -196,6 +199,7 @@
   <div class="header">
     <div class="title">KAIN // CORE</div>
     <div class="header-right">
+      <div id="digitalClock" class="digital-clock">00:00:00</div>
       <button class="clear-btn" onclick="clearChat()">🗑️ Törlés</button>
       <div id="accStatus" class="status">Híd ellenőrzése...</div>
     </div>
@@ -243,6 +247,20 @@
   const faceStatusText = document.getElementById('faceStatusText');
   const imagePreviewContainer = document.getElementById('imagePreviewContainer');
   const imagePreviewThumb = document.getElementById('imagePreviewThumb');
+  const digitalClock = document.getElementById('digitalClock');
+
+  // Digitális óra frissítése
+  function updateClock() {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    if (digitalClock) {
+      digitalClock.textContent = `${hours}:${minutes}:${seconds}`;
+    }
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
 
   let attachedImageBase64 = null;
   let attachedImageMimeType = null;
