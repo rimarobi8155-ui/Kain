@@ -275,31 +275,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
 
         @JavascriptInterface
-        fun playMusic(songQuery: String) {
-            val trimmedQuery = songQuery.trim()
-            val urlString = if (trimmedQuery.isEmpty() || trimmedQuery.equals("youtube", ignoreCase = true)) {
-                "https://www.youtube.com"
-            } else {
-                "https://www.youtube.com/results?search_query=" + Uri.encode(trimmedQuery)
-            }
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(urlString)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            applicationContext.startActivity(intent)
+        fun openApp(appName: String) {
+            playMusic(appName)
         }
 
         @JavascriptInterface
-        fun openApp(appName: String) {
-            val trimmedQuery = appName.trim()
-            val urlString = if (trimmedQuery.isEmpty() || trimmedQuery.equals("youtube", ignoreCase = true)) {
-                "https://www.youtube.com"
-            } else {
-                "https://www.youtube.com/results?search_query=" + Uri.encode(trimmedQuery)
-            }
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(urlString)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            applicationContext.startActivity(intent)
+        fun playMusic(songQuery: String) {
+            val q = songQuery.trim()
+            val url = if (q.isEmpty() || q.equals("youtube", true)) "https://www.youtube.com" else "https://www.youtube.com/results?search_query=" + Uri.encode(q)
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }
 
         @JavascriptInterface
