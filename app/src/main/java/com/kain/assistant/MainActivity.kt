@@ -250,6 +250,27 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
 
         @JavascriptInterface
+        fun handleVoiceCommand(command: String): String {
+            val lower = command.lowercase(Locale.ROOT)
+            when {
+                lower.contains("nyisd meg a") || lower.contains("nyisd meg") || lower.contains("alkalmazás") -> {
+                    val appName = command.replace(Regex("(?i)nyisd meg a|nyisd meg|alkalmazás"), "").trim()
+                    openApp(appName)
+                    return "OPEN_APP: $appName"
+                }
+                lower.contains("játszd le") || lower.contains("zene") || lower.contains("szám") || lower.contains("dal") -> {
+                    val songName = command.replace(Regex("(?i)játszd le a|játszd le|zene|szám|dal"), "").trim()
+                    playMusic(songName)
+                    speak("Elindítottam")
+                    return "PLAY_MUSIC: $songName"
+                }
+                else -> {
+                    return "UNKNOWN_COMMAND"
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun openApp(appName: String) {
             runOnUiThread {
                 try {
