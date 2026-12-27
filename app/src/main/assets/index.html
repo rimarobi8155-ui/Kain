@@ -423,36 +423,85 @@
     if (text) faceStatusText.textContent = text;
   }
  
+  async function selfImprove(goal) {
+    const gKey = localStorage.getItem('kain_gemini_key');
+    const ghToken = localStorage.getItem('kain_gh_token');
+    if (!gKey || !ghToken) { 
+      addMsg('Az önálló fejlődéshez add meg a Gemini API kulcsot és a GitHub tokent is!', 'kain'); 
+      return; 
+    }
+    
+    addMsg('Önálló fejlesztés indítása (cél: ' + goal + ')...', 'kain');
+    setFaceState('thinking', 'KAIN önfejlesztés...');
+
+    try {
+      const ghUrl = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html'].join('/');
+      const fileRes = await fetch(ghUrl, { headers: { Authorization: 'Bearer ' + ghToken } });
+      if (!fileRes.ok) throw new Error('Nem sikerült letölteni a forráskódot a GitHubról.');
+      
+      const file = await fileRes.json();
+      const oldHtml = decodeURIComponent(escape(atob(file.content)));
+      
+      const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
+      const aiResponse = await fetch(gemUrl, {
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          contents: [{ 
+            parts: [{ 
+              text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi mást:\n\n${oldHtml}` 
+            }] 
+          }] 
+        })
+      });
+      
+      const aiData = await aiResponse.json();
+      let newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+      
+      if (!newHtml) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
+
+      // Markdown code block tisztítása ha van
+      newHtml = newHtml.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+
+      if (!newHtml.includes('</html>')) { 
+        throw new Error('A generált kód érvénytelennek tűnik.'); 
+      }
+     
+      const putRes = await fetch(ghUrl, {
+        method: 'PUT', 
+        headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          message: 'KAIN önálló önfejlesztés: ' + goal, 
+          content: btoa(unescape(encodeURIComponent(newHtml))), 
+          sha: file.sha 
+        })
+      });
+      
+      if (putRes.ok) {
+        addMsg('Sikeres önfejlesztés! Frissítettem a kódomat a GitHubon, az APK építés folyamatban.', 'kain');
+        speakResponse('Sikeresen továbbfejlesztettem magam.');
+      } else {
+        throw new Error('Hiba történt a GitHub módosítás mentésekor.');
+      }
+    } catch (e) { 
+      addMsg('Önfejlesztési hiba: ' + e.message, 'kain'); 
+    } finally {
+      setFaceState(null, 'Koppints a beszédhez');
+    }
+  }
+
   async function sendCmd(overrideText) {
     const text = (overrideText || cmdInput.value).trim();
     if (!text) return;
     cmdInput.value = '';
     addMsg(text, 'user');
     
-    if (text.toLowerCase().startsWith('fejleszd magad:')) {
-      const goal = text.slice(15).trim();
-      const gKey = localStorage.getItem('kain_gemini_key');
-      const ghToken = localStorage.getItem('kain_gh_token');
-      if (!gKey || !ghToken) { addMsg('Add meg mindkét kulcsot!', 'kain'); return; }
-      addMsg('Önfejlesztés indítása a felhőben...', 'kain');
-      try {
-        const ghUrl = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html'].join('/');
-        const file = await (await fetch(ghUrl, { headers: { Authorization: 'Bearer ' + ghToken } })).json();
-        const oldHtml = decodeURIComponent(escape(atob(file.content)));
-        const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
-        const aiData = await (await fetch(gemUrl, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg! Csak a tiszta HTML kódot add vissza:\n\n${oldHtml}` }] }] })
-        })).json();
-        const newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text?.replace(/|/g, '').trim();
-        if (!newHtml || !newHtml.includes('</html>')) { addMsg('API válasz: ' + (aiData?.error?.message || JSON.stringify(aiData).slice(0, 150)), 'kain'); return; }
-       
-        const putRes = await fetch(ghUrl, {
-          method: 'PUT', headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: 'KAIN önfejlesztés: ' + goal, content: btoa(unescape(encodeURIComponent(newHtml))), sha: file.sha })
-        });
-        addMsg(putRes.ok ? 'Kész! Átírtam magam a felhőben, ~1 perc múlva elkészül az új APK!' : 'Hiba a feltöltéskor.', 'kain');
-      } catch (e) { addMsg('Hiba: ' + e.message, 'kain'); }
+    // Önálló fejlődés parancs felismerése (akár természetes nyelven is)
+    const lowerText = text.toLowerCase();
+    if (lowerText.startsWith('fejleszd magad:') || lowerText.startsWith('önállóan fejleszd magad:') || lowerText.includes('fejleszd magad')) {
+      let goal = text.replace(/^(önállóan\s+)?fejleszd\s+magad:?/i, '').trim();
+      if (!goal) goal = 'funkcionalitás bővítése és optimalizálás';
+      await selfImprove(goal);
       return;
     }
 
@@ -483,7 +532,7 @@
       const r = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens. Válaszolj röviden, lényegre törően: ' + text }] }] })
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Válaszolj röviden, lényegre törően: ' + text }] }] })
       });
       const data = await r.json();
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
