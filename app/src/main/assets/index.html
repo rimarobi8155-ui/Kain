@@ -568,7 +568,7 @@
       const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
       
       let parts = [];
-      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]]! ' + (text || 'Elemezd ezt a képet!') });
+      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a "value" mezőbe tegye bele a százalékjelet is (pl. "20%"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]]! ' + (text || 'Elemezd ezt a képet!') });
       
       if (currentImgBase64) {
         parts.push({
@@ -746,7 +746,7 @@
             contents: [{
               parts: [
                 {
-                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]]!"
+                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a \"value\" mezőbe tegye bele a százalékjelet is (pl. \"20%\"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]]!"
                 },
                 {
                   inline_data: {
@@ -812,8 +812,6 @@
   };
 
   const _origAddMsg = addMsg;
-  // Megjegyzés: mivel az addMsg már beépítve kezeli a [STEPS: ...] kiszűrését, az alábbi kiegészítő meghívás teljesen kompatibilis marad.
-  // (Az addMsg függvény definícióját feljebb már frissítettük a kért logikával).
 </script>
 <script src="kain-evolve.js"></script>
 
