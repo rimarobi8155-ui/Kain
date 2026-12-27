@@ -248,6 +248,74 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 tts?.stop()
             }
         }
+
+        @JavascriptInterface
+        fun openApp(appName: String) {
+            runOnUiThread {
+                try {
+                    val pm = packageManager
+                    val packages = pm.getInstalledApplications(0)
+                    var foundPackageName: String? = null
+
+                    for (appInfo in packages) {
+                        val label = pm.getApplicationLabel(appInfo).toString()
+                        if (label.equals(appName, ignoreCase = true) || label.contains(appName, ignoreCase = true)) {
+                            foundPackageName = appInfo.packageName
+                            break
+                        }
+                    }
+
+                    val intent = if (foundPackageName != null) {
+                        pm.getLaunchIntentForPackage(foundPackageName)
+                    } else {
+                        null
+                    }
+
+                    if (intent != null) {
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
+                    } else {
+                        val searchIntent = pm.getLaunchIntentForPackage(appName)
+                        if (searchIntent != null) {
+                            searchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(searchIntent)
+                        } else {
+                            webView.evaluateJavascript("alert('Nem található a következő alkalmazás: $appName');", null)
+                        }
+                    }
+                } catch (e: Exception) {
+                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+                    webView.evaluateJavascript("alert('Alkalmazás indítási hiba: $msg');", null)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun playMusic(songQuery: String) {
+            runOnUiThread {
+                try {
+                    val encodedQuery = Uri.encode(songQuery)
+                    val youtubeUri = Uri.parse("https://www.youtube.com/results?search_query=$encodedQuery")
+                    
+                    val intent = Intent(Intent.ACTION_VIEW, youtubeUri).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+
+                    val resolvedActivity = intent.resolveActivity(packageManager)
+                    if (resolvedActivity != null) {
+                        startActivity(intent)
+                    } else {
+                        val browserIntent = Intent(Intent.ACTION_VIEW, youtubeUri).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(browserIntent)
+                    }
+                } catch (e: Exception) {
+                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+                    webView.evaluateJavascript("alert('Zene lejátszási hiba: $msg');", null)
+                }
+            }
+        }
     }
 
     private fun stopRecorderSafely() {
