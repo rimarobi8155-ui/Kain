@@ -46,6 +46,14 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var hasSpoken = false
     private var silenceStartTime = 0L
 
+    inner class AndroidAudioBridge {
+        @JavascriptInterface
+        fun log(message: String) {
+            android.util.Log.d("AndroidAudio", message)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -71,6 +79,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
 
         webView.webViewClient = WebViewClient()
+        webView.addJavascriptInterface(KainWebBridge(applicationContext) { _, _ -> }, "KainAndroidBridge")
+        webView.addJavascriptInterface(AndroidAudioBridge(), "AndroidAudio")
         webView.addJavascriptInterface(KainWebBridge(this), "AndroidBridge")
         webView.loadUrl("file:///android_asset/index.html")
 
