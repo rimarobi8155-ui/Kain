@@ -405,70 +405,93 @@
     setFaceState('thinking', 'KAIN önfejlesztés...');
 
     try {
-      const ghUrl = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html'].join('/');
-      const fileRes = await fetch(ghUrl, { headers: { Authorization: 'Bearer ' + ghToken } });
-      if (!fileRes.ok) throw new Error('Nem sikerült letölteni a forráskódot a GitHubról.');
-      
-      const file = await fileRes.json();
-      const oldHtml = decodeURIComponent(escape(atob(file.content)));
-      
-      let gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
-      let payload = { 
-        contents: [{ 
-          parts: [{ 
-            text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más:\n\n${oldHtml}` 
+      const lowerGoal = goal.toLowerCase();
+      const nativeKeywords = ['natív', 'mainactivity', 'android', 'alkalmazás', 'zene', 'rendszer'];
+      const isNativeTarget = nativeKeywords.some(kw => lowerGoal.includes(kw));
+
+      const targets = [];
+      if (isNativeTarget) {
+        targets.push({
+          name: 'MainActivity.kt',
+          url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/java/com/kain/assistant/MainActivity.kt',
+          prompt: `Módosítsd ezt a natív Android MainActivity.kt Kotlin kódot úgy, hogy tudja ezt a fejlesztési célt: "${goal}". Minden meglévő funkciót és szerkezetet tarts meg! KIFEJEZETTEN FONTOS: A visszakapott kódnak kötelezően tartalmaznia kell a "package com.kain.assistant" sort! Csak a tiszta Kotlin kódot add vissza, markdown kódrészlet jelölők nélkül.`,
+          validate: (code) => code.includes('package com.kain.assistant'),
+          valError: 'A generált MainActivity.kt nem tartalmazza a "package com.kain.assistant" sort!'
+        });
+      } else {
+        targets.push({
+          name: 'index.html',
+          url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html',
+          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
+          validate: (code) => code.includes('</html>'),
+          valError: 'A generált HTML kód érvénytelennek tűnik.'
+        });
+      }
+
+      for (const target of targets) {
+        addMsg('Forráskód letöltése (' + target.name + ')...', 'kain');
+        const fileRes = await fetch(target.url, { headers: { Authorization: 'Bearer ' + ghToken } });
+        if (!fileRes.ok) throw new Error('Nem sikerült letölteni a(z) ' + target.name + ' forráskódot a GitHubról.');
+        
+        const file = await fileRes.json();
+        const oldCode = decodeURIComponent(escape(atob(file.content.replace(/\s/g, ''))));
+        
+        let gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
+        let payload = { 
+          contents: [{ 
+            parts: [{ 
+              text: `${target.prompt}\n\n${oldCode}` 
+            }] 
           }] 
-        }] 
-      };
+        };
 
-      let aiResponse = await fetch(gemUrl, {
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      
-      let aiData = await aiResponse.json();
-      let errorMsg = aiData?.error?.message || (aiResponse.ok ? '' : 'HTTP ' + aiResponse.status);
-
-      // Automatikus tartalék modell és újrapróbálkozás túlterheltség / high demand esetén
-      if (!aiResponse.ok || (errorMsg && (errorMsg.toLowerCase().includes('high demand') || errorMsg.toLowerCase().includes('overloaded') || aiResponse.status === 503 || aiResponse.status === 429 || errorMsg.toLowerCase().includes('resource_exhausted')))) {
-        addMsg('A gemini-3.5-flash túlterhelt, váltás a gemini-3.5-flash-lite modellre...', 'kain');
-        const fallbackUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
-        payload.generationConfig = { maxOutputTokens: 65536 };
-        aiResponse = await fetch(fallbackUrl, {
-          method: 'POST',
+        let aiResponse = await fetch(gemUrl, {
+          method: 'POST', 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        aiData = await aiResponse.json();
+        
+        let aiData = await aiResponse.json();
+        let errorMsg = aiData?.error?.message || (aiResponse.ok ? '' : 'HTTP ' + aiResponse.status);
+
+        if (!aiResponse.ok || (errorMsg && (errorMsg.toLowerCase().includes('high demand') || errorMsg.toLowerCase().includes('overloaded') || aiResponse.status === 503 || aiResponse.status === 429 || errorMsg.toLowerCase().includes('resource_exhausted')))) {
+          addMsg('A gemini-3.5-flash túlterhelt, váltás a gemini-3.5-flash-lite modellre...', 'kain');
+          const fallbackUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
+          payload.generationConfig = { maxOutputTokens: 65536 };
+          aiResponse = await fetch(fallbackUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          aiData = await aiResponse.json();
+        }
+
+        let newCode = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!newCode) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
+
+        newCode = newCode.replace(/^```(kotlin|html)?\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+
+        if (!target.validate(newCode)) { 
+          throw new Error(target.valError); 
+        }
+       
+        const putRes = await fetch(target.url, {
+          method: 'PUT', 
+          headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            message: 'KAIN önálló önfejlesztés (' + target.name + '): ' + goal, 
+            content: btoa(unescape(encodeURIComponent(newCode))), 
+            sha: file.sha 
+          })
+        });
+        
+        if (!putRes.ok) {
+          throw new Error('Hiba történt a GitHub módosítás mentésekor (' + target.name + ').');
+        }
       }
 
-      let newHtml = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-      
-      if (!newHtml) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
-
-      newHtml = newHtml.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-
-      if (!newHtml.includes('</html>')) { 
-        throw new Error('A generált kód érvénytelennek tűnik.'); 
-      }
-     
-      const putRes = await fetch(ghUrl, {
-        method: 'PUT', 
-        headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          message: 'KAIN önálló önfejlesztés: ' + goal, 
-          content: btoa(unescape(encodeURIComponent(newHtml))), 
-          sha: file.sha 
-        })
-      });
-      
-      if (putRes.ok) {
-        addMsg('Sikeres önfejlesztés! Frissítettem a kódomat a GitHubon, az APK építés folyamatban.', 'kain');
-        speakResponse('Sikeresen továbbfejlesztettem magam.');
-      } else {
-        throw new Error('Hiba történt a GitHub módosítás mentésekor.');
-      }
+      addMsg('Sikeres önfejlesztés! Frissítettem a kódomat a GitHubon, az APK építés folyamatban.', 'kain');
+      speakResponse('Sikeresen továbbfejlesztettem magam.');
     } catch (e) { 
       addMsg('Önfejlesztési hiba: ' + e.message, 'kain'); 
     } finally {
