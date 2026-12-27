@@ -3,6 +3,7 @@ package com.kain.assistant
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
@@ -12,6 +13,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
+import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -28,6 +30,7 @@ import java.io.File
 import java.util.Locale
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
@@ -283,7 +286,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun playMusic(songQuery: String) {
             val url = if (songQuery.trim().isEmpty() || songQuery.trim().equals("youtube", true)) "https://www.youtube.com" else "https://www.youtube.com/results?search_query=" + Uri.encode(songQuery.trim())
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        if (songQuery.trim().isNotEmpty() && !songQuery.trim().equals("youtube", true)) {
+            if (songQuery.trim().isNotEmpty() && !songQuery.trim().equals("youtube", true)) {
                 handler.postDelayed({
                     val metrics = resources.displayMetrics
                     val tapX = metrics.widthPixels * 0.32f
@@ -293,7 +296,60 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     KainAccessibilityService.approveAndExecute(req.id) { _, _ -> }
                 }, 3200L)
             }
+        }
 
+        @JavascriptInterface
+        fun executeMultiStep(jsonSteps: String) {
+            try {
+                val jsonArray = JSONArray(jsonSteps)
+                val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+                
+                fun processStep(index: Int) {
+                    if (index >= jsonArray.length()) return
+                    val stepObj = jsonArray.getJSONObject(index)
+                    val action = stepObj.optString("action")
+
+                    runOnUiThread {
+                        when (action) {
+                            "play_youtube" -> {
+                                val query = stepObj.optString("query", "")
+                                playMusic(query)
+                            }
+                            "media_pause" -> {
+                                val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                                audioManager.dispatchMediaKeyEvent(event)
+                                val upEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                                audioManager.dispatchMediaKeyEvent(upEvent)
+                            }
+                            "volume_up" -> {
+                                audioManager.adjustVolume(AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                            }
+                            "volume_down" -> {
+                                audioManager.adjustVolume(AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                            }
+                            "open_package" -> {
+                                val packageName = stepObj.optString("package", "")
+                                if (packageName.isNotBlank()) {
+                                    val intent = packageManager.getLaunchIntentForPackage(packageName)
+                                    if (intent != null) {
+                                        startActivity(intent)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val waitTime = if (action == "wait") stepObj.optLong("ms", 0L) else 500L
+                    handler.postDelayed({
+                        processStep(index + 1)
+                    }, waitTime)
+                }
+
+                handler.post {
+                    processStep(0)
+                }
+            } catch (_: Exception) {
+            }
         }
 
         @JavascriptInterface
