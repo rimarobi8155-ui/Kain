@@ -8,22 +8,239 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
   body { background: #0A0D12; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 28px 18px 48px; }
-  .header { display: flex; justify-content: space-between; align-items: center; }
+  .header { display: flex; justify-content: space-between; align-items: center; z-index: 10; }
   .header-right { display: flex; align-items: center; gap: 8px; }
   .title { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #38BDF8; }
   .status { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #94A3B8; }
   .status.ok { color: #34D399; border-color: #065F46; }
   .clear-btn { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #F43F5E; cursor: pointer; display: none; }
   .clear-btn:hover { background: #1E293B; }
-  .chat { flex: 1; overflow-y: auto; margin: 18px 0; display: flex; flex-direction: column; gap: 10px; }
+  .chat { flex: 1; overflow-y: auto; margin: 18px 0; display: flex; flex-direction: column; gap: 10px; max-height: 25vh; }
   .msg { max-width: 85%; padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 1.4; }
   .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
   .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
-  .controls { display: flex; flex-direction: column; gap: 12px; align-items: center; }
-  .mic { width: 76px; height: 76px; border-radius: 24px; border: 1px solid rgba(56,189,248,0.4); background: linear-gradient(135deg, rgba(19,24,34,0.9) 0%, rgba(10,13,18,0.95) 100%); color: #38BDF8; font-size: 32px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1); cursor: pointer; backdrop-filter: blur(8px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-  .mic:hover { border-color: #38BDF8; transform: translateY(-2px); box-shadow: 0 12px 40px rgba(56,189,248,0.25), inset 0 1px 0 rgba(255,255,255,0.2); }
-  .mic.listening { border-color: #F43F5E; color: #F43F5E; background: linear-gradient(135deg, rgba(244,63,94,0.15) 0%, rgba(10,13,18,0.95) 100%); box-shadow: 0 0 35px rgba(244,63,94,0.4), inset 0 1px 0 rgba(244,63,94,0.3); animation: pulse-glow 1.5s infinite; }
-  @keyframes pulse-glow { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+  
+  /* Központi Animált Női Digitális Arca KAIN-nak */
+  .center-face-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+    margin: 10px 0;
+  }
+  
+  .digital-face {
+    width: min(55vw, 260px);
+    height: min(55vw, 260px);
+    max-width: 260px;
+    max-height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #1e293b 0%, #0f172a 60%, #020617 100%);
+    border: 2px solid rgba(56, 189, 248, 0.4);
+    box-shadow: 0 0 40px rgba(56, 189, 248, 0.15), inset 0 0 25px rgba(56, 189, 248, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: head-idle 6s ease-in-out infinite;
+  }
+
+  .digital-face:hover {
+    border-color: #38BDF8;
+    box-shadow: 0 0 50px rgba(56, 189, 248, 0.3), inset 0 0 30px rgba(56, 189, 248, 0.2);
+    transform: scale(1.02);
+  }
+
+  /* Hallgatás állapot */
+  .digital-face.listening {
+    border-color: #F43F5E;
+    background: radial-gradient(circle at 35% 35%, #311019 0%, #130a0e 60%, #0A0D12 100%);
+    box-shadow: 0 0 50px rgba(244, 63, 94, 0.4), inset 0 0 35px rgba(244, 63, 94, 0.2);
+    animation: face-listening 1.5s infinite ease-in-out;
+  }
+
+  /* Gondolkodás állapot */
+  .digital-face.thinking {
+    border-color: #A855F7;
+    background: radial-gradient(circle at 35% 35%, #231135 0%, #12091d 60%, #0A0D12 100%);
+    box-shadow: 0 0 50px rgba(168, 85, 247, 0.4), inset 0 0 35px rgba(168, 85, 247, 0.2);
+    animation: face-thinking 2s infinite ease-in-out;
+  }
+
+  /* Beszéd állapot */
+  .digital-face.speaking {
+    border-color: #34D399;
+    box-shadow: 0 0 55px rgba(52, 211, 153, 0.45), inset 0 0 35px rgba(52, 211, 153, 0.2);
+    animation: face-speaking 0.8s infinite ease-in-out;
+  }
+
+  /* Arcvonások / Elemek */
+  .face-features {
+    width: 70%;
+    height: 60%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    position: relative;
+  }
+
+  .eyes-row {
+    width: 75%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .eye {
+    width: 32px;
+    height: 18px;
+    background: #38BDF8;
+    border-radius: 50%;
+    position: relative;
+    box-shadow: 0 0 12px #38BDF8;
+    animation: blink 4s infinite;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+
+  .digital-face.listening .eye { background: #F43F5E; box-shadow: 0 0 12px #F43F5E; }
+  .digital-face.thinking .eye { background: #A855F7; box-shadow: 0 0 12px #A855F7; animation: blink 1.5s infinite; }
+  .digital-face.speaking .eye { background: #34D399; box-shadow: 0 0 12px #34D399; }
+
+  /* Szemhéj a pislogáshoz */
+  .eye::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 0%;
+    background: #0A0D12;
+    border-radius: 50%;
+    animation: eyelid 4s infinite;
+  }
+
+  .digital-face.thinking .eye::after { animation: eyelid 1.5s infinite; }
+
+  .nose {
+    width: 6px;
+    height: 12px;
+    border-right: 2px solid rgba(56, 189, 248, 0.4);
+    border-bottom: 2px solid rgba(56, 189, 248, 0.4);
+    border-radius: 0 0 4px 0;
+    transform: rotate(45deg);
+    margin-top: -5px;
+  }
+
+  /* Száj / Állkapocs */
+  .mouth-container {
+    width: 44px;
+    height: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+
+  .mouth {
+    width: 30px;
+    height: 6px;
+    background: #38BDF8;
+    border-radius: 99px;
+    box-shadow: 0 0 10px #38BDF8;
+    transition: all 0.1s ease;
+  }
+
+  .digital-face.listening .mouth {
+    width: 22px;
+    height: 12px;
+    border-radius: 50%;
+    background: #F43F5E;
+    box-shadow: 0 0 12px #F43F5E;
+    animation: mouth-listen 1.2s infinite ease-in-out;
+  }
+
+  .digital-face.thinking .mouth {
+    width: 18px;
+    height: 6px;
+    background: #A855F7;
+    box-shadow: 0 0 10px #A855F7;
+    border-radius: 4px;
+    animation: mouth-think 1.5s infinite ease-in-out;
+  }
+
+  .digital-face.speaking .mouth {
+    background: #34D399;
+    box-shadow: 0 0 14px #34D399;
+    animation: dynamic-speech 0.25s infinite alternate ease-in-out;
+  }
+
+  .face-status-text {
+    position: absolute;
+    bottom: -28px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #94A3B8;
+    letter-spacing: 1px;
+    text-align: center;
+    width: 100%;
+    transition: color 0.3s;
+  }
+
+  /* Animációs kulcskockák */
+  @keyframes head-idle {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-4px) rotate(0.5deg); }
+  }
+
+  @keyframes face-listening {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.03) translateY(-2px); }
+  }
+
+  @keyframes face-thinking {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    33% { transform: rotate(-1.5deg) scale(1.01); }
+    66% { transform: rotate(1.5deg) scale(1.01); }
+  }
+
+  @keyframes face-speaking {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  @keyframes blink {
+    0%, 92%, 96%, 100% { transform: scaleY(1); }
+    94% { transform: scaleY(0.1); }
+  }
+
+  @keyframes eyelid {
+    0%, 92%, 96%, 100% { height: 0%; }
+    94% { height: 100%; }
+  }
+
+  @keyframes mouth-listen {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+  }
+
+  @keyframes mouth-think {
+    0%, 100% { transform: translateX(0) scaleX(1); }
+    50% { transform: translateX(3px) scaleX(0.8); }
+  }
+
+  @keyframes dynamic-speech {
+    0% { width: 14px; height: 8px; border-radius: 50%; }
+    30% { width: 32px; height: 16px; border-radius: 40%; }
+    60% { width: 20px; height: 22px; border-radius: 50%; }
+    100% { width: 28px; height: 12px; border-radius: 30%; }
+  }
+
+  .controls { display: flex; flex-ion: column; gap: 12px; align-items: center; z-index: 10; }
   .input-row { width: 100%; display: flex; gap: 8px; }
   input { flex: 1; background: #131822; border: 1px solid #1E293B; border-radius: 12px; padding: 12px 14px; color: #FFF; font-size: 15px; outline: none; }
   button.send { background: #38BDF8; color: #0A0D12; border: none; border-radius: 12px; padding: 0 18px; font-weight: 700; font-size: 15px; cursor: pointer; }
@@ -41,7 +258,24 @@
   </div>
 
   <div id="chat" class="chat">
-    <div class="msg kain">Szia! KAIN aktív. Mondd ki vagy írd be a parancsot (pl. „Nyisd meg a YouTube-ot”, „Koppints a keresésre”, „Görgess le”).</div>
+    <div class="msg kain">Szia! KAIN aktív. Koppints az arcomra a beszédhez, vagy írd be a parancsot!</div>
+  </div>
+
+  <!-- Új animált női digitális arc központi vezérlővel -->
+  <div class="center-face-container">
+    <div id="digitalFace" class="digital-face" onclick="toggleVoice()">
+      <div class="face-features">
+        <div class="eyes-row">
+          <div class="eye"></div>
+          <div class="eye"></div>
+        </div>
+        <div class="nose"></div>
+        <div class="mouth-container">
+          <div class="mouth"></div>
+        </div>
+      </div>
+      <div id="faceStatusText" class="face-status-text">Koppints a beszédhez</div>
+    </div>
   </div>
 
   <div class="controls">
@@ -50,7 +284,6 @@
       <div class="chip" onclick="setApiKey()">🔑 Gemini API kulcs</div>
       <div class="chip" onclick="setGhToken()">🐙 GitHub Token</div>
     </div>
-    <button id="micBtn" class="mic" onclick="toggleVoice()">🎙️</button>
     <div class="input-row">
       <input id="cmdInput" type="text" placeholder="Írj parancsot a KAIN-nak..." onkeydown="if(event.key==='Enter') sendCmd()">
       <button class="send" onclick="sendCmd()">Küldés</button>
@@ -60,8 +293,9 @@
 <script>
   const chat = document.getElementById('chat');
   const accStatus = document.getElementById('accStatus');
-  const micBtn = document.getElementById('micBtn');
   const cmdInput = document.getElementById('cmdInput');
+  const digitalFace = document.getElementById('digitalFace');
+  const faceStatusText = document.getElementById('faceStatusText');
 
   function addMsg(text, who) {
     const div = document.createElement('div');
@@ -73,7 +307,7 @@
 
   function clearChat() {
     chat.innerHTML = '';
-    addMsg('Szia! KAIN aktív. Mondd ki vagy írd be a parancsot (pl. „Nyisd meg a YouTube-ot”, „Koppints a keresésre”, „Görgess le”).', 'kain');
+    addMsg('Szia! KAIN aktív. Koppints az arcomra a beszédhez, vagy írd be a parancsot!', 'kain');
   }
 
   function refreshBridge() {
@@ -113,12 +347,20 @@
     const t = prompt('Add meg a GitHub Tokenedet:', localStorage.getItem('kain_gh_token') || '');
     if (t !== null) { localStorage.setItem('kain_gh_token', t.trim()); addMsg('GitHub Token elmentve.', 'kain'); }
   }
+
+  // Arcállapot kezelő segédfüggvények
+  function setFaceState(state, text) {
+    digitalFace.classList.remove('listening', 'thinking', 'speaking');
+    if (state) digitalFace.classList.add(state);
+    if (text) faceStatusText.textContent = text;
+  }
  
   async function sendCmd(overrideText) {
     const text = (overrideText || cmdInput.value).trim();
     if (!text) return;
     cmdInput.value = '';
     addMsg(text, 'user');
+    
     if (text.toLowerCase().startsWith('fejleszd magad:')) {
       const goal = text.slice(15).trim();
       const gKey = localStorage.getItem('kain_gemini_key');
@@ -149,15 +391,24 @@
     if (window.KainAndroidBridge && window.KainAndroidBridge.executeNaturalCommand) {
       try {
         const res = window.KainAndroidBridge.executeNaturalCommand(text);
-        if (res) { addMsg(res, 'kain'); return; }
+        if (res) { 
+          addMsg(res, 'kain'); 
+          speakResponse(res);
+          return; 
+        }
       } catch (e) {}
     }
 
     const apiKey = localStorage.getItem('kain_gemini_key');
     if (!apiKey) {
-      addMsg('Parancs fogadva: „' + text + '”. Teljes AI válaszokhoz add meg fent a Gemini API kulcsodat.', 'kain');
+      const fallbackMsg = 'Parancs fogadva: „' + text + '”. Teljes AI válaszokhoz add meg fent a Gemini API kulcsodat.';
+      addMsg(fallbackMsg, 'kain');
+      speakResponse(fallbackMsg);
       return;
     }
+
+    // Gondolkodás fázis beállítása az arcon
+    setFaceState('thinking', 'KAIN gondolkodik...');
 
     try {
       const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
@@ -169,24 +420,88 @@
       const data = await r.json();
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
       addMsg(reply, 'kain');
+      speakResponse(reply);
     } catch (err) {
-      addMsg('Hálózati hiba történt a Gemini elérésekor.', 'kain');
+      const errMsg = 'Hálózati hiba történt a Gemini elérésekor.';
+      addMsg(errMsg, 'kain');
+      speakResponse(errMsg);
+    }
+  }
+
+  // TTS integráció és beszéd animáció szinkronizálása
+  function speakResponse(text) {
+    setFaceState('speaking', 'KAIN beszél...');
+    
+    // Ellenőrizzük, hogy van-e natív Android TTS híd vagy Web Speech API
+    if (window.KainAndroidBridge && window.KainAndroidBridge.speakText) {
+      try {
+        window.KainAndroidBridge.speakText(text);
+        // Durva megbecslés a beszéd hosszára karakterenként, vagy külső visszajelzés
+        const duration = Math.min(Math.max(text.length * 80, 2000), 10000);
+        setTimeout(() => {
+          setFaceState(null, 'Koppints a beszédhez');
+        }, duration);
+        return;
+      } catch (e) {}
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'hu-HU';
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      
+      utterance.onend = () => {
+        setFaceState(null, 'Koppints a beszédhez');
+      };
+      utterance.onerror = () => {
+        setFaceState(null, 'Koppints a beszédhez');
+      };
+      
+      window.speechSynthesis.speak(utterance);
+    } else {
+      setTimeout(() => {
+        setFaceState(null, 'Koppints a beszédhez');
+      }, 3000);
     }
   }
 
   let recognition = null;
   function toggleVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { addMsg('A hangfelismerés ezen az eszközön nem támogatott.', 'kain'); return; }
-    if (recognition) { recognition.stop(); recognition = null; micBtn.classList.remove('listening'); return; }
+    if (!SR) { 
+      addMsg('A hangfelismerés ezen az eszközön nem támogatott.', 'kain'); 
+      return; 
+    }
+    
+    if (recognition) { 
+      recognition.stop(); 
+      recognition = null; 
+      setFaceState(null, 'Koppints a beszédhez');
+      return; 
+    }
+    
     recognition = new SR();
     recognition.lang = 'hu-HU';
-    recognition.onstart = () => micBtn.classList.add('listening');
-    recognition.onend = () => { micBtn.classList.remove('listening'); recognition = null; };
+    
+    recognition.onstart = () => {
+      setFaceState('listening', 'KAIN figyel...');
+    };
+    
+    recognition.onend = () => {
+      // Csak akkor állítjuk vissza nyugalmi állapotra, ha nem váltott át gondolkodásra/beszédre
+      if (digitalFace.classList.contains('listening')) {
+        setFaceState(null, 'Koppints a beszédhez');
+      }
+      recognition = null;
+    };
+    
     recognition.onresult = (e) => {
       const spoken = e.results[0][0].transcript;
       sendCmd(spoken);
     };
+    
     recognition.start();
   }
 </script>
