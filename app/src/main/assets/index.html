@@ -58,9 +58,9 @@
   }
 
   .digital-face.listening {
-    border-color: #38BDF8;
-    background: radial-gradient(circle at 50% 30%, #0c2b3d 0%, #071724 55%, #040910 100%);
-    box-shadow: 0 0 45px rgba(56, 189, 248, 0.5), inset 0 0 30px rgba(34, 211, 238, 0.3);
+    border-color: #34D399;
+    background: radial-gradient(circle at 50% 30%, #0c3d2b 0%, #072419 55%, #040910 100%);
+    box-shadow: 0 0 45px rgba(52, 211, 153, 0.5), inset 0 0 30px rgba(34, 211, 238, 0.3);
     animation: face-listening 1.5s infinite ease-in-out;
   }
 
@@ -149,7 +149,7 @@
     border-radius: 50%;
   }
 
-  .digital-face.listening .eye { background: linear-gradient(135deg, #38BDF8 0%, #0369A1 100%); box-shadow: 0 0 14px #38BDF8; }
+  .digital-face.listening .eye { background: linear-gradient(135deg, #34D399 0%, #059669 100%); box-shadow: 0 0 14px #34D399; }
   .digital-face.thinking .eye { background: linear-gradient(135deg, #06B6D4 0%, #0e7490 100%); box-shadow: 0 0 14px #06B6D4; animation: blink 1.5s infinite; }
   .digital-face.speaking .eye { background: linear-gradient(135deg, #2DD4BF 0%, #0f766e 100%); box-shadow: 0 0 14px #2DD4BF; }
 
@@ -200,8 +200,8 @@
     width: 26px;
     height: 18px;
     border-radius: 50%;
-    background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
-    box-shadow: 0 0 14px #38BDF8;
+    background: linear-gradient(180deg, #34D399 0%, #059669 100%);
+    box-shadow: 0 0 14px #34D399;
     animation: mouth-listen 1.2s infinite ease-in-out;
   }
 
@@ -643,6 +643,12 @@
   }
 
   function speakResponse(text) {
+    if (window.AndroidAudio && typeof window.AndroidAudio.speak === 'function') {
+      try {
+        window.AndroidAudio.speak(text);
+      } catch (e) {}
+    }
+
     setFaceState('speaking', 'KAIN beszél...');
     
     if (window.KainAndroidBridge && window.KainAndroidBridge.speakText) {
@@ -680,16 +686,34 @@
 
   let isRecording = false;
 
+  window.onRecordingStarted = function() {
+    isRecording = true;
+    setFaceState('listening', '🎙️ Hallgatlak...');
+  };
+
+  window.onRecordingFinished = function() {
+    isRecording = false;
+    setFaceState('thinking', 'Hang feldolgozása...');
+  };
+
   function toggleVoice() {
     if (window.AndroidAudio) {
       try {
         if (!isRecording) {
-          isRecording = true;
-          setFaceState('listening', 'Hallgatlak... (koppints újra a küldéshez)');
+          if (typeof window.onRecordingStarted === 'function') {
+            window.onRecordingStarted();
+          } else {
+            isRecording = true;
+            setFaceState('listening', '🎙️ Hallgatlak...');
+          }
           window.AndroidAudio.startRecording();
         } else {
-          isRecording = false;
-          setFaceState('thinking', 'Hang feldolgozása...');
+          if (typeof window.onRecordingFinished === 'function') {
+            window.onRecordingFinished();
+          } else {
+            isRecording = false;
+            setFaceState('thinking', 'Hang feldolgozása...');
+          }
           window.AndroidAudio.stopRecording();
         }
         return;
@@ -704,12 +728,20 @@
     if (window.KainAndroidBridge && typeof window.KainAndroidBridge.toggleVoiceRecording === 'function') {
       try {
         if (!isRecording) {
-          isRecording = true;
-          setFaceState('listening', 'Hallgatlak... (koppints újra a küldéshez)');
+          if (typeof window.onRecordingStarted === 'function') {
+            window.onRecordingStarted();
+          } else {
+            isRecording = true;
+            setFaceState('listening', '🎙️ Hallgatlak...');
+          }
           window.KainAndroidBridge.toggleVoiceRecording('start');
         } else {
-          isRecording = false;
-          setFaceState('thinking', 'Hang feldolgozása...');
+          if (typeof window.onRecordingFinished === 'function') {
+            window.onRecordingFinished();
+          } else {
+            isRecording = false;
+            setFaceState('thinking', 'Hang feldolgozása...');
+          }
           window.KainAndroidBridge.toggleVoiceRecording('stop');
         }
         return;
@@ -777,7 +809,12 @@
   }
 
   window.onAudioRecorded = function(base64AudioData) {
-    isRecording = false;
+    if (typeof window.onRecordingFinished === 'function') {
+      window.onRecordingFinished();
+    } else {
+      isRecording = false;
+    }
+    
     if (base64AudioData && base64AudioData.startsWith('Hiba:')) {
       setFaceState(null, 'Koppints a beszédhez');
       addMsg(base64AudioData, 'kain');
