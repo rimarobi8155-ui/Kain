@@ -331,14 +331,28 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             val decodedBytes = Base64.decode(contentEncoded.replace("\n", ""), Base64.DEFAULT)
                             var fileContent = String(decodedBytes, Charsets.UTF_8)
 
-                            // Módosítás végrehajtása vagy új kód beillesztése
                             if (code.isNotBlank()) {
                                 fileContent = code
                             }
 
-                            // Ellenőrzés: "</manifest>" lezárás megléte
                             if (!fileContent.contains("</manifest>")) {
                                 throw Exception("Hiányzik a </manifest> lezáró tag!")
+                            }
+
+                            // Automatikusan beszúrjuk a <queries> blokkot a manifesztbe, ha a cél azt igényli
+                            if (goal.contains("queries", ignoreCase = true) || goal.contains("youtube", ignoreCase = true)) {
+                                if (!fileContent.contains("<queries>")) {
+                                    val queriesBlock = """
+                                        <queries>
+                                            <intent>
+                                                <action android:name="android.intent.action.VIEW" />
+                                                <data android:scheme="https" />
+                                            </intent>
+                                            <package android:name="com.google.android.youtube" />
+                                        </queries>
+                                    """.trimIndent()
+                                    fileContent = fileContent.replace("</manifest>", "$queriesBlock\n</manifest>")
+                                }
                             }
 
                             val encodedNewContent = Base64.encodeToString(fileContent.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
