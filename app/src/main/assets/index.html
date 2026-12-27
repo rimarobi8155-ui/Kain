@@ -32,7 +32,7 @@
     margin: 4px 0;
   }
   
-  /* HOLOGRAFIKUS ARC ÉS MÁTRIX RÁCS */
+  /* HOLOGRAFIKUS ARC */
   .digital-face {
     width: min(80vw, 300px);
     height: min(80vw, 300px);
@@ -51,28 +51,14 @@
     filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.6));
   }
 
-  /* CSS Pixel-mátrix / Scanline rács overlay */
-  .digital-face::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: 
-      linear-gradient(rgba(10, 13, 18, 0) 50%, rgba(0, 0, 0, 0.5) 50%),
-      radial-gradient(rgba(56, 189, 248, 0.35) 1px, transparent 1px);
-    background-size: 100% 3px, 3px 3px;
-    z-index: 4;
-    pointer-events: none;
-    opacity: 0.8;
-  }
-
   .digital-face img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     mix-blend-mode: screen;
-    filter: contrast(110%) brightness(115%) saturate(120%);
-    mask-image: radial-gradient(circle at center, rgba(0,0,0,1) 55%, rgba(0,0,0,0) 95%);
-    -webkit-mask-image: radial-gradient(circle at center, rgba(0,0,0,1) 55%, rgba(0,0,0,0) 95%);
+    filter: contrast(1.4) brightness(0.92);
+    mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%);
+    -webkit-mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%);
   }
 
   /* ÉLETHŰ PISLOGÁS (SZEMHÉJ RÉTEGEK) */
@@ -104,20 +90,20 @@
     96% { transform: translate(50%, -50%) scaleY(1.4); opacity: 1; }
   }
 
-  /* VILÁGÍTÓ CIÁN AJAK-ANIMÁCIÓ (BESZÉD) */
+  /* SÖTÉT BELSŐ SZÁJÜREG (BESZÉD) */
   .holo-mouth {
     position: absolute;
     top: 70.8%;
     left: 50%;
-    transform: translate(-50%, -50%) scale(0.6);
-    width: 34px;
-    height: 12px;
-    background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.95) 0%, rgba(6, 182, 212, 0.6) 60%, transparent 100%);
-    box-shadow: 0 0 12px #22D3EE, 0 0 22px #06B6D4;
+    transform: translateX(-50%);
+    width: 11%;
+    height: 4.2%;
+    background: #040911;
     border-radius: 50%;
-    filter: blur(1.5px);
+    box-shadow: 0 0 10px #22D3EE;
+    border-bottom: 2px solid #67E8F9;
     opacity: 0;
-    z-index: 6;
+    z-index: 15;
     pointer-events: none;
     transition: opacity 0.2s ease;
   }
@@ -129,22 +115,10 @@
 
   @keyframes mouth-talk {
     0% {
-      height: 4px;
-      width: 28px;
-      transform: translate(-50%, -50%) scaleY(0.5);
-      box-shadow: 0 0 8px #22D3EE;
-    }
-    50% {
-      height: 16px;
-      width: 36px;
-      transform: translate(-50%, -50%) scaleY(1.3);
-      box-shadow: 0 0 18px #22D3EE, 0 0 28px #06B6D4;
+      transform: translateX(-50%) scaleY(0.2);
     }
     100% {
-      height: 8px;
-      width: 32px;
-      transform: translate(-50%, -50%) scaleY(0.8);
-      box-shadow: 0 0 12px #22D3EE;
+      transform: translateX(-50%) scaleY(1.1);
     }
   }
 
