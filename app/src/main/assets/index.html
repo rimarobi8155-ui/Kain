@@ -613,7 +613,7 @@
       const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
       
       let parts = [];
-      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Válaszolj röviden, lényegre törően: ' + (text || 'Elemezd ezt a képet!') });
+      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! ' + (text || 'Elemezd ezt a képet!') });
       
       if (currentImgBase64) {
         parts.push({
@@ -783,7 +783,7 @@
             contents: [{
               parts: [
                 {
-                  text: "Vlaszolj röviden és közvetlenül erre a hangüzenetre magyar nyelven!"
+                  text: "Te vagy KAIN. Most kaptam egy hangüzenetet tőled. Kérlek, röviden jelezd vissza, mit értettél belőle, és válaszolj természetes, élőbeszédszerű magyar mondatokkal!"
                 },
                 {
                   inline_data: {
