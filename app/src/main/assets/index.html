@@ -420,7 +420,7 @@
       const file = await fileRes.json();
       const oldHtml = decodeURIComponent(escape(atob(file.content)));
       
-      const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
+      const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
       const aiResponse = await fetch(gemUrl, {
         method: 'POST', 
         headers: { 'Content-Type': 'application/json' },
@@ -516,7 +516,7 @@
     setFaceState('thinking', 'KAIN gondolkodik...');
 
     try {
-      const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
+      const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
       
       let parts = [];
       parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! ' + (text || 'Elemezd ezt a képet!') });
@@ -688,7 +688,7 @@
         const base64String = reader.result.split(',')[1];
         let mimeType = audioBlob.type || 'audio/mp4';
 
-        const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
+        const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
         
         const response = await fetch(apiUrl, {
           method: 'POST',
