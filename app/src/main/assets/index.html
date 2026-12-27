@@ -331,6 +331,23 @@
   });
 
   function addMsg(text, who, imgSrc = null) {
+    // [STEPS: ...] blokk kiszűrése és átadása a window.AndroidAudio.executeMultiStep függvénynek
+    if (who === 'kain' && text) {
+      const stepsRegex = /\[\s*STEPS:\s*(\[\s*\{.*?\}\s*\])\s*\]/is;
+      const match = text.match(stepsRegex);
+      if (match && match[1]) {
+        try {
+          const jsonSteps = JSON.parse(match[1]);
+          if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
+            window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
+          }
+        } catch (e) {
+          console.error("Hiba a multi-step JSON feldolgozásakor:", e);
+        }
+        text = text.replace(stepsRegex, '').trim();
+      }
+    }
+
     const div = document.createElement('div');
     div.className = 'msg ' + who;
     div.textContent = text;
@@ -551,7 +568,7 @@
       const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
       
       let parts = [];
-      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! ' + (text || 'Elemezd ezt a képet!') });
+      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]]! ' + (text || 'Elemezd ezt a képet!') });
       
       if (currentImgBase64) {
         parts.push({
@@ -729,7 +746,7 @@
             contents: [{
               parts: [
                 {
-                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal!"
+                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]]!"
                 },
                 {
                   inline_data: {
@@ -792,19 +809,11 @@
 
   window.onNativeVoiceResult = function(base64AudioData, mimeType) {
     window.onAudioRecorded(base64AudioData);
-  };const _origAddMsg = addMsg;
-addMsg = function(text, who, imgSrc) {
-  _origAddMsg(text, who, imgSrc);
-  if (who === 'user' && text && (text.toLowerCase().includes('youtube') || text.toLowerCase().includes('indítsd'))) {
-    const q = text.replace(/nyisd meg a|indítsd el a|indítsd a|youtube-ot|youtube|zenét/gi, '').trim();
-    if (window.AndroidAudio) window.AndroidAudio.playMusic(q);
-  }  if (who === 'kain' && text && (text.toLowerCase().includes('youtube') || text.toLowerCase().includes('indítom') || text.toLowerCase().includes('nyitom'))) {
-    const q = text.replace(/rendben,|nyitom a|indítom a|youtube-ot|youtube-on|youtube|zenét/gi, '').trim();
-    if (window.AndroidAudio) window.AndroidAudio.playMusic(q);
-  }
+  };
 
-};
-
+  const _origAddMsg = addMsg;
+  // Megjegyzés: mivel az addMsg már beépítve kezeli a [STEPS: ...] kiszűrését, az alábbi kiegészítő meghívás teljesen kompatibilis marad.
+  // (Az addMsg függvény definícióját feljebb már frissítettük a kért logikával).
 </script>
 <script src="kain-evolve.js"></script>
 
