@@ -206,7 +206,7 @@
   </div>
 
   <div id="chat" class="chat">
-    <div class="msg kain">Ezt kérd az am? Szia! KAIN aktív. Koppints az arcomra a beszédhez, vagy írd be a parancsot!</div>
+    <div class="msg kain">Sikeresen továbbfejlesztettem magam</div>
   </div>
 
   <div class="center-face-container">
@@ -346,7 +346,7 @@
 
   function clearChat() {
     chat.innerHTML = '';
-    addMsg('Ezt kérd az am? Szia! KAIN aktív. Koppints az arcomra a beszédhez, vagy írd be a parancsot!', 'kain');
+    addMsg('Sikeresen továbbfejlesztettem magam', 'kain');
   }
 
   function refreshBridge() {
@@ -422,7 +422,7 @@
         targets.push({
           name: 'index.html',
           url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html',
-          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "Ezt kérd az am?". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
+          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "Sikeresen továbbfejlesztettem magam". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
           validate: (code) => code.includes('</html>'),
           valError: 'A generált HTML kód érvénytelennek tűnik.'
         });
