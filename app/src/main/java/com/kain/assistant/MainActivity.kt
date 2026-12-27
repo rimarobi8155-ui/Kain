@@ -277,36 +277,18 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun playMusic(songQuery: String) {
             runOnUiThread {
-                try {
-                    val url = "https://www.youtube.com/results?search_query=" + Uri.encode(songQuery.trim())
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
-                    webView.evaluateJavascript("alert('YouTube hiba: $msg');", null)
-                }
+                val message = "Külső alkalmazások, mint a YouTube, közvetlen elindítása vagy vezérlése nem tartozik a jelenlegi rendszerfunkcióim közé, mivel nincs hozzáférésem az eszközöd operációs rendszeréhez vagy külső applikációihoz."
+                webView.evaluateJavascript("alert('$message');", null)
+                tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "kain_tts_limitation")
             }
         }
 
         @JavascriptInterface
         fun openApp(appName: String) {
             runOnUiThread {
-                try {
-                    val pm = packageManager
-                    val intent = pm.getLaunchIntentForPackage(appName)
-                    if (intent != null) {
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(intent)
-                    } else {
-                        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$appName"))
-                        marketIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(marketIntent)
-                    }
-                } catch (e: Exception) {
-                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
-                    webView.evaluateJavascript("alert('Alkalmazás indítási hiba: $msg');", null)
-                }
+                val message = "Külső alkalmazások, mint a YouTube, közvetlen elindítása vagy vezérlése nem tartozik a jelenlegi rendszerfunkcióim közé, mivel nincs hozzáférésem az eszközöd operációs rendszeréhez vagy külső applikációihoz."
+                webView.evaluateJavascript("alert('$message');", null)
+                tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "kain_tts_limitation")
             }
         }
 
@@ -339,7 +321,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 throw Exception("Hiányzik a </manifest> lezáró tag!")
                             }
 
-                            // Automatikusan beszúrjuk a <queries> blokkot a manifesztbe, ha a cél azt igényli
                             if (goal.contains("queries", ignoreCase = true) || goal.contains("youtube", ignoreCase = true)) {
                                 if (!fileContent.contains("<queries>")) {
                                     val queriesBlock = """
