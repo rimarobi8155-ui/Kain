@@ -595,7 +595,7 @@
         return;
       } catch (err) {
         setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Mikrofon hiba: ' + (err.message || 'Nem sikerült elindítani a hangbevitelt.'), 'kain');
+        addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain');
         return;
       }
     }
@@ -603,7 +603,7 @@
     // 2. Webkit / Web Speech API fallback (ha nem natív Android WebView környezetben fut)
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { 
-      addMsg('A mikrofon használata nem támogatott ezen a böngészőn. Ellenőrizd a RECORD_AUDIO engedélyt.', 'kain'); 
+      addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain'); 
       return; 
     }
     
@@ -626,12 +626,14 @@
       
       recognition.onerror = (event) => {
         let errDesc = event.error || 'ismeretlen hiba';
-        if (errDesc === 'not-allowed' || errDesc === 'permission-denied') {
-          errDesc = 'Nincs mikrofonengedély megadva (RECORD_AUDIO)! Engedélyezd a beállításokban.';
+        if (errDesc === 'not-allowed' || errDesc === 'permission-denied' || errDesc === 'audio-capture') {
+          errDesc = 'Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.';
         } else if (errDesc === 'no-speech') {
           errDesc = 'Nem érzékelhető beszéd. Próbáld újra.';
+        } else {
+          errDesc = 'Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.';
         }
-        addMsg('Mikrofon hiba: ' + errDesc, 'kain');
+        addMsg(errDesc, 'kain');
         setFaceState(null, 'Koppints a beszédhez');
         recognition = null;
       };
@@ -652,16 +654,16 @@
       recognition.start();
     } catch (ex) {
       setFaceState(null, 'Koppints a beszédhez');
-      addMsg('Hiba a mikrofon inicializálásakor: ' + (ex.message || ex), 'kain');
+      addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain');
       recognition = null;
     }
   }
 
   // Globális visszahívás a Java Android Native oldalról érkező beszéderedményekhez vagy hibaüzenetekhez
   window.onNativeVoiceResult = function(text) {
-    if (text && text.startsWith('Hiba:')) {
+    if (text && (text.startsWith('Hiba:') || text.includes('RECORD_AUDIO') || text.includes('mikrofon'))) {
       setFaceState(null, 'Koppints a beszédhez');
-      addMsg(text, 'kain');
+      addMsg('Nincs mikrofon engedély (RECORD_AUDIO), engedélyezd a beállításokban.', 'kain');
     } else if (text) {
       setFaceState(null, 'Koppints a beszédhez');
       sendCmd(text);
