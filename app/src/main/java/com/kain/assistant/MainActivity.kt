@@ -267,7 +267,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         webView.evaluateJavascript("AndroidAudio.playMusic('$songName');", null)
                     }
                     playMusic(songName)
-                    speak("Elindítottam")
+                    speak("Indítom!")
                     return "PLAY_MUSIC: $songName"
                 }
                 else -> {
