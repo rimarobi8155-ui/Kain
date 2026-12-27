@@ -798,7 +798,11 @@ addMsg = function(text, who, imgSrc) {
   if (who === 'user' && text && (text.toLowerCase().includes('youtube') || text.toLowerCase().includes('indítsd'))) {
     const q = text.replace(/nyisd meg a|indítsd el a|indítsd a|youtube-ot|youtube|zenét/gi, '').trim();
     if (window.AndroidAudio) window.AndroidAudio.playMusic(q);
+  }  if (who === 'kain' && text && (text.toLowerCase().includes('youtube') || text.toLowerCase().includes('indítom') || text.toLowerCase().includes('nyitom'))) {
+    const q = text.replace(/rendben,|nyitom a|indítom a|youtube-ot|youtube-on|youtube|zenét/gi, '').trim();
+    if (window.AndroidAudio) window.AndroidAudio.playMusic(q);
   }
+
 };
 
 </script>
