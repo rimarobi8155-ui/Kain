@@ -286,8 +286,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         if (songQuery.trim().isNotEmpty() && !songQuery.trim().equals("youtube", true)) {
                 handler.postDelayed({
                     val metrics = resources.displayMetrics
-                    val tapX = metrics.widthPixels * 0.35f
-                    val tapY = metrics.heightPixels * 0.42f
+                    val tapX = metrics.widthPixels * 0.32f
+                    val tapY = metrics.heightPixels * 0.72f
                     val cmd = com.kain.assistant.core.AutomationCommand.Tap(tapX, tapY, 100L)
                     val req = KainAccessibilityService.enqueueForApproval(cmd, "YouTube AutoPlay")
                     KainAccessibilityService.approveAndExecute(req.id) { _, _ -> }
