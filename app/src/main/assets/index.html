@@ -33,199 +33,55 @@
   }
   
   .digital-face {
-    width: min(55vw, 190px);
-    height: min(68vw, 235px);
-    max-width: 190px;
-    max-height: 235px;
-    border-radius: 50% 50% 46% 46% / 55% 55% 45% 45%;
-    background: radial-gradient(circle at 50% 30%, #172338 0%, #0d1522 55%, #050810 100%);
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
-    box-shadow: 0 0 30px rgba(56, 189, 248, 0.18), inset 0 0 20px rgba(34, 211, 238, 0.12);
+    width: min(60vw, 210px);
+    height: min(60vw, 210px);
+    max-width: 210px;
+    max-height: 210px;
+    border-radius: 50%;
+    background: transparent;
+    border: 2px solid rgba(34, 211, 238, 0.6);
+    box-shadow: 0 0 30px rgba(34, 211, 238, 0.3), inset 0 0 20px rgba(34, 211, 238, 0.2);
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: center;
     position: relative;
     cursor: pointer;
-    backdrop-filter: blur(12px);
+    overflow: hidden;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    animation: head-idle 6s ease-in-out infinite;
+    animation: head-idle 4s ease-in-out infinite;
+  }
+
+  .digital-face img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    mask-image: radial-gradient(circle, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
+    -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
   }
 
   .digital-face:hover {
     border-color: #22D3EE;
-    box-shadow: 0 0 40px rgba(34, 211, 238, 0.35), inset 0 0 25px rgba(56, 189, 248, 0.25);
+    box-shadow: 0 0 45px rgba(34, 211, 238, 0.5), inset 0 0 30px rgba(56, 189, 248, 0.3);
     transform: scale(1.02);
   }
 
   .digital-face.listening {
     border-color: #34D399;
-    background: radial-gradient(circle at 50% 30%, #0c3d2b 0%, #072419 55%, #040910 100%);
-    box-shadow: 0 0 45px rgba(52, 211, 153, 0.5), inset 0 0 30px rgba(34, 211, 238, 0.3);
+    box-shadow: 0 0 50px rgba(52, 211, 153, 0.7), inset 0 0 30px rgba(52, 211, 153, 0.4);
     animation: face-listening 1.5s infinite ease-in-out;
   }
 
   .digital-face.thinking {
     border-color: #06B6D4;
-    background: radial-gradient(circle at 50% 30%, #0a2d36 0%, #061921 55%, #040910 100%);
-    box-shadow: 0 0 45px rgba(6, 182, 212, 0.5), inset 0 0 30px rgba(56, 189, 248, 0.3);
+    box-shadow: 0 0 45px rgba(6, 182, 212, 0.6), inset 0 0 30px rgba(56, 189, 248, 0.3);
     animation: face-thinking 2s infinite ease-in-out;
   }
 
   .digital-face.speaking {
     border-color: #2DD4BF;
-    background: radial-gradient(circle at 50% 30%, #0d3235 0%, #071b1e 55%, #040910 100%);
-    box-shadow: 0 0 50px rgba(45, 212, 191, 0.55), inset 0 0 30px rgba(34, 211, 238, 0.35);
-    animation: face-speaking 0.8s infinite ease-in-out;
-  }
-
-  .face-contour {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    border-radius: inherit;
-    pointer-events: none;
-    box-shadow: inset 0 -15px 25px rgba(34, 211, 238, 0.08);
-  }
-
-  .face-features {
-    width: 78%;
-    height: 72%;
-    margin-top: 15%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-  }
-
-  .eyebrows-row {
-    width: 68%;
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 2px;
-  }
-  .eyebrow {
-    width: 28px;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, #38BDF8, transparent);
-    border-radius: 99px;
-    opacity: 0.7;
-    transform: rotate(-5deg);
-  }
-  .eyebrow:nth-child(2) {
-    transform: rotate(5deg);
-  }
-
-  .eyes-row {
-    width: 70%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 2px;
-  }
-
-  .eye {
-    width: 32px;
-    height: 18px;
-    background: linear-gradient(135deg, #22D3EE 0%, #0284C7 100%);
-    border-radius: 50%;
-    position: relative;
-    box-shadow: 0 0 12px #22D3EE, inset 0 0 5px #FFFFFF;
-    animation: blink 4.5s infinite;
-    overflow: hidden;
-  }
-
-  .eye::before {
-    content: '';
-    position: absolute;
-    top: 3px; left: 8px; width: 12px; height: 10px;
-    background: #0A0D12;
-    border-radius: 50%;
-    box-shadow: 0 0 5px rgba(34, 211, 238, 0.8);
-  }
-  .eye::after {
-    content: '';
-    position: absolute;
-    top: 2px; left: 5px; width: 4px; height: 4px;
-    background: #FFFFFF;
-    border-radius: 50%;
-  }
-
-  .digital-face.listening .eye { background: linear-gradient(135deg, #34D399 0%, #059669 100%); box-shadow: 0 0 14px #34D399; }
-  .digital-face.thinking .eye { background: linear-gradient(135deg, #06B6D4 0%, #0e7490 100%); box-shadow: 0 0 14px #06B6D4; animation: blink 1.5s infinite; }
-  .digital-face.speaking .eye { background: linear-gradient(135deg, #2DD4BF 0%, #0f766e 100%); box-shadow: 0 0 14px #2DD4BF; }
-
-  .nose-bridge {
-    width: 2px;
-    height: 24px;
-    background: linear-gradient(to bottom, rgba(56, 189, 248, 0.1), rgba(34, 211, 238, 0.4));
-    margin-top: 6px;
-    position: relative;
-  }
-  .nose-tip {
-    position: absolute;
-    bottom: 0; left: -3px;
-    width: 7px; height: 4px;
-    border-bottom: 2px solid rgba(34, 211, 238, 0.6);
-    border-left: 2px solid rgba(34, 211, 238, 0.6);
-    border-radius: 0 0 0 4px;
-    transform: rotate(-45deg);
-  }
-
-  .mouth-area {
-    margin-top: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-  }
-
-  .lips {
-    width: 38px;
-    height: 12px;
-    background: linear-gradient(180deg, #22D3EE 0%, #0891B2 100%);
-    border-radius: 50% 50% 60% 60% / 40% 40% 80% 80%;
-    box-shadow: 0 0 12px rgba(34, 211, 238, 0.7), inset 0 1px 3px rgba(255,255,255,0.4);
-    position: relative;
-    transition: all 0.1s ease;
-  }
-
-  .lips::before {
-    content: '';
-    position: absolute;
-    top: 2px; left: 8px; width: 22px; height: 3px;
-    background: rgba(10, 13, 18, 0.4);
-    border-radius: 50%;
-  }
-
-  .digital-face.listening .lips {
-    width: 26px;
-    height: 18px;
-    border-radius: 50%;
-    background: linear-gradient(180deg, #34D399 0%, #059669 100%);
-    box-shadow: 0 0 14px #34D399;
-    animation: mouth-listen 1.2s infinite ease-in-out;
-  }
-
-  .digital-face.thinking .lips {
-    width: 30px;
-    height: 9px;
-    border-radius: 99px;
-    background: linear-gradient(180deg, #06B6D4 0%, #0e7490 100%);
-    box-shadow: 0 0 10px #06B6D4;
-    animation: mouth-think 1.5s infinite ease-in-out;
-  }
-
-  .digital-face.speaking .lips {
-    background: linear-gradient(180deg, #2DD4BF 0%, #0d9488 100%);
-    box-shadow: 0 0 16px #2DD4BF;
-    animation: dynamic-speech 0.22s infinite alternate ease-in-out;
-  }
-
-  .jawline {
-    width: 50px;
-    height: 8px;
-    border-bottom: 2px solid rgba(34, 211, 238, 0.25);
-    border-radius: 0 0 50% 50%;
-    margin-top: 8px;
+    box-shadow: 0 0 60px rgba(45, 212, 191, 0.8), inset 0 0 40px rgba(45, 212, 191, 0.5);
+    animation: face-speaking 0.4s infinite alternate ease-in-out;
   }
 
   .face-status-text {
@@ -242,46 +98,24 @@
   }
 
   @keyframes head-idle {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-3px) rotate(0.4deg); }
+    0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 30px rgba(34, 211, 238, 0.3), inset 0 0 20px rgba(34, 211, 238, 0.2); }
+    50% { transform: translateY(-4px) scale(1.01); box-shadow: 0 0 40px rgba(34, 211, 238, 0.45), inset 0 0 25px rgba(34, 211, 238, 0.3); }
   }
 
   @keyframes face-listening {
-    0%, 100% { transform: scale(1) translateY(0); }
-    50% { transform: scale(1.02) translateY(-2px); }
+    0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(52, 211, 153, 0.6), inset 0 0 25px rgba(52, 211, 153, 0.3); }
+    50% { transform: scale(1.04); box-shadow: 0 0 60px rgba(52, 211, 153, 0.9), inset 0 0 35px rgba(52, 211, 153, 0.5); }
   }
 
   @keyframes face-thinking {
     0%, 100% { transform: rotate(0deg) scale(1); }
-    33% { transform: rotate(-1.2deg) scale(1.01); }
-    66% { transform: rotate(1.2deg) scale(1.01); }
+    33% { transform: rotate(-1.5deg) scale(1.02); }
+    66% { transform: rotate(1.5deg) scale(1.02); }
   }
 
   @keyframes face-speaking {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.03); }
-  }
-
-  @keyframes blink {
-    0%, 90%, 94%, 100% { transform: scaleY(1); }
-    92% { transform: scaleY(0.08); }
-  }
-
-  @keyframes mouth-listen {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.2); }
-  }
-
-  @keyframes mouth-think {
-    0%, 100% { transform: translateX(0) scaleX(1); }
-    50% { transform: translateX(2px) scaleX(0.9); }
-  }
-
-  @keyframes dynamic-speech {
-    0% { width: 20px; height: 9px; border-radius: 50%; }
-    35% { width: 38px; height: 20px; border-radius: 40% 40% 60% 60%; }
-    70% { width: 24px; height: 15px; border-radius: 45%; }
-    100% { width: 34px; height: 10px; border-radius: 35%; }
+    0% { transform: scale(1); box-shadow: 0 0 45px rgba(45, 212, 191, 0.6); }
+    100% { transform: scale(1.07); box-shadow: 0 0 75px rgba(45, 212, 191, 1); }
   }
 
   .controls { display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 10; margin-bottom: 10px; }
@@ -315,24 +149,7 @@
 
   <div class="center-face-container">
     <div id="digitalFace" class="digital-face" onclick="toggleVoice()">
-      <div class="face-contour"></div>
-      <div class="face-features">
-        <div class="eyebrows-row">
-          <div class="eyebrow"></div>
-          <div class="eyebrow"></div>
-        </div>
-        <div class="eyes-row">
-          <div class="eye"></div>
-          <div class="eye"></div>
-        </div>
-        <div class="nose-bridge">
-          <div class="nose-tip"></div>
-        </div>
-        <div class="mouth-area">
-          <div class="lips"></div>
-          <div class="jawline"></div>
-        </div>
-      </div>
+      <img src="image_f42f1abc.jpg" alt="KAIN Avatar">
       <div id="faceStatusText" class="face-status-text">Koppints a beszédhez</div>
     </div>
   </div>
@@ -689,6 +506,14 @@
   window.onRecordingStarted = function() {
     isRecording = true;
     setFaceState('listening', '🎙️ Hallgatlak...');
+  };
+
+  window.onTtsState = function(isSpeaking) {
+    if (isSpeaking) {
+      setFaceState('speaking', 'KAIN beszél...');
+    } else {
+      setFaceState(null, 'Koppints a beszédhez');
+    }
   };
 
   window.onRecordingFinished = function() {
