@@ -495,8 +495,16 @@
     cmdInput.value = '';
     addMsg(text, 'user');
     
-    // Önálló fejlődés parancs felismerése (akár természetes nyelven is)
+    // "szia" parancs helyi kezelése
     const lowerText = text.toLowerCase();
+    if (lowerText === 'szia' || lowerText === 'szia!') {
+      const reply = 'Szia! Miben segíthetek ma?';
+      addMsg(reply, 'kain');
+      speakResponse(reply);
+      return;
+    }
+
+    // Önálló fejlődés parancs felismerése (akár természetes nyelven is)
     if (lowerText.startsWith('fejleszd magad:') || lowerText.startsWith('önállóan fejleszd magad:') || lowerText.includes('fejleszd magad')) {
       let goal = text.replace(/^(önállóan\s+)?fejleszd\s+magad:?/i, '').trim();
       if (!goal) goal = 'funkcionalitás bővítése és optimalizálás';
