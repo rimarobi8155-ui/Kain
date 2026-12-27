@@ -301,7 +301,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun playMusic(songQuery: String) {
             runOnUiThread {
                 try {
-                    val uri = Uri.parse("https://youtube.com" + Uri.encode(songQuery))
+                    val uri = if (songQuery.isBlank()) {
+                        Uri.parse("https://www.youtube.com")
+                    } else {
+                        Uri.parse("https://youtube.com" + Uri.encode(songQuery))
+                    }
                     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
