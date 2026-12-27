@@ -32,12 +32,12 @@
     margin: 4px 0;
   }
   
+  /* HOLOGRAFIKUS ARC ÉS MÁTRIX RÁCS */
   .digital-face {
-    width: min(60vw, 210px);
-    height: min(60vw, 210px);
-    max-width: 210px;
-    max-height: 210px;
-    border-radius: 50%;
+    width: min(80vw, 300px);
+    height: min(80vw, 300px);
+    max-width: 300px;
+    max-height: 300px;
     background: transparent;
     display: flex;
     align-items: center;
@@ -45,40 +45,125 @@
     position: relative;
     cursor: pointer;
     overflow: hidden;
+    mix-blend-mode: screen;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     animation: head-idle 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.6));
+  }
+
+  /* CSS Pixel-mátrix / Scanline rács overlay */
+  .digital-face::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: 
+      linear-gradient(rgba(10, 13, 18, 0) 50%, rgba(0, 0, 0, 0.5) 50%),
+      radial-gradient(rgba(56, 189, 248, 0.35) 1px, transparent 1px);
+    background-size: 100% 3px, 3px 3px;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0.8;
   }
 
   .digital-face img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    filter: contrast(110%) brightness(115%) saturate(120%);
+    mask-image: radial-gradient(circle at center, rgba(0,0,0,1) 55%, rgba(0,0,0,0) 95%);
+    -webkit-mask-image: radial-gradient(circle at center, rgba(0,0,0,1) 55%, rgba(0,0,0,0) 95%);
+  }
+
+  /* ÉLETHŰ PISLOGÁS (SZEMHÉJ RÉTEGEK) */
+  .eyelid {
+    position: absolute;
+    top: 52.5%;
+    width: 36px;
+    height: 24px;
+    background: rgba(10, 13, 18, 0.95);
+    filter: blur(3px);
     border-radius: 50%;
-    mask-image: radial-gradient(circle, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
-    -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
+    transform: translate(-50%, -50%) scaleY(0);
+    z-index: 5;
+    pointer-events: none;
+    animation: blink-anim 4.5s infinite ease-in-out;
+  }
+  .eyelid.left { left: 35.5%; }
+  .eyelid.right { right: 35.5%; transform: translate(50%, -50%) scaleY(0); }
+
+  @keyframes blink-anim {
+    0%, 94%, 98%, 100% { transform: translate(-50%, -50%) scaleY(0); opacity: 0; }
+    96% { transform: translate(-50%, -50%) scaleY(1.4); opacity: 1; }
+  }
+  .eyelid.right {
+    animation: blink-anim-right 4.5s infinite ease-in-out;
+  }
+  @keyframes blink-anim-right {
+    0%, 94%, 98%, 100% { transform: translate(50%, -50%) scaleY(0); opacity: 0; }
+    96% { transform: translate(50%, -50%) scaleY(1.4); opacity: 1; }
+  }
+
+  /* VILÁGÍTÓ CIÁN AJAK-ANIMÁCIÓ (BESZÉD) */
+  .holo-mouth {
+    position: absolute;
+    top: 70.8%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.6);
+    width: 34px;
+    height: 12px;
+    background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.95) 0%, rgba(6, 182, 212, 0.6) 60%, transparent 100%);
+    box-shadow: 0 0 12px #22D3EE, 0 0 22px #06B6D4;
+    border-radius: 50%;
+    filter: blur(1.5px);
+    opacity: 0;
+    z-index: 6;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .digital-face.speaking .holo-mouth {
+    opacity: 1;
+    animation: mouth-talk 0.22s infinite alternate ease-in-out;
+  }
+
+  @keyframes mouth-talk {
+    0% {
+      height: 4px;
+      width: 28px;
+      transform: translate(-50%, -50%) scaleY(0.5);
+      box-shadow: 0 0 8px #22D3EE;
+    }
+    50% {
+      height: 16px;
+      width: 36px;
+      transform: translate(-50%, -50%) scaleY(1.3);
+      box-shadow: 0 0 18px #22D3EE, 0 0 28px #06B6D4;
+    }
+    100% {
+      height: 8px;
+      width: 32px;
+      transform: translate(-50%, -50%) scaleY(0.8);
+      box-shadow: 0 0 12px #22D3EE;
+    }
   }
 
   .digital-face:hover {
-    border-color: #22D3EE;
-    box-shadow: 0 0 45px rgba(34, 211, 238, 0.5), inset 0 0 30px rgba(56, 189, 248, 0.3);
+    filter: drop-shadow(0 0 25px rgba(34, 211, 238, 0.8));
     transform: scale(1.02);
   }
 
   .digital-face.listening {
-    border-color: #34D399;
-    box-shadow: 0 0 50px rgba(52, 211, 153, 0.7), inset 0 0 30px rgba(52, 211, 153, 0.4);
+    filter: drop-shadow(0 0 30px rgba(52, 211, 153, 0.9));
     animation: face-listening 1.5s infinite ease-in-out;
   }
 
   .digital-face.thinking {
-    border-color: #06B6D4;
-    box-shadow: 0 0 45px rgba(6, 182, 212, 0.6), inset 0 0 30px rgba(56, 189, 248, 0.3);
+    filter: drop-shadow(0 0 25px rgba(6, 182, 212, 0.8));
     animation: face-thinking 2s infinite ease-in-out;
   }
 
   .digital-face.speaking {
-    border-color: #2DD4BF;
-    box-shadow: 0 0 60px rgba(45, 212, 191, 0.8), inset 0 0 40px rgba(45, 212, 191, 0.5);
+    filter: drop-shadow(0 0 35px rgba(45, 212, 191, 0.95));
     animation: face-speaking 0.4s infinite alternate ease-in-out;
   }
 
@@ -96,13 +181,13 @@
   }
 
   @keyframes head-idle {
-    0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 30px rgba(34, 211, 238, 0.3), inset 0 0 20px rgba(34, 211, 238, 0.2); }
-    50% { transform: translateY(-4px) scale(1.01); box-shadow: 0 0 40px rgba(34, 211, 238, 0.45), inset 0 0 25px rgba(34, 211, 238, 0.3); }
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-6px) scale(1.01); }
   }
 
   @keyframes face-listening {
-    0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(52, 211, 153, 0.6), inset 0 0 25px rgba(52, 211, 153, 0.3); }
-    50% { transform: scale(1.04); box-shadow: 0 0 60px rgba(52, 211, 153, 0.9), inset 0 0 35px rgba(52, 211, 153, 0.5); }
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
   }
 
   @keyframes face-thinking {
@@ -112,8 +197,8 @@
   }
 
   @keyframes face-speaking {
-    0% { transform: scale(1); box-shadow: 0 0 45px rgba(45, 212, 191, 0.6); }
-    100% { transform: scale(1.07); box-shadow: 0 0 75px rgba(45, 212, 191, 1); }
+    0% { transform: scale(1); }
+    100% { transform: scale(1.05); }
   }
 
   .controls { display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 10; margin-bottom: 10px; }
@@ -148,6 +233,11 @@
   <div class="center-face-container">
     <div id="digitalFace" class="digital-face" onclick="toggleVoice()">
       <img src="image_f42f1abc.jpg" alt="KAIN Avatar">
+      <!-- Pislogó szemhéj rétegek -->
+      <div class="eyelid left"></div>
+      <div class="eyelid right"></div>
+      <!-- Beszéd közben mozgó száj -->
+      <div class="holo-mouth"></div>
       <div id="faceStatusText" class="face-status-text">Koppints a beszédhez</div>
     </div>
   </div>
