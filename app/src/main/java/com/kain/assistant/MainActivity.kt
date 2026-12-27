@@ -308,6 +308,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     if (index >= jsonArray.length()) return
                     val stepObj = jsonArray.getJSONObject(index)
                     val action = stepObj.optString("action")
+                    val valueStr = stepObj.optString("value", "")
+                    val repeatCount = valueStr.toIntOrNull() ?: 1
 
                     runOnUiThread {
                         when (action) {
@@ -322,10 +324,20 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 audioManager.dispatchMediaKeyEvent(upEvent)
                             }
                             "volume_up" -> {
-                                audioManager.adjustVolume(AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                                for (i in 0 until repeatCount) {
+                                    if (i > 0) {
+                                        try { Thread.sleep(200) } catch (_: Exception) {}
+                                    }
+                                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                                }
                             }
                             "volume_down" -> {
-                                audioManager.adjustVolume(AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                                for (i in 0 until repeatCount) {
+                                    if (i > 0) {
+                                        try { Thread.sleep(200) } catch (_: Exception) {}
+                                    }
+                                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                                }
                             }
                             "open_package" -> {
                                 val packageName = stepObj.optString("package", "")
