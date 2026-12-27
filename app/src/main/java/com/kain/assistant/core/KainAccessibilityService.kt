@@ -410,7 +410,7 @@ class KainAccessibilityService : AccessibilityService() {
 
         fun cancelPending(requestId: String? = null) {
             val current = _pendingRequest.value ?: return
-            if (requestId == null || current.id == rnequestId) {
+            if (requestId == null || current.id == requestId) {
                 _pendingRequest.value = null
                 _lastStatusMessage.value = "A kért művelet elutasítva."
             }
