@@ -281,18 +281,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun playMusic(songQuery: String) {
-            val q = songQuery.trim()
-            val url = if (q.isEmpty() || q.equals("youtube", true)) "https://www.youtube.com" else "https://www.youtube.com/results?search_query=" + Uri.encode(q)
+            val url = if (songQuery.trim().isEmpty() || songQuery.trim().equals("youtube", true)) "https://www.youtube.com" else "https://www.youtube.com/results?search_query=" + Uri.encode(songQuery.trim())
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-
-            if (q.isNotEmpty() && !q.equals("youtube", true)) {
-                handler.postDelayed({
-                    try {
-                        KainAccessibilityService.instance?.click(500f, 450f)
-                    } catch (_: Exception) {
-                    }
-                }, 3500)
-            }
         }
 
         @JavascriptInterface
