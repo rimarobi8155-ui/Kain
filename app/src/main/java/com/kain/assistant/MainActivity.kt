@@ -45,3 +45,74 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var isRecording = false
     private var hasSpoken = false
     private var silenceStartTime = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+        
+        webView = WebView(this)
+        setContentView(webView)
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = true
+            allowContentAccess = true
+            mediaPlaybackRequiresUserGesture = false
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                request?.grant(request.resources)
+            }
+        }
+
+        webView.webViewClient = WebViewClient()
+        webView.addJavascriptInterface(KainWebBridge(this), "AndroidBridge")
+        webView.loadUrl("file:///android_asset/index.html")
+
+        tts = TextToSpeech(this, this)
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale("hu", "HU"))
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.language = Locale.US
+            }
+            ttsReady = true
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {}
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {}
+            })
+        }
+    }
+
+    fun executeMultiStep(actions: JSONArray) {
+        for (i in 0 until actions.length()) {
+            val action = actions.getJSONObject(i)
+            val type = action.optString("type")
+            when (type) {
+                "open_url" -> {
+                    val url = action.optString("url")
+                    if (url.isNotEmpty()) {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        startActivity(intent)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        mediaRecorder?.release()
+        super.onDestroy()
+    }
+}
