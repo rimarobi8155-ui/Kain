@@ -177,12 +177,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             val bytes = file.readBytes()
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
             
-            // Biztosítjuk, hogy a Gemini válaszának feldolgozásakor (vagy általános üzenetkezelésben)
-            // a PLAY_YT: vagy YouTube indítási szándék detektálva legyen, és meghívja az AndroidAudio.playMusic(kereses)-t.
             val interceptorScript = """
                 (function() {
                     const originalProcess = window.onAudioRecorded || window.handleGeminiResponse;
-                    // Ha van egyedi interceptor logika, itt kiegészíthetjük a szövegellenőrzést is:
                 })();
             """.trimIndent()
             webView.evaluateJavascript(interceptorScript, null)
@@ -247,7 +244,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun speak(text: String) {
             runOnUiThread {
                 if (ttsReady && text.isNotBlank()) {
-                    // Ellenőrizzük a TTS-be küldött szöveget is YouTube indítás szempontjából
                     if (text.contains("PLAY_YT:", ignoreCase = true) || text.contains("indítja a youtube-ot", ignoreCase = true)) {
                         val query = text.replace(Regex("(?i)PLAY_YT:|indítja a youtube-ot"), "").trim()
                         playMusic(query)
@@ -295,20 +291,20 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun openApp(appName: String) {
-            runOnUiThread {
-                try {
-                    val lowerAppName = appName.lowercase(Locale.ROOT)
-                    val uri = when {
-                        lowerAppName.contains("youtube") -> Uri.parse("https://youtube.com")
-                        lowerAppName.contains("google") || lowerAppName.contains("böngésző") -> Uri.parse("https://google.com")
-                        else -> Uri.parse("https://youtube.com" + Uri.encode(appName))
-                    }
-                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+            try {
+                val lowerAppName = appName.lowercase(Locale.ROOT)
+                val uri = when {
+                    lowerAppName.contains("youtube") -> Uri.parse("https://youtube.com")
+                    lowerAppName.contains("google") || lowerAppName.contains("böngésző") -> Uri.parse("https://google.com")
+                    else -> Uri.parse("https://youtube.com" + Uri.encode(appName))
+                }
+                val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                applicationContext.startActivity(intent)
+            } catch (e: Exception) {
+                val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+                handler.post {
                     webView.evaluateJavascript("alert('Alkalmazás indítási hiba: $msg');", null)
                 }
             }
@@ -316,19 +312,16 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun playMusic(songQuery: String) {
-            runOnUiThread {
-                try {
-                    val uri = if (songQuery.isBlank()) {
-                        Uri.parse("https://www.youtube.com")
-                    } else {
-                        Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(songQuery))
-                    }
-                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+            try {
+                val url = if (songQuery.isBlank() || songQuery.equals("youtube", true)) "https://www.youtube.com" else "https://www.youtube.com/results?search_query=" + Uri.encode(songQuery.trim())
+                val uri = Uri.parse(url)
+                val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                applicationContext.startActivity(intent)
+            } catch (e: Exception) {
+                val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+                handler.post {
                     webView.evaluateJavascript("alert('Zene lejátszási hiba: $msg');", null)
                 }
             }
@@ -351,8 +344,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onResume()
         KainAccessibilityService.refreshConnectionState()
         
-        // Extra JS injekció a WebView-ban futó index.html támogatásához, hogy a Gemini válaszaiban
-        // szereplő PLAY_YT: vagy YouTube indítási parancs automatikusan meghívja az AndroidAudio.playMusic-ot.
         webView.evaluateJavascript("""
             if (typeof window.checkGeminiYouTubeResponse === 'undefined') {
                 window.checkGeminiYouTubeResponse = function(text) {
