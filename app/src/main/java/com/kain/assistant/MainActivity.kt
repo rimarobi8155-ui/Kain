@@ -7,6 +7,10 @@ import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -21,12 +25,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.kain.assistant.core.KainAccessibilityService
 import com.kain.assistant.core.KainWebBridge
 import java.io.File
+import java.util.Locale
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var mediaRecorder: MediaRecorder? = null
     private var audioFile: File? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var isRecording = false
+    private var hasSpoken = false
+    private var silenceStartTime = 0L
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -53,6 +65,8 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
+
+        tts = TextToSpeech(this, this)
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.parseColor("#0A0D12"))
@@ -100,11 +114,81 @@ class MainActivity : ComponentActivity() {
         setContentView(webView)
     }
 
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val res = tts?.setLanguage(Locale("hu", "HU"))
+            ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+            tts?.setSpeechRate(1.05f)
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    runOnUiThread {
+                        webView.evaluateJavascript("if(window.onTtsState) onTtsState(true);", null)
+                    }
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    runOnUiThread {
+                        webView.evaluateJavascript("if(window.onTtsState) onTtsState(false);", null)
+                    }
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    runOnUiThread {
+                        webView.evaluateJavascript("if(window.onTtsState) onTtsState(false);", null)
+                    }
+                }
+            })
+        }
+    }
+
+    private val silenceCheckRunnable = object : Runnable {
+        override fun run() {
+            if (!isRecording || mediaRecorder == null) return
+            try {
+                val amp = mediaRecorder?.maxAmplitude ?: 0
+                webView.evaluateJavascript("if(window.onMicAmplitude) onMicAmplitude($amp);", null)
+
+                if (amp > 1800) {
+                    hasSpoken = true
+                    silenceStartTime = 0L
+                } else if (hasSpoken) {
+                    if (silenceStartTime == 0L) {
+                        silenceStartTime = System.currentTimeMillis()
+                    } else if (System.currentTimeMillis() - silenceStartTime > 1500L) {
+                        finishAndSendRecording()
+                        return
+                    }
+                }
+                handler.postDelayed(this, 150L)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun finishAndSendRecording() {
+        if (!isRecording) return
+        isRecording = false
+        handler.removeCallbacks(silenceCheckRunnable)
+        stopRecorderSafely()
+
+        val file = audioFile
+        if (file != null && file.exists() && file.length() > 0) {
+            val bytes = file.readBytes()
+            val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            webView.evaluateJavascript(
+                "if (typeof onAudioRecorded === 'function') { onAudioRecorded('$base64'); }",
+                null
+            )
+        }
+    }
+
     inner class AndroidAudioBridge {
         @JavascriptInterface
         fun startRecording() {
             runOnUiThread {
                 try {
+                    tts?.stop()
                     stopRecorderSafely()
                     val file = File(cacheDir, "kain_voice.m4a")
                     audioFile = file
@@ -127,12 +211,16 @@ class MainActivity : ComponentActivity() {
                         start()
                     }
                     mediaRecorder = recorder
+                    isRecording = true
+                    hasSpoken = false
+                    silenceStartTime = 0L
+
+                    webView.evaluateJavascript("if(window.onRecordingStarted) onRecordingStarted();", null)
+                    handler.postDelayed(silenceCheckRunnable, 200L)
                 } catch (e: Exception) {
+                    isRecording = false
                     val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
-                    webView.evaluateJavascript(
-                        "alert('Mikrofon indítási hiba: $msg');",
-                        null
-                    )
+                    webView.evaluateJavascript("alert('Mikrofon hiba: $msg');", null)
                 }
             }
         }
@@ -140,24 +228,24 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun stopRecording() {
             runOnUiThread {
-                try {
-                    stopRecorderSafely()
-                    val file = audioFile
-                    if (file != null && file.exists() && file.length() > 0) {
-                        val bytes = file.readBytes()
-                        val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                        webView.evaluateJavascript(
-                            "if (typeof onAudioRecorded === 'function') { onAudioRecorded('$base64'); }",
-                            null
-                        )
-                    }
-                } catch (e: Exception) {
-                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
-                    webView.evaluateJavascript(
-                        "alert('Hangfeldolgozási hiba: $msg');",
-                        null
-                    )
+                finishAndSendRecording()
+            }
+        }
+
+        @JavascriptInterface
+        fun speak(text: String) {
+            runOnUiThread {
+                if (ttsReady && text.isNotBlank()) {
+                    val cleanText = text.replace(Regex("[*#`_]"), "")
+                    tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "kain_tts")
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun stopSpeaking() {
+            runOnUiThread {
+                tts?.stop()
             }
         }
     }
@@ -180,7 +268,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(silenceCheckRunnable)
         stopRecorderSafely()
+        tts?.stop()
+        tts?.shutdown()
         super.onDestroy()
     }
 }
