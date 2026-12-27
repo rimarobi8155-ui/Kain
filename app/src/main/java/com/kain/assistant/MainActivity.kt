@@ -274,35 +274,31 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun openApp(appName: String) {
             runOnUiThread {
                 try {
-                    val pm = packageManager
-                    val packages = pm.getInstalledApplications(0)
-                    var foundPackageName: String? = null
-
-                    for (appInfo in packages) {
-                        val label = pm.getApplicationLabel(appInfo).toString()
-                        if (label.equals(appName, ignoreCase = true) || label.contains(appName, ignoreCase = true)) {
-                            foundPackageName = appInfo.packageName
-                            break
+                    val lowerAppName = appName.lowercase(Locale.ROOT)
+                    val intent = when {
+                        lowerAppName.contains("youtube") -> {
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com")).apply {
+                                setPackage("com.google.android.youtube")
+                            }
                         }
+                        lowerAppName.contains("google") || lowerAppName.contains("böngésző") -> {
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
+                        }
+                        else -> {
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(appName)))
+                        }
+                    }.apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
 
-                    val intent = if (foundPackageName != null) {
-                        pm.getLaunchIntentForPackage(foundPackageName)
-                    } else {
-                        null
-                    }
-
-                    if (intent != null) {
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try {
                         startActivity(intent)
-                    } else {
-                        val searchIntent = pm.getLaunchIntentForPackage(appName)
-                        if (searchIntent != null) {
-                            searchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(searchIntent)
-                        } else {
-                            webView.evaluateJavascript("alert('Nem található a következő alkalmazás: $appName');", null)
+                    } catch (e: Exception) {
+                        // Ha a csomag alapú vagy specifikus indítás sikertelen, fallback webes ACTION_VIEW-ra
+                        val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(appName))).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
+                        startActivity(fallbackIntent)
                     }
                 } catch (e: Exception) {
                     val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
@@ -319,13 +315,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     val youtubeUri = Uri.parse("https://www.youtube.com/results?search_query=$encodedQuery")
                     
                     val intent = Intent(Intent.ACTION_VIEW, youtubeUri).apply {
+                        setPackage("com.google.android.youtube")
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
 
-                    val resolvedActivity = intent.resolveActivity(packageManager)
-                    if (resolvedActivity != null) {
+                    try {
                         startActivity(intent)
-                    } else {
+                    } catch (e: Exception) {
                         val browserIntent = Intent(Intent.ACTION_VIEW, youtubeUri).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
