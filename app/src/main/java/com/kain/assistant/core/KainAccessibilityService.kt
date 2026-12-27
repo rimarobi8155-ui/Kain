@@ -410,7 +410,7 @@ class KainAccessibilityService : AccessibilityService() {
 
         fun cancelPending(requestId: String? = null) {
             val current = _pendingRequest.value ?: return
-            if (requestId == null || current.id == requestId) {
+            if (requestId == null || current.id == rnequestId) {
                 _pendingRequest.value = null
                 _lastStatusMessage.value = "A kért művelet elutasítva."
             }
@@ -421,6 +421,9 @@ class KainAccessibilityService : AccessibilityService() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
+        }        fun tapNow(x: Float, y: Float) {
+            activeInstance?.executeCommand(AutomationCommand.Tap(x, y)) { _, _ -> }
         }
+        
     }
 }
