@@ -26,6 +26,9 @@ import com.kain.assistant.core.KainAccessibilityService
 import com.kain.assistant.core.KainWebBridge
 import java.io.File
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private lateinit var webView: WebView
@@ -305,6 +308,73 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     webView.evaluateJavascript("alert('Alkalmazás indítási hiba: $msg');", null)
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun selfImprove(goal: String, code: String, githubToken: String) {
+            Thread {
+                try {
+                    if (goal.contains("manifest", ignoreCase = true)) {
+                        val apiUrl = "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/AndroidManifest.xml"
+                        val url = URL(apiUrl)
+                        val connection = url.openConnection() as HttpURLConnection
+                        connection.requestMethod = "GET"
+                        connection.setRequestProperty("Authorization", "Bearer $githubToken")
+                        connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+
+                        val responseCode = connection.responseCode
+                        if (responseCode == 200) {
+                            val response = connection.inputStream.bufferedReader().use { it.readText() }
+                            val jsonObj = JSONObject(response)
+                            val sha = jsonObj.getString("sha")
+                            val contentEncoded = jsonObj.getString("content")
+                            val decodedBytes = Base64.decode(contentEncoded.replace("\n", ""), Base64.DEFAULT)
+                            var fileContent = String(decodedBytes, Charsets.UTF_8)
+
+                            // Módosítás végrehajtása vagy új kód beillesztése
+                            if (code.isNotBlank()) {
+                                fileContent = code
+                            }
+
+                            // Ellenőrzés: "</manifest>" lezárás megléte
+                            if (!fileContent.contains("</manifest>")) {
+                                throw Exception("Hiányzik a </manifest> lezáró tag!")
+                            }
+
+                            val encodedNewContent = Base64.encodeToString(fileContent.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+
+                            val putConnection = url.openConnection() as HttpURLConnection
+                            putConnection.requestMethod = "PUT"
+                            putConnection.setRequestProperty("Authorization", "Bearer $githubToken")
+                            putConnection.setRequestProperty("Content-Type", "application/json")
+                            putConnection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+                            putConnection.doOutput = true
+
+                            val putBody = JSONObject().apply {
+                                put("message", "Self-improve AndroidManifest.xml update based on goal: $goal")
+                                put("content", encodedNewContent)
+                                put("sha", sha)
+                            }
+
+                            putConnection.outputStream.use { os ->
+                                os.write(putBody.toString().toByteArray(Charsets.UTF_8))
+                            }
+
+                            val putResponseCode = putConnection.responseCode
+                            if (putResponseCode !in 200..299) {
+                                throw Exception("GitHub mentési hiba: HTTP $putResponseCode")
+                            }
+                        } else {
+                            throw Exception("GitHub letöltési hiba: HTTP $responseCode")
+                        }
+                    }
+                } catch (e: Exception) {
+                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+                    handler.post {
+                        webView.evaluateJavascript("alert('SelfImprove hiba: $msg');", null)
+                    }
+                }
+            }.start()
         }
     }
 
