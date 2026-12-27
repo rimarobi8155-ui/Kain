@@ -422,7 +422,7 @@
         targets.push({
           name: 'index.html',
           url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html',
-          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "Sikeresen továbbfejlesztettem magam". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
+          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: ."${goal}" Minden elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
           validate: (code) => code.includes('</html>'),
           valError: 'A generált HTML kód érvénytelennek tűnik.'
         });
