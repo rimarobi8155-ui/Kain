@@ -78,7 +78,19 @@ class KainWebBridge(
     @JavascriptInterface
     fun cancelPendingAction(actionId: String) {
         KainAccessibilityService.cancelPending(actionId)
+    }    @JavascriptInterface
+    fun playFirstYouTubeVideoAfterDelay(delayMs: Long) {
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            val metrics = context.resources.displayMetrics
+            // Fekvő tableten a bal/középső első videó kártya közepe:
+            val tapX = (metrics.widthPixels * 0.35f)
+            val tapY = (metrics.heightPixels * 0.42f)
+            val cmd = AutomationCommand.Tap(tapX, tapY, 100L)
+            val req = KainAccessibilityService.enqueueForApproval(cmd, "YouTube AutoPlay")
+            KainAccessibilityService.approveAndExecute(req.id) { _, _ -> }
+        }, delayMs.coerceIn(1000L, 10000L))
     }
+
 
     private fun parseCommand(rawJson: String): AutomationCommand? {
         return try {
