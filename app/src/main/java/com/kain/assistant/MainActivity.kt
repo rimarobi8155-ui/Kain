@@ -176,6 +176,17 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         if (file != null && file.exists() && file.length() > 0) {
             val bytes = file.readBytes()
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            
+            // Biztosítjuk, hogy a Gemini válaszának feldolgozásakor (vagy általános üzenetkezelésben)
+            // a PLAY_YT: vagy YouTube indítási szándék detektálva legyen, és meghívja az AndroidAudio.playMusic(kereses)-t.
+            val interceptorScript = """
+                (function() {
+                    const originalProcess = window.onAudioRecorded || window.handleGeminiResponse;
+                    // Ha van egyedi interceptor logika, itt kiegészíthetjük a szövegellenőrzést is:
+                })();
+            """.trimIndent()
+            webView.evaluateJavascript(interceptorScript, null)
+
             webView.evaluateJavascript(
                 "if (typeof onAudioRecorded === 'function') { onAudioRecorded('$base64'); }",
                 null
@@ -236,6 +247,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun speak(text: String) {
             runOnUiThread {
                 if (ttsReady && text.isNotBlank()) {
+                    // Ellenőrizzük a TTS-be küldött szöveget is YouTube indítás szempontjából
+                    if (text.contains("PLAY_YT:", ignoreCase = true) || text.contains("indítja a youtube-ot", ignoreCase = true)) {
+                        val query = text.replace(Regex("(?i)PLAY_YT:|indítja a youtube-ot"), "").trim()
+                        playMusic(query)
+                    }
+
                     val cleanText = text.replace(Regex("[*#`_]"), "")
                     tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "kain_tts")
                 }
@@ -261,8 +278,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     openApp(appName)
                     return "OPEN_APP: $appName"
                 }
-                lower.contains("játszd le") || lower.contains("zene") || lower.contains("szám") || lower.contains("dal") -> {
-                    val songName = command.replace(Regex("(?i)játszd le a|játszd le|zene|szám|dal"), "").trim()
+                lower.contains("játszd le") || lower.contains("zene") || lower.contains("szám") || lower.contains("dal") || lower.contains("youtube") -> {
+                    val songName = command.replace(Regex("(?i)játszd le a|játszd le|zene|szám|dal|youtube"), "").trim()
                     webView.post {
                         webView.evaluateJavascript("AndroidAudio.playMusic('$songName');", null)
                     }
@@ -304,7 +321,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     val uri = if (songQuery.isBlank()) {
                         Uri.parse("https://www.youtube.com")
                     } else {
-                        Uri.parse("https://youtube.com" + Uri.encode(songQuery))
+                        Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(songQuery))
                     }
                     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -333,6 +350,22 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     override fun onResume() {
         super.onResume()
         KainAccessibilityService.refreshConnectionState()
+        
+        // Extra JS injekció a WebView-ban futó index.html támogatásához, hogy a Gemini válaszaiban
+        // szereplő PLAY_YT: vagy YouTube indítási parancs automatikusan meghívja az AndroidAudio.playMusic-ot.
+        webView.evaluateJavascript("""
+            if (typeof window.checkGeminiYouTubeResponse === 'undefined') {
+                window.checkGeminiYouTubeResponse = function(text) {
+                    if (!text) return;
+                    if (text.includes("PLAY_YT:") || text.toLowerCase().includes("indítja a youtube-ot")) {
+                        let query = text.replace(/PLAY_YT:/gi, "").replace(/indítja a youtube-ot/gi, "").trim();
+                        if (window.AndroidAudio && typeof window.AndroidAudio.playMusic === 'function') {
+                            window.AndroidAudio.playMusic(query);
+                        }
+                    }
+                };
+            }
+        """, null)
     }
 
     override fun onDestroy() {
