@@ -308,8 +308,16 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     if (index >= jsonArray.length()) return
                     val stepObj = jsonArray.getJSONObject(index)
                     val action = stepObj.optString("action")
-                    val valueStr = stepObj.optString("value", "")
-                    val repeatCount = valueStr.toIntOrNull() ?: 1
+                    val valueStr = stepObj.optString("value", "").trim()
+                    
+                    val repeatCount = if (valueStr.endsWith("%")) {
+                        val percentStr = valueStr.removeSuffix("%").trim()
+                        val percent = percentStr.toDoubleOrNull() ?: 0.0
+                        val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                        Math.round(maxVolume * percent / 100.0).toInt().coerceAtLeast(1)
+                    } else {
+                        valueStr.toIntOrNull() ?: 1
+                    }
 
                     runOnUiThread {
                         when (action) {
