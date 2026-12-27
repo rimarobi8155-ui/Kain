@@ -20,10 +20,6 @@
   .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
   .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
   
-  /* ==========================================================
-     ÚJ FUTURISZTIKUS NŐI DIGITÁLIS ARC (KAIN)
-     Valódi arányok, finom világítás, élénk arckifejezések
-     ========================================================== */
   .center-face-container {
     flex: 1.6;
     display: flex;
@@ -40,7 +36,6 @@
     height: min(84vw, 295px);
     max-width: 240px;
     max-height: 295px;
-    /* Valódi női arcforma: finoman ívelt tompa tojásdad / ovális sziluett */
     border-radius: 50% 50% 46% 46% / 55% 55% 45% 45%;
     background: radial-gradient(circle at 50% 30%, #172338 0%, #0d1522 55%, #050810 100%);
     border: 1.5px solid rgba(56, 189, 248, 0.45);
@@ -61,7 +56,6 @@
     transform: scale(1.02);
   }
 
-  /* KÜLÖNBÖZŐ ÁLLAPOTOK FÉNYHATÁSAI (Türkizkék és Cián tónusok) */
   .digital-face.listening {
     border-color: #38BDF8;
     background: radial-gradient(circle at 50% 30%, #0c2b3d 0%, #071724 55%, #040910 100%);
@@ -83,7 +77,6 @@
     animation: face-speaking 0.8s infinite ease-in-out;
   }
 
-  /* Arcstruktúra kontúrok és fényvisszaverő holographic sávok */
   .face-contour {
     position: absolute;
     top: 0; left: 0; width: 100%; height: 100%;
@@ -92,7 +85,6 @@
     box-shadow: inset 0 -15px 25px rgba(34, 211, 238, 0.08);
   }
 
-  /* Finom arcvonások / elemek elrendezése */
   .face-features {
     width: 78%;
     height: 72%;
@@ -103,7 +95,6 @@
     position: relative;
   }
 
-  /* Szemöldök vonalak az intelligens, barátságos tekintethez */
   .eyebrows-row {
     width: 68%;
     display: flex;
@@ -122,7 +113,6 @@
     transform: rotate(5deg);
   }
 
-  /* Szemek */
   .eyes-row {
     width: 70%;
     display: flex;
@@ -142,7 +132,6 @@
     overflow: hidden;
   }
 
-  /* Pupilla és csillogás */
   .eye::before {
     content: '';
     position: absolute;
@@ -163,7 +152,6 @@
   .digital-face.thinking .eye { background: linear-gradient(135deg, #06B6D4 0%, #0e7490 100%); box-shadow: 0 0 16px #06B6D4; animation: blink 1.5s infinite; }
   .digital-face.speaking .eye { background: linear-gradient(135deg, #2DD4BF 0%, #0f766e 100%); box-shadow: 0 0 16px #2DD4BF; }
 
-  /* Orr - finoman kidolgozott futurisztikus vonal */
   .nose-bridge {
     width: 2px;
     height: 32px;
@@ -181,7 +169,6 @@
     transform: rotate(-45deg);
   }
 
-  /* Ajkak és állkapocs terület */
   .mouth-area {
     margin-top: 26px;
     display: flex;
@@ -200,7 +187,6 @@
     transition: all 0.1s ease;
   }
 
-  /* Felső ajak kontúr */
   .lips::before {
     content: '';
     position: absolute;
@@ -254,7 +240,6 @@
     text-shadow: 0 2px 4px rgba(0,0,0,0.8);
   }
 
-  /* ANIMÁCIÓS KULCKSZÁMOK */
   @keyframes head-idle {
     0%, 100% { transform: translateY(0) rotate(0deg); }
     50% { transform: translateY(-3px) rotate(0.4deg); }
@@ -297,7 +282,6 @@
     70% { width: 28px; height: 18px; border-radius: 45%; }
     100% { width: 38px; height: 12px; border-radius: 35%; }
   }
-  /* ========================================================== */
 
   .controls { display: flex; flex-direction: column; gap: 10px; align-items: center; z-index: 10; margin-top: 5px; }
   .input-row { width: 100%; display: flex; gap: 8px; }
@@ -320,7 +304,6 @@
     <div class="msg kain">Szia! KAIN aktív. Koppints az arcomra a beszédhez, vagy írd be a parancsot!</div>
   </div>
 
-  <!-- ÚJ NŐI DIGITÁLIS ARC VEZÉRLŐ KÖZÉP-FELSŐ RÉSZre IGAZÍTVA -->
   <div class="center-face-container">
     <div id="digitalFace" class="digital-face" onclick="toggleVoice()">
       <div class="face-contour"></div>
@@ -415,7 +398,6 @@
     if (t !== null) { localStorage.setItem('kain_gh_token', t.trim()); addMsg('GitHub Token elmentve.', 'kain'); }
   }
 
-  // Arcállapot kezelő segédfüggvények
   function setFaceState(state, text) {
     digitalFace.classList.remove('listening', 'thinking', 'speaking');
     if (state) digitalFace.classList.add(state);
@@ -448,7 +430,7 @@
         body: JSON.stringify({ 
           contents: [{ 
             parts: [{ 
-              text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi mást:\n\n${oldHtml}` 
+              text: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: "${goal}". Minden meglévő elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más:\n\n${oldHtml}` 
             }] 
           }] 
         })
@@ -459,7 +441,6 @@
       
       if (!newHtml) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
 
-      // Markdown code block tisztítása ha van
       newHtml = newHtml.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
 
       if (!newHtml.includes('</html>')) { 
@@ -495,7 +476,6 @@
     cmdInput.value = '';
     addMsg(text, 'user');
     
-    // "szia" parancs helyi kezelése
     const lowerText = text.toLowerCase();
     if (lowerText === 'szia' || lowerText === 'szia!') {
       const reply = 'Szia! Miben segíthetek ma?';
@@ -504,7 +484,6 @@
       return;
     }
 
-    // Önálló fejlődés parancs felismerése (akár természetes nyelven is)
     if (lowerText.startsWith('fejleszd magad:') || lowerText.startsWith('önállóan fejleszd magad:') || lowerText.includes('fejleszd magad')) {
       let goal = text.replace(/^(önállóan\s+)?fejleszd\s+magad:?/i, '').trim();
       if (!goal) goal = 'funkcionalitás bővítése és optimalizálás';
@@ -531,7 +510,6 @@
       return;
     }
 
-    // Gondolkodás fázis beállítása az arcon
     setFaceState('thinking', 'KAIN gondolkodik...');
 
     try {
@@ -552,7 +530,6 @@
     }
   }
 
-  // TTS integráció és beszéd animáció szinkronizálása
   function speakResponse(text) {
     setFaceState('speaking', 'KAIN beszél...');
     
@@ -589,93 +566,164 @@
     }
   }
 
-  let recognition = null;
-  function toggleVoice() {
-    // 1. Android natív híd ellenőrzése (RECORD_AUDIO, Android SpeechRecognizer, Java oldali teljes folyamat)
-    if (window.KainAndroidBridge && typeof window.KainAndroidBridge.startVoiceRecognition === 'function') {
+  // Multimodális közvetlen hangrögzítés és Gemini API integráció
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let isRecording = false;
+
+  async function toggleVoice() {
+    // 1. Android natív híd (MediaRecorder / AudioRecord támogatás Kotlin oldalon)
+    if (window.KainAndroidBridge && typeof window.KainAndroidBridge.toggleVoiceRecording === 'function') {
       try {
-        setFaceState('listening', 'KAIN figyel...');
-        const bridgeResult = window.KainAndroidBridge.startVoiceRecognition();
-        // Ha a Java oldali híd nem indult el vagy hibát dobott stringként:
-        if (bridgeResult && typeof bridgeResult === 'string' && bridgeResult.startsWith('Hiba:')) {
-          throw new Error(bridgeResult);
+        if (!isRecording) {
+          isRecording = true;
+          setFaceState('listening', 'Hallgatlak... (koppints újra a küldéshez)');
+          window.KainAndroidBridge.toggleVoiceRecording('start');
+        } else {
+          isRecording = false;
+          setFaceState('thinking', 'Hang feldolgozása...');
+          window.KainAndroidBridge.toggleVoiceRecording('stop');
         }
         return;
       } catch (err) {
+        isRecording = false;
         setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy egyéb hídhiba. Technikai ok: ' + (err.message || err), 'kain');
+        addMsg('Hiba a natív hangrögzítés indításakor: ' + (err.message || err), 'kain');
         return;
       }
     }
 
-    // 2. Webkit / Web Speech API fallback (ha nem natív Android WebView környezetben fut)
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { 
-      addMsg('Hiba: Web Speech API nem érhető el ebben a környezetben (pl. hiányzó WebChromeClient engedély). Technikai ok: SpeechRecognition API not supported / WebView restriction.', 'kain'); 
-      return; 
+    // 2. Webes MediaRecorder + Gemini Multimodális feldolgozás fallback (MediaRecorder / AudioRecord + Base64 küldés)
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      addMsg('Hiba: A közvetlen hangrögzítés (MediaRecorder) nem támogatott ebben a böngészőben/környezetben. Ellenőrizd a WebView onPermissionRequest beállításokat is.', 'kain');
+      return;
     }
-    
-    if (recognition) { 
-      try { recognition.stop(); } catch(e) {}
-      recognition = null; 
-      setFaceState(null, 'Koppints a beszédhez');
-      return; 
-    }
-    
-    try {
-      recognition = new SR();
-      recognition.lang = 'hu-HU';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      
-      recognition.onstart = () => {
-        setFaceState('listening', 'KAIN figyel...');
-      };
-      
-      recognition.onerror = (event) => {
-        let errCode = event.error || 'unknown_error';
-        let techReason = 'WebkitSpeechRecognition error code: ' + errCode;
-        if (errCode === 'not-allowed' || errCode === 'permission-denied') {
-          techReason = 'ERROR_INSUFFICIENT_PERMISSIONS (Context check failed or permission denied in WebView/Android settings)';
-        } else if (errCode === 'audio-capture') {
-          techReason = 'ERROR_AUDIO (Audio capture failed or microphone in use by another app)';
-        } else if (errCode === 'no-speech') {
-          techReason = 'ERROR_NO_MATCH (No speech input detected)';
-        }
-        addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy hangfelismerési hiba. Technikai ok: ' + techReason, 'kain');
-        setFaceState(null, 'Koppints a beszédhez');
-        recognition = null;
-      };
 
-      recognition.onend = () => {
-        if (digitalFace.classList.contains('listening')) {
-          setFaceState(null, 'Koppints a beszédhez');
+    if (!isRecording) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        
+        // Elérhető MIME típusok ellenőrzése
+        let mimeType = 'audio/mp4';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = 'audio/webm';
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = '';
+          }
         }
-        recognition = null;
-      };
-      
-      recognition.onresult = (e) => {
-        const spoken = e.results[0][0].transcript;
+
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) {
+            audioChunks.push(event.data);
+          }
+        };
+
+        mediaRecorder.onstop = async () => {
+          // Stream sávok leállítása
+          stream.getTracks().forEach(track => track.stop());
+
+          const recordedBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
+          await sendAudioToGemini(recordedBlob);
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        setFaceState('listening', 'Hallgatlak... (koppints újra a küldéshez)');
+      } catch (err) {
+        isRecording = false;
         setFaceState(null, 'Koppints a beszédhez');
-        sendCmd(spoken);
-      };
-      
-      recognition.start();
-    } catch (ex) {
-      setFaceState(null, 'Koppints a beszédhez');
-      addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy kivétel lépett fel. Technikai ok: ' + (ex.message || ex), 'kain');
-      recognition = null;
+        addMsg('Hiba: Nem sikerült hozzáférni a mikrofonhoz (Ellenőrizd a RECORD_AUDIO engedélyt és a WebView onPermissionRequest beállítást). Technikai ok: ' + (err.message || err), 'kain');
+      }
+    } else {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        isRecording = false;
+        setFaceState('thinking', 'Hang feldolgozása...');
+        mediaRecorder.stop();
+      } else {
+        isRecording = false;
+        setFaceState(null, 'Koppints a beszédhez');
+      }
     }
   }
 
-  // Globális visszahívás a Java Android Native oldalról érkező beszéderedményekhez vagy hibaüzenetekhez
-  window.onNativeVoiceResult = function(text) {
-    if (text && (text.startsWith('Hiba:') || text.includes('RECORD_AUDIO') || text.includes('mikrofon') || text.includes('ERROR_'))) {
+  // Hangfájl konvertálása Base64 formátumra és továbbítása a Gemini API-nak (multimodális inline_data)
+  async function sendAudioToGemini(audioBlob) {
+    const apiKey = localStorage.getItem('kain_gemini_key');
+    if (!apiKey) {
+      addMsg('A hangüzenet feldolgozásához add meg a Gemini API kulcsodat!', 'kain');
       setFaceState(null, 'Koppints a beszédhez');
-      addMsg('Hiba: Nincs mikrofon engedély (RECORD_AUDIO) vagy natív SpeechRecognizer hiba. Technikai ok: ' + text, 'kain');
-    } else if (text) {
+      return;
+    }
+
+    addMsg('[Hangüzenet elküldve feldolgozásra...]', 'user');
+    setFaceState('thinking', 'Gemini elemzi a hangot...');
+
+    try {
+      // Blob konvertálása Base64-re
+      const reader = new FileReader();
+      reader.readAsDataURL(audioBlob);
+      reader.onloadend = async () => {
+        const base64String = reader.result.split(',')[1];
+        let mimeType = audioBlob.type || 'audio/mp4';
+        if (mimeType.includes('webm')) mimeType = 'audio/webm';
+        else if (mimeType.includes('ogg')) mimeType = 'audio/ogg';
+        else mimeType = 'audio/mp4';
+
+        const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
+        
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                {
+                  text: "Vlaszolj röviden és közvetlenül erre a hangüzenetre magyar nyelven!"
+                },
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: base64String
+                  }
+                }
+              ]
+            }]
+          })
+        });
+
+        const data = await response.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
+        addMsg(reply, 'kain');
+        speakResponse(reply);
+      };
+    } catch (err) {
+      const errMsg = 'Hiba történt a hangfájl Gemini API-nak való küldésekor.';
+      addMsg(errMsg, 'kain');
       setFaceState(null, 'Koppints a beszédhez');
-      sendCmd(text);
+    }
+  }
+
+  // Globális visszahívás a Java Android Native (AudioRecord / MediaRecorder) oldalról érkező hangeredményekhez vagy bázis64 adatokhoz
+  window.onNativeVoiceResult = function(base64AudioData, mimeType) {
+    if (base64AudioData && base64AudioData.startsWith('Hiba:')) {
+      setFaceState(null, 'Koppints a beszédhez');
+      addMsg(base64AudioData, 'kain');
+      return;
+    }
+
+    if (base64AudioData) {
+      // Ha a natív oldal Base64 hangot küldött vissza feldolgozásra
+      const byteCharacters = atob(base64AudioData);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType || 'audio/mp4' });
+      sendAudioToGemini(blob);
     } else {
       setFaceState(null, 'Koppints a beszédhez');
     }
