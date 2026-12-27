@@ -51,6 +51,178 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun log(message: String) {
             android.util.Log.d("AndroidAudio", message)
         }
+
+        @JavascriptInterface
+        fun startRecording() {
+            if (isRecording) return
+            try {
+                audioFile = File(cacheDir, "audio_record.3gp")
+                mediaRecorder = MediaRecorder().apply {
+                    setAudioSource(MediaRecorder.AudioSource.MIC)
+                    setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
+                    setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB)
+                    setOutputFile(audioFile!!.absolutePath)
+                    prepare()
+                    start()
+                }
+                isRecording = true
+                silenceStartTime = System.currentTimeMillis()
+                hasSpoken = false
+
+                val silenceRunnable = object : Runnable {
+                    override fun run() {
+                        if (!isRecording) return
+                        val recorder = mediaRecorder
+                        if (recorder != null) {
+                            try {
+                                val maxAmplitude = recorder.maxAmplitude
+                                val currentTime = System.currentTimeMillis()
+                                if (maxAmplitude > 1000) {
+                                    hasSpoken = true
+                                    silenceStartTime = currentTime
+                                } else if (hasSpoken && (currentTime - silenceStartTime > 2500)) {
+                                    stopRecording()
+                                    return
+                                }
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                            }
+                        }
+                        handler.postDelayed(this, 200)
+                    }
+                }
+                handler.postDelayed(silenceRunnable, 200)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                isRecording = false
+            }
+        }
+
+        @JavascriptInterface
+        fun stopRecording() {
+            if (!isRecording) return
+            try {
+                mediaRecorder?.apply {
+                    stop()
+                    release()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+            mediaRecorder = null
+            isRecording = false
+
+            audioFile?.let { file ->
+                if (file.exists()) {
+                    try {
+                        val bytes = file.readBytes()
+                        val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                        handler.post {
+                            webView.evaluateJavascript("if (typeof onAudioRecorded === 'function') { onAudioRecorded('$base64'); }", null)
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun speak(text: String) {
+            if (ttsReady) {
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tts_utterance")
+            }
+        }
+
+        @JavascriptInterface
+        fun stopSpeaking() {
+            tts?.stop()
+        }
+
+        @JavascriptInterface
+        fun playMusic(songQuery: String) {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(songQuery)))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+
+            handler.postDelayed({
+                if (KainAccessibilityService.instance != null) {
+                    val metrics = resources.displayMetrics
+                    val x = (metrics.widthPixels * 0.32f)
+                    val y = (metrics.heightPixels * 0.72f)
+                    KainAccessibilityService.instance?.clickAt(x, y)
+                }
+            }, 3200)
+        }
+
+        @JavascriptInterface
+        fun executeMultiStep(jsonSteps: String) {
+            try {
+                val jsonArray = JSONArray(jsonSteps)
+                for (i in 0 until jsonArray.length()) {
+                    val action = jsonArray.getJSONObject(i)
+                    val type = action.optString("type")
+                    when (type) {
+                        "play_youtube" -> {
+                            val query = action.optString("query")
+                            if (query.isNotEmpty()) {
+                                playMusic(query)
+                            }
+                        }
+                        "open_url" -> {
+                            val url = action.optString("url")
+                            if (url.isNotEmpty()) {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                startActivity(intent)
+                            }
+                        }
+                        "media_pause" -> {
+                            val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+                            val downEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                            val upEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                            audioManager.dispatchMediaKeyEvent(downEvent)
+                            audioManager.dispatchMediaKeyEvent(upEvent)
+                        }
+                        "volume_up" -> {
+                            val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+                            val percent = action.optInt("percent", 10)
+                            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                            val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                            val target = kotlin.math.min(max, current + kotlin.math.max(1, (max * percent / 100)))
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                        }
+                        "volume_down" -> {
+                            val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+                            val percent = action.optInt("percent", 10)
+                            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                            val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                            val target = kotlin.math.max(0, current - kotlin.math.max(1, (max * percent / 100)))
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                        }
+                        "open_package" -> {
+                            val packageName = action.optString("package")
+                            if (packageName.isNotEmpty()) {
+                                val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+                                if (launchIntent != null) {
+                                    startActivity(launchIntent)
+                                }
+                            }
+                        }
+                        "wait" -> {
+                            val duration = action.optLong("duration", 1000L)
+                            try {
+                                Thread.sleep(duration)
+                            } catch (e: InterruptedException) {
+                                e.printStackTrace()
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
