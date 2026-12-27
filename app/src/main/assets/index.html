@@ -230,7 +230,7 @@
 
   .face-status-text {
     position: absolute;
-    bottom: -22px;
+    bottom: -37px;
     font-size: 11px;
     font-weight: 500;
     color: #94A3B8;
@@ -452,9 +452,9 @@
   }
 
   function refreshBridge() {
-    if (window.KainAndroidBridge) {
+    if (window.KainAndroidBridge || window.AndroidAudio) {
       try {
-        const connected = window.KainAndroidBridge.isAccessibilityConnected();
+        const connected = window.KainAndroidBridge ? window.KainAndroidBridge.isAccessibilityConnected() : true;
         accStatus.textContent = connected ? '● Híd aktív' : '○ Híd kikapcsolva';
         accStatus.className = connected ? 'status ok' : 'status';
       } catch (e) {
@@ -678,11 +678,29 @@
     }
   }
 
-  let mediaRecorder = null;
-  let audioChunks = [];
   let isRecording = false;
 
-  async function toggleVoice() {
+  function toggleVoice() {
+    if (window.AndroidAudio) {
+      try {
+        if (!isRecording) {
+          isRecording = true;
+          setFaceState('listening', 'Hallgatlak... (koppints újra a küldéshez)');
+          window.AndroidAudio.startRecording();
+        } else {
+          isRecording = false;
+          setFaceState('thinking', 'Hang feldolgozása...');
+          window.AndroidAudio.stopRecording();
+        }
+        return;
+      } catch (err) {
+        isRecording = false;
+        setFaceState(null, 'Koppints a beszédhez');
+        addMsg('Hiba a natív hangrögzítés indításakor: ' + (err.message || err), 'kain');
+        return;
+      }
+    }
+
     if (window.KainAndroidBridge && typeof window.KainAndroidBridge.toggleVoiceRecording === 'function') {
       try {
         if (!isRecording) {
@@ -703,56 +721,7 @@
       }
     }
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      addMsg('Hiba: A közvetlen hangrögzítés (MediaRecorder) nem támogatott ebben a böngészőben/környezetben.', 'kain');
-      return;
-    }
-
-    if (!isRecording) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioChunks = [];
-        
-        let mimeType = 'audio/mp4';
-        if (!MediaRecorder.isTypeSupported(mimeType)) {
-          mimeType = 'audio/webm';
-          if (!MediaRecorder.isTypeSupported(mimeType)) {
-            mimeType = '';
-          }
-        }
-
-        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-        
-        mediaRecorder.ondataavailable = (event) => {
-          if (event.data && event.data.size > 0) {
-            audioChunks.push(event.data);
-          }
-        };
-
-        mediaRecorder.onstop = async () => {
-          stream.getTracks().forEach(track => track.stop());
-          const recordedBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
-          await sendAudioToGemini(recordedBlob);
-        };
-
-        mediaRecorder.start();
-        isRecording = true;
-        setFaceState('listening', 'Hallgatlak... (koppints újra a küldéshez)');
-      } catch (err) {
-        isRecording = false;
-        setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Hiba: Nem sikerült hozzáférni a mikrofonhoz. Ok: ' + (err.message || err), 'kain');
-      }
-    } else {
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        isRecording = false;
-        setFaceState('thinking', 'Hang feldolgozása...');
-        mediaRecorder.stop();
-      } else {
-        isRecording = false;
-        setFaceState(null, 'Koppints a beszédhez');
-      }
-    }
+    addMsg('Hiba: Az AndroidAudio híd nem elérhető ebben a környezetben.', 'kain');
   }
 
   async function sendAudioToGemini(audioBlob) {
@@ -772,9 +741,6 @@
       reader.onloadend = async () => {
         const base64String = reader.result.split(',')[1];
         let mimeType = audioBlob.type || 'audio/mp4';
-        if (mimeType.includes('webm')) mimeType = 'audio/webm';
-        else if (mimeType.includes('ogg')) mimeType = 'audio/ogg';
-        else mimeType = 'audio/mp4';
 
         const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
         
@@ -810,7 +776,8 @@
     }
   }
 
-  window.onNativeVoiceResult = function(base64AudioData, mimeType) {
+  window.onAudioRecorded = function(base64AudioData) {
+    isRecording = false;
     if (base64AudioData && base64AudioData.startsWith('Hiba:')) {
       setFaceState(null, 'Koppints a beszédhez');
       addMsg(base64AudioData, 'kain');
@@ -824,11 +791,15 @@
         byteNumbers[i] = byteCharacters.charCodeAt(i);
       }
       const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: mimeType || 'audio/mp4' });
+      const blob = new Blob([byteArray], { type: 'audio/mp4' });
       sendAudioToGemini(blob);
     } else {
       setFaceState(null, 'Koppints a beszédhez');
     }
+  };
+
+  window.onNativeVoiceResult = function(base64AudioData, mimeType) {
+    window.onAudioRecorded(base64AudioData);
   };
 </script>
 <script src="kain-evolve.js"></script>
