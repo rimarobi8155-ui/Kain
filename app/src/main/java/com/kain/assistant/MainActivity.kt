@@ -296,72 +296,75 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun selfImprove(goal: String, code: String, githubToken: String) {
             Thread {
                 try {
-                    if (goal.contains("manifest", ignoreCase = true)) {
-                        val apiUrl = "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/AndroidManifest.xml"
-                        val url = URL(apiUrl)
-                        val connection = url.openConnection() as HttpURLConnection
-                        connection.requestMethod = "GET"
-                        connection.setRequestProperty("Authorization", "Bearer $githubToken")
-                        connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+                    val apiUrl = when {
+                        goal.startsWith("XML:") -> "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/AndroidManifest.xml"
+                        goal.startsWith("KOTLIN:") -> "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/java/com/kain/assistant/MainActivity.kt"
+                        else -> "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html"
+                    }
 
-                        val responseCode = connection.responseCode
-                        if (responseCode == 200) {
-                            val response = connection.inputStream.bufferedReader().use { it.readText() }
-                            val jsonObj = JSONObject(response)
-                            val sha = jsonObj.getString("sha")
-                            val contentEncoded = jsonObj.getString("content")
-                            val decodedBytes = Base64.decode(contentEncoded.replace("\n", ""), Base64.DEFAULT)
-                            var fileContent = String(decodedBytes, Charsets.UTF_8)
+                    val url = URL(apiUrl)
+                    val connection = url.openConnection() as HttpURLConnection
+                    connection.requestMethod = "GET"
+                    connection.setRequestProperty("Authorization", "Bearer $githubToken")
+                    connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
 
-                            if (code.isNotBlank()) {
-                                fileContent = code
-                            }
+                    val responseCode = connection.responseCode
+                    if (responseCode == 200) {
+                        val response = connection.inputStream.bufferedReader().use { it.readText() }
+                        val jsonObj = JSONObject(response)
+                        val sha = jsonObj.getString("sha")
+                        val contentEncoded = jsonObj.getString("content")
+                        val decodedBytes = Base64.decode(contentEncoded.replace("\n", ""), Base64.DEFAULT)
+                        var fileContent = String(decodedBytes, Charsets.UTF_8)
 
-                            if (!fileContent.contains("</manifest>")) {
-                                throw Exception("Hiányzik a </manifest> lezáró tag!")
-                            }
-
-                            if (goal.contains("queries", ignoreCase = true) || goal.contains("youtube", ignoreCase = true)) {
-                                if (!fileContent.contains("<queries>")) {
-                                    val queriesBlock = """
-                                        <queries>
-                                            <intent>
-                                                <action android:name="android.intent.action.VIEW" />
-                                                <data android:scheme="https" />
-                                            </intent>
-                                            <package android:name="com.google.android.youtube" />
-                                        </queries>
-                                    """.trimIndent()
-                                    fileContent = fileContent.replace("</manifest>", "$queriesBlock\n</manifest>")
-                                }
-                            }
-
-                            val encodedNewContent = Base64.encodeToString(fileContent.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-
-                            val putConnection = url.openConnection() as HttpURLConnection
-                            putConnection.requestMethod = "PUT"
-                            putConnection.setRequestProperty("Authorization", "Bearer $githubToken")
-                            putConnection.setRequestProperty("Content-Type", "application/json")
-                            putConnection.setRequestProperty("Accept", "application/vnd.github.v3+json")
-                            putConnection.doOutput = true
-
-                            val putBody = JSONObject().apply {
-                                put("message", "Self-improve AndroidManifest.xml update based on goal: $goal")
-                                put("content", encodedNewContent)
-                                put("sha", sha)
-                            }
-
-                            putConnection.outputStream.use { os ->
-                                os.write(putBody.toString().toByteArray(Charsets.UTF_8))
-                            }
-
-                            val putResponseCode = putConnection.responseCode
-                            if (putResponseCode !in 200..299) {
-                                throw Exception("GitHub mentési hiba: HTTP $putResponseCode")
-                            }
-                        } else {
-                            throw Exception("GitHub letöltési hiba: HTTP $responseCode")
+                        if (code.isNotBlank()) {
+                            fileContent = code
                         }
+
+                        if (goal.startsWith("XML:") && !fileContent.contains("</manifest>")) {
+                            throw Exception("Hiányzik a </manifest> lezáró tag!")
+                        }
+
+                        if (goal.startsWith("XML:") && (goal.contains("queries", ignoreCase = true) || goal.contains("youtube", ignoreCase = true))) {
+                            if (!fileContent.contains("<queries>")) {
+                                val queriesBlock = """
+                                    <queries>
+                                        <intent>
+                                            <action android:name="android.intent.action.VIEW" />
+                                            <data android:scheme="https" />
+                                        </intent>
+                                        <package android:name="com.google.android.youtube" />
+                                    </queries>
+                                """.trimIndent()
+                                fileContent = fileContent.replace("</manifest>", "$queriesBlock\n</manifest>")
+                            }
+                        }
+
+                        val encodedNewContent = Base64.encodeToString(fileContent.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+
+                        val putConnection = url.openConnection() as HttpURLConnection
+                        putConnection.requestMethod = "PUT"
+                        putConnection.setRequestProperty("Authorization", "Bearer $githubToken")
+                        putConnection.setRequestProperty("Content-Type", "application/json")
+                        putConnection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+                        putConnection.doOutput = true
+
+                        val putBody = JSONObject().apply {
+                            put("message", "Self-improve update based on goal: $goal")
+                            put("content", encodedNewContent)
+                            put("sha", sha)
+                        }
+
+                        putConnection.outputStream.use { os ->
+                            os.write(putBody.toString().toByteArray(Charsets.UTF_8))
+                        }
+
+                        val putResponseCode = putConnection.responseCode
+                        if (putResponseCode !in 200..299) {
+                            throw Exception("GitHub mentési hiba: HTTP $putResponseCode")
+                        }
+                    } else {
+                        throw Exception("GitHub letöltési hiba: HTTP $responseCode")
                     }
                 } catch (e: Exception) {
                     val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
