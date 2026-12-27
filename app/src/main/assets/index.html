@@ -331,20 +331,39 @@
   });
 
   function addMsg(text, who, imgSrc = null) {
-    // [STEPS: ...] blokk kiszűrése és átadása a window.AndroidAudio.executeMultiStep függvénynek
+    // [STEPS: ...] blokk vagy ```json [ ... ] ``` blokk kiszűrése és átadása a window.AndroidAudio.executeMultiStep függvénynek
+    let hasSpecialBlock = false;
     if (who === 'kain' && text) {
+      // 1. Ellenőrzés: [STEPS: ...]
       const stepsRegex = /\[\s*STEPS:\s*(\[\s*\{.*?\}\s*\])\s*\]/is;
-      const match = text.match(stepsRegex);
+      let match = text.match(stepsRegex);
       if (match && match[1]) {
         try {
           const jsonSteps = JSON.parse(match[1]);
           if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
             window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
           }
+          hasSpecialBlock = true;
         } catch (e) {
           console.error("Hiba a multi-step JSON feldolgozásakor:", e);
         }
         text = text.replace(stepsRegex, '').trim();
+      }
+
+      // 2. Ellenőrzés: ```json [ ... ] ```
+      const jsonBlockRegex = /```\s*json\s*(\[\s*\{.*?\}\s*\])\s*```/is;
+      match = text.match(jsonBlockRegex);
+      if (match && match[1]) {
+        try {
+          const jsonSteps = JSON.parse(match[1]);
+          if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
+            window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
+          }
+          hasSpecialBlock = true;
+        } catch (e) {
+          console.error("Hiba a JSON tömb blokk feldolgozásakor:", e);
+        }
+        text = text.replace(jsonBlockRegex, '').trim();
       }
     }
 
@@ -359,6 +378,16 @@
     }
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
+
+    // Ha tartalmazott speciális blokkot, NE hívja meg a speakResponse függvényt!
+    if (who === 'kain' && hasSpecialBlock) {
+      return;
+    }
+
+    // Normál esetben meghívjuk a speakResponse-t (ha KAIN üzenet)
+    if (who === 'kain' && typeof speakResponse === 'function') {
+      speakResponse(text);
+    }
   }
 
   function clearChat() {
@@ -532,7 +561,6 @@
     if (!currentImgBase64 && (lowerText === 'szia' || lowerText === 'szia!')) {
       const reply = 'Szia! Miben segíthetek ma?';
       addMsg(reply, 'kain');
-      speakResponse(reply);
       return;
     }
 
@@ -548,7 +576,6 @@
         const res = window.KainAndroidBridge.executeNaturalCommand(text);
         if (res) { 
           addMsg(res, 'kain'); 
-          speakResponse(res);
           return; 
         }
       } catch (e) {}
@@ -558,7 +585,6 @@
     if (!apiKey) {
       const fallbackMsg = 'Parancs fogadva: „' + text + '”. Teljes AI válaszokhoz add meg fent a Gemini API kulcsodat.';
       addMsg(fallbackMsg, 'kain');
-      speakResponse(fallbackMsg);
       return;
     }
 
@@ -568,7 +594,7 @@
       const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
       
       let parts = [];
-      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a "value" mezőbe tegye bele a százalékjelet is (pl. "20%"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]]! ' + (text || 'Elemezd ezt a képet!') });
+      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a "value" mezőbe tegye bele a százalékjelet is (pl. "20%"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]] vagy ```json [ ... ] ``` formátumban! ' + (text || 'Elemezd ezt a képet!') });
       
       if (currentImgBase64) {
         parts.push({
@@ -587,11 +613,9 @@
       const data = await r.json();
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
       addMsg(reply, 'kain');
-      speakResponse(reply);
     } catch (err) {
       const errMsg = 'Hálózati hiba történt a Gemini elérésekor.';
       addMsg(errMsg, 'kain');
-      speakResponse(errMsg);
     } finally {
       setFaceState(null, 'Koppints a beszédhez');
     }
@@ -746,7 +770,7 @@
             contents: [{
               parts: [
                 {
-                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a \"value\" mezőbe tegye bele a százalékjelet is (pl. \"20%\"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]]!"
+                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a \"value\" mezőbe tegye bele a százalékjelet is (pl. \"20%\"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]] vagy ```json [ ... ] ``` formátumban!"
                 },
                 {
                   inline_data: {
@@ -770,7 +794,6 @@
           selfImprove(goal);
         } else {
           addMsg(reply, 'kain');
-          speakResponse(reply);
         }
       };
     } catch (err) {
