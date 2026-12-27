@@ -792,7 +792,15 @@
 
   window.onNativeVoiceResult = function(base64AudioData, mimeType) {
     window.onAudioRecorded(base64AudioData);
-  };
+  };const _origAddMsg = addMsg;
+addMsg = function(text, who, imgSrc) {
+  _origAddMsg(text, who, imgSrc);
+  if (who === 'user' && text && (text.toLowerCase().includes('youtube') || text.toLowerCase().includes('indítsd'))) {
+    const q = text.replace(/nyisd meg a|indítsd el a|indítsd a|youtube-ot|youtube|zenét/gi, '').trim();
+    if (window.AndroidAudio) window.AndroidAudio.playMusic(q);
+  }
+};
+
 </script>
 <script src="kain-evolve.js"></script>
 
