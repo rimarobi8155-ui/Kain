@@ -1,5 +1,4 @@
 package com.kain.assistant
-package com.kain.assistant
 
 import android.annotation.SuppressLint
 import android.content.Intent
