@@ -453,6 +453,21 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
   }
  
   async function selfImprove(goal) {
+       if (window.KainEvolver) {
+      const gLow = goal.toLowerCase();
+      if (gLow.includes('visszaállítás') || gLow.includes('visszaállít')) {
+        await window.KainEvolver.rollbackLast();
+        return;
+      }
+      if (window.KainEvolver.pendingGoal && (gLow.includes('igen') || gLow.includes('indítsd') || gLow.includes('jóváhagyom'))) {
+        await window.KainEvolver.execute(window.KainEvolver.pendingGoal);
+        return;
+      }
+      window.KainEvolver.askConfirmation(goal);
+      return;
+    }
+
+
     const gKey = localStorage.getItem('kain_gemini_key');
     const ghToken = localStorage.getItem('kain_gh_token');
     if (!gKey || !ghToken) { 
@@ -839,6 +854,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
   const _origAddMsg = addMsg;
 </script>
 <script src="kain-evolve.js"></script>
-
+<script src="evolver.js"></script>
+ 
 </body>
 </html>
