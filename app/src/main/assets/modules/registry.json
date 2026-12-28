@@ -1,0 +1,11 @@
+[
+  {
+    "id": "battery_network_badge",
+    "name": "Akkumulátor és hálózati jelvény",
+    "description": "Valós idejű akkumulátor szintet, töltési állapotot és online/offline hálózati státuszt kijelző modul a fejlécben.",
+    "path": "app/src/main/assets/modules/battery_network_badge/index.js",
+    "testPath": "app/src/main/assets/modules/battery_network_badge/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 20:16:56"
+  }
+]
