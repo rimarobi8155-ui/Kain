@@ -1,43 +1,38 @@
 (function() {
-  console.log("KAIN // Single Mic Restoration Modul inicializálása...");
+  const memoryKey = 'kain_single_mic_backup_state';
+  let micState = KainMemory.get() || { mode: 'single', active: false };
 
-  // Biztonsági mentés készítése a localStorage állapotról
-  try {
-    const memoryData = KainMemory.get() || {};
-    memoryData.single_mic_backup = {
-      timestamp: new Date().toISOString(),
-      previous_mode: memoryData.mic_mode || 'dual'
-    };
-    KainMemory.set(memoryData);
-    console.log("Biztonsági mentés sikeresen elmentve.");
-  } catch (e) {
-    console.error("Hiba a biztonsági mentés során:", e);
-  }
+  micState.mode = 'single';
+  micState.active = false;
+  KainMemory.set(micState);
 
-  // Dual mic / push-to-talk vezérlők letiltása és egységesítése
   window.toggleVoice = function() {
-    if (typeof startListening === 'function') {
-      startListening();
-    } else if (window.AndroidAudio && typeof window.AndroidAudio.startListening === 'function') {
-      window.AndroidAudio.startListening();
+    let state = KainMemory.get() || { mode: 'single', active: false };
+    state.active = !state.active;
+    KainMemory.set(state);
+
+    if (state.active) {
+      if (typeof setFaceState === 'function') {
+        setFaceState('listening', 'Hallgatom...');
+      }
+      if (window.AndroidAudio && typeof window.AndroidAudio.startListening === 'function') {
+        window.AndroidAudio.startListening();
+      } else if (window.KainAndroidBridge && typeof window.KainAndroidBridge.startListening === 'function') {
+        window.KainAndroidBridge.startListening();
+      } else {
+        console.log('Single mic mode: Listening started (Web fallback)');
+      }
     } else {
-      console.warn("A hangfelismerő funkció nem elérhető.");
-      if (typeof addMsg === 'function') {
-        addMsg("Hangfelismerés indítása...", "kain");
+      if (typeof setFaceState === 'function') {
+        setFaceState('', 'Koppints a beszédhez');
+      }
+      if (window.AndroidAudio && typeof window.AndroidAudio.stopListening === 'function') {
+        window.AndroidAudio.stopListening();
+      } else if (window.KainAndroidBridge && typeof window.KainAndroidBridge.stopListening === 'function') {
+        window.KainAndroidBridge.stopListening();
+      } else {
+        console.log('Single mic mode: Listening stopped (Web fallback)');
       }
     }
   };
-
-  // Eredeti, egyetlen mikrofonmód logika biztosítása
-  window.handleSingleMicRecordingComplete = function(transcript) {
-    if (!transcript) return;
-    if (typeof cmdInput !== 'undefined' && cmdInput) {
-      cmdInput.value = transcript;
-    }
-    if (typeof sendCmd === 'function') {
-      sendCmd();
-    }
-  };
-
-  return true;
 })();
