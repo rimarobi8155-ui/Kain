@@ -144,15 +144,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(songQuery)))
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
-
-            handler.postDelayed({
-                if (KainAccessibilityService.instance != null) {
-                    val metrics = resources.displayMetrics
-                    val x = (metrics.widthPixels * 0.32f)
-                    val y = (metrics.heightPixels * 0.72f)
-                    KainAccessibilityService.instance?.clickAt(x, y)
-                }
-            }, 3200)
         }
 
         @JavascriptInterface
