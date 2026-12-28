@@ -106,5 +106,14 @@
     "testPath": "app/src/main/assets/modules/short_press_mic_diagnostic_fix/test.js",
     "active": true,
     "updated": "2026. 12. 28. 21:55:33"
+  },
+  {
+    "id": "short_press_mic_toggle_fix",
+    "name": "Rövid nyomásos mikrofon kapcsoló javítás",
+    "description": "Egyszeri rövid kattintás bekapcsolja a folyamatos beszélgetést és KAIN válasz után újra hallgat, ismételt kattintás pedig kikapcsolja a mikrofont.",
+    "path": "app/src/main/assets/modules/short_press_mic_toggle_fix/index.js",
+    "testPath": "app/src/main/assets/modules/short_press_mic_toggle_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 21:59:01"
   }
 ]
