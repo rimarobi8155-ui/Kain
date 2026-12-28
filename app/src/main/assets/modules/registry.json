@@ -196,5 +196,14 @@
     "testPath": "app/src/main/assets/modules/fix_single_press_mic_clean_apk/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:56:06"
+  },
+  {
+    "id": "remove_battery_network_badges",
+    "name": "Akkumulátor és hálózat jelző ikon eltávolítása",
+    "description": "Eltávolítja az akkumulátorjelző és a hálózatjelző ikonokat a jobb oldalról.",
+    "path": "app/src/main/assets/modules/remove_battery_network_badges/index.js",
+    "testPath": "app/src/main/assets/modules/remove_battery_network_badges/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 23:10:07"
   }
 ]
