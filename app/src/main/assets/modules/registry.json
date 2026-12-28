@@ -79,5 +79,14 @@
     "testPath": "app/src/main/assets/modules/kain_mic_dual_mode_controller/test.js",
     "active": true,
     "updated": "2026. 12. 28. 21:35:10"
+  },
+  {
+    "id": "kain_mic_error_fix_comprehensive",
+    "name": "Teljes körű mikrofon és hangfelvételi hiba javítás",
+    "description": "Biztosítja a RECORD_AUDIO engedély futásidejű ellenőrzését, az AudioRecord/SpeechRecognizer helyes indítását és lezárását mindkét üzemmódban, megőrizve a természetes magyar női hangot és a meglévő AI-feldolgozást.",
+    "path": "app/src/main/assets/modules/kain_mic_error_fix_comprehensive/index.js",
+    "testPath": "app/src/main/assets/modules/kain_mic_error_fix_comprehensive/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 21:42:32"
   }
 ]
