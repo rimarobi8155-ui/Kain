@@ -151,5 +151,14 @@
     "testPath": "app/src/main/assets/modules/kain_single_mic_restoration/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:30:52"
+  },
+  {
+    "id": "head_and_mic_diagnostic_module",
+    "name": "Fej ikon és Mikrofon diagnosztikai modul",
+    "description": "Megvizsgálja a fej ikon gyors többszörös érintésének YouTube megnyitási hibáját és a hosszú nyomásos mikrofon ragadási/aktivitási problémáját.",
+    "path": "app/src/main/assets/modules/head_and_mic_diagnostic_module/index.js",
+    "testPath": "app/src/main/assets/modules/head_and_mic_diagnostic_module/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:34:08"
   }
 ]
