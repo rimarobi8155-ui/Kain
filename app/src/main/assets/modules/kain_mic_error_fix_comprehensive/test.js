@@ -1,0 +1,1 @@
+return (typeof window.toggleVoice === 'function' && typeof window.checkAndRequestRecordAudioPermission === 'function' && typeof window.processRecognizedSpeech === 'function');
