@@ -70,5 +70,14 @@
     "testPath": "app/src/main/assets/modules/continuous_conversation_diagnostic/test.js",
     "active": true,
     "updated": "2026. 12. 28. 21:11:48"
+  },
+  {
+    "id": "kain_mic_dual_mode_controller",
+    "name": "Kétmódú Mikrofonvezérlés",
+    "description": "Pontosan két üzemmódra (rövid gombnyomás folyamatos beszélgetéshez, nyomva tartás egyszeri parancshoz) alakítja át a KAIN mikrofonkezelését biztonságos modulként.",
+    "path": "app/src/main/assets/modules/kain_mic_dual_mode_controller/index.js",
+    "testPath": "app/src/main/assets/modules/kain_mic_dual_mode_controller/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 21:35:10"
   }
 ]
