@@ -205,5 +205,14 @@
     "testPath": "app/src/main/assets/modules/remove_battery_network_badges/test.js",
     "active": true,
     "updated": "2026. 12. 28. 23:10:07"
+  },
+  {
+    "id": "battery_status_indicator_right",
+    "name": "Akkumulátor állapot jelző a jobb oldalon",
+    "description": "Létrehoz egy akkumulátor ikon jelzőt a jobb felső sarokba (a fejlécbe), ami valós időben mutatja az akkumulátor töltöttségi szintjét és töltési állapotát.",
+    "path": "app/src/main/assets/modules/battery_status_indicator_right/index.js",
+    "testPath": "app/src/main/assets/modules/battery_status_indicator_right/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 23:26:35"
   }
 ]
