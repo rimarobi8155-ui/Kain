@@ -124,5 +124,14 @@
     "testPath": "app/src/main/assets/modules/short_press_mic_audio_transmission_fix/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:05:41"
+  },
+  {
+    "id": "incomplete_module_response_safe_fix",
+    "name": "Biztonságos Hiányos Modulválasz Javító",
+    "description": "Biztonságosan kezeli a megszakadt modulválaszokat, és folytatja a fejlesztést adatvesztés nélkül.",
+    "path": "app/src/main/assets/modules/incomplete_module_response_safe_fix/index.js",
+    "testPath": "app/src/main/assets/modules/incomplete_module_response_safe_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:15:06"
   }
 ]
