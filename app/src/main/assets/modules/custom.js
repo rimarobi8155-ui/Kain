@@ -1,7 +1,5 @@
 // KAIN egyedi modulok
-document.addEventListener("DOMContentLoaded", () => {
-  const clock = document.getElementById("digitalClock");
-  if (clock) {
-    clock.remove();
-  }
-});
+const clock = document.getElementById("digitalClock");
+if (clock) {
+  clock.remove();
+}
