@@ -350,7 +350,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       let match = text.match(stepsRegex);
       if (match && match[1]) {
         try {
-                 const rawSteps = JSON.parse(match[1]);
+          const rawSteps = JSON.parse(match[1]);
           const jsonSteps = rawSteps.map(s => ({ type: s.type || s.action, query: s.query || '', url: s.url || '', package: s.package || '', duration: s.duration || 1000, percent: s.percent || parseInt(String(s.value || '10').replace('%', ''), 10) || 10 }));
 
           if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
@@ -368,7 +368,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       match = text.match(jsonBlockRegex);
       if (match && match[1]) {
         try {
-                   const rawSteps = JSON.parse(match[1]);
+          const rawSteps = JSON.parse(match[1]);
           const jsonSteps = rawSteps.map(s => ({ type: s.type || s.action, query: s.query || '', url: s.url || '', package: s.package || '', duration: s.duration || 1000, percent: s.percent || parseInt(String(s.value || '10').replace('%', ''), 10) || 10 }));
 
           if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
@@ -480,7 +480,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
         targets.push({
           name: 'index.html',
           url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html',
-          prompt: `Módosítsd ezt a HTML/JS kódot a következő fejlesztési cél alapján: "${goal}". Minden meglévő elemet, stílust, gombot, hangkezelést és szabályt tarts meg változatlanul! Csak a tiszta HTML kódot add vissza, markdown jelölők nélkül.`,
+          prompt: `Módosítsd ezt a HTML/JS kódot a következő fejlesztési cél alapján: "${goal}". Az index.html rendszerpromptjában tartsd meg az összes eddigi szabályt, és kötelezően írd elő a Gemini AI-nak: ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Minden meglévő elemet, stílust, gombot, hangkezelést és szabályt tarts meg változatlanul! Csak a tiszta HTML kódot add vissza, markdown jelölők nélkül.`,
           validate: (code) => code.includes('</html>'),
           valError: 'A generált HTML kód érvénytelennek tűnik.'
         });
@@ -501,7 +501,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
               text: `${target.prompt}\n\n${oldCode}` 
             }] 
           }],
-          generationConfig: { maxOutputTokens: 65536
+          generationConfig: { maxOutputTokens: 65536 }
         };
 
         const aiResponse = await fetch(gemUrl, {
