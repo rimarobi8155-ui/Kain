@@ -350,7 +350,9 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       let match = text.match(stepsRegex);
       if (match && match[1]) {
         try {
-          const jsonSteps = JSON.parse(match[1]);
+                 const rawSteps = JSON.parse(match[1]);
+          const jsonSteps = rawSteps.map(s => ({ type: s.type || s.action, query: s.query || '', url: s.url || '', package: s.package || '', duration: s.duration || 1000, percent: s.percent || parseInt(String(s.value || '10').replace('%', ''), 10) || 10 }));
+
           if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
             window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
           }
@@ -366,7 +368,9 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       match = text.match(jsonBlockRegex);
       if (match && match[1]) {
         try {
-          const jsonSteps = JSON.parse(match[1]);
+                   const rawSteps = JSON.parse(match[1]);
+          const jsonSteps = rawSteps.map(s => ({ type: s.type || s.action, query: s.query || '', url: s.url || '', package: s.package || '', duration: s.duration || 1000, percent: s.percent || parseInt(String(s.value || '10').replace('%', ''), 10) || 10 }));
+
           if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
             window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
           }
@@ -497,7 +501,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
               text: `${target.prompt}\n\n${oldCode}` 
             }] 
           }],
-          generationConfig: { maxOutputTokens: 2048 }
+          generationConfig: { maxOutputTokens: 65536
         };
 
         const aiResponse = await fetch(gemUrl, {
