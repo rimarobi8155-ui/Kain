@@ -169,5 +169,14 @@
     "testPath": "app/src/main/assets/modules/fix_invalid_unexpected_token_engine/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:37:40"
+  },
+  {
+    "id": "single_press_mic_activation_module",
+    "name": "Egyszeri gombnyomásos mikrofon aktiválás",
+    "description": "Egyszeri gombnyomásra engedélyezi a beszédet, megszüntetve a kétszeres nyomásos módszert.",
+    "path": "app/src/main/assets/modules/single_press_mic_activation_module/index.js",
+    "testPath": "app/src/main/assets/modules/single_press_mic_activation_module/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:39:58"
   }
 ]
