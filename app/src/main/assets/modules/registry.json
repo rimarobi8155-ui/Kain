@@ -146,10 +146,10 @@
   {
     "id": "kain_single_mic_restoration",
     "name": "Egyetlen Mikrofonmód Visszaállítása",
-    "description": "Visszaállítja az eredeti, egyszerű, egyetlen mikrofonmódot. Rövid kattintásra indul a hallgatás, beszéd végén elemez és válaszol, kikapcsolva a dupla vagy hosszú nyomásos vezérléseket.",
+    "description": "Visszaállítja a mikrofon eredeti, egyszintű működését a kétmódú vezérlés előtti mentésből.",
     "path": "app/src/main/assets/modules/kain_single_mic_restoration/index.js",
     "testPath": "app/src/main/assets/modules/kain_single_mic_restoration/test.js",
     "active": true,
-    "updated": "2026. 12. 28. 22:26:38"
+    "updated": "2026. 12. 28. 22:30:52"
   }
 ]
