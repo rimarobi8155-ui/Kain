@@ -115,5 +115,14 @@
     "testPath": "app/src/main/assets/modules/short_press_mic_toggle_fix/test.js",
     "active": true,
     "updated": "2026. 12. 28. 21:59:01"
+  },
+  {
+    "id": "short_press_mic_audio_transmission_fix",
+    "name": "Rövid nyomású mikrofon hangátvitel javítás",
+    "description": "Javítja a folyamatos mikrofon rövid nyomásos üzemmódját: ellenőrzi a valódi hangadatot, továbbítja a beszédfelismerőnek, üres adat esetén elnyomja az üdvözlő választ, megőrzi a hosszú nyomást és a női hangot, biztonsági mentést készít.",
+    "path": "app/src/main/assets/modules/short_press_mic_audio_transmission_fix/index.js",
+    "testPath": "app/src/main/assets/modules/short_press_mic_audio_transmission_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:05:41"
   }
 ]
