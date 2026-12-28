@@ -2,10 +2,13 @@
   const GH_API = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents'].join('/');
   const GEM_API = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/');
 
-  window.addEventListener('load', () => {
+  function loadCustomModule() {
     const ghToken = localStorage.getItem('kain_gh_token');
     if (!ghToken) return;
-    fetch(GH_API + '/app/src/main/assets/modules/custom.js', { headers: { Authorization: 'Bearer ' + ghToken } })
+    fetch(GH_API + '/app/src/main/assets/modules/custom.js?t=' + Date.now(), {
+      headers: { Authorization: 'Bearer ' + ghToken },
+      cache: 'no-store'
+    })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (d && d.content) {
@@ -14,7 +17,9 @@
           document.body.appendChild(s);
         }
       }).catch(() => {});
-  });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadCustomModule);
+  else loadCustomModule();
 
   window.KainEvolver = {
     ghBase: GH_API,
@@ -41,7 +46,7 @@
       localStorage.setItem('kain_backup_history', JSON.stringify(h));
       addMsg('Visszaállítás: ' + last.path, 'kain');
       try {
-        const g = await fetch(this.ghBase + '/' + last.path, { headers: { Authorization: 'Bearer ' + ghToken } });
+        const g = await fetch(this.ghBase + '/' + last.path, { headers: { Authorization: 'Bearer ' + ghToken }, cache: 'no-store' });
         const cur = g.ok ? await g.json() : null;
         const body = { message: 'KAIN visszaállítás: ' + last.path, content: btoa(unescape(encodeURIComponent(last.content))) };
         if (cur && cur.sha) body.sha = cur.sha;
@@ -70,13 +75,14 @@
       if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN fejleszt...');
 
       try {
-        const idxRes = await fetch(this.ghBase + '/app/src/main/assets/index.html', { headers: { Authorization: 'Bearer ' + ghToken } });
+        const idxRes = await fetch(this.ghBase + '/app/src/main/assets/index.html', { headers: { Authorization: 'Bearer ' + ghToken }, cache: 'no-store' });
         if (!idxRes.ok) throw new Error('Nem olvasható az index.html');
         const idxCode = decodeURIComponent(escape(atob((await idxRes.json()).content.replace(/\s/g, ''))));
+        const bodyPart = idxCode.includes('<body') ? idxCode.substring(idxCode.indexOf('<body')) : idxCode;
 
         const targetPath = 'app/src/main/assets/modules/custom.js';
         const targetUrl = this.ghBase + '/' + targetPath;
-        const fRes = await fetch(targetUrl, { headers: { Authorization: 'Bearer ' + ghToken } });
+        const fRes = await fetch(targetUrl, { headers: { Authorization: 'Bearer ' + ghToken }, cache: 'no-store' });
         let oldCode = '// KAIN egyedi modulok\n', fileSha = null;
 
         if (fRes.ok) {
@@ -86,7 +92,7 @@
           this.saveBackup(targetPath, oldCode, fileSha);
         }
 
-        const prompt = `Te KAIN fejlesztője vagy. Kérés: "${goal}". KIZÁRÓLAG hibamentes JS kódot adj vissza az "app/src/main/assets/modules/custom.js" fájlba, markdown jelölők nélkül! Az index.html-t NEM módosíthatod, minden új elemet JS-ből hozz létre. Tartsd meg a meglévő custom.js funkcióit:\n${oldCode}\nReferencia index.html:\n${idxCode.substring(0, 10000)}`;
+        const prompt = `Te KAIN fejlesztője vagy. Kérés: "${goal}". SZABÁLYOK: KIZÁRÓLAG hibamentes JS kódot adj vissza az "app/src/main/assets/modules/custom.js" fájlba, markdown nélkül! NE használj DOMContentLoaded eseményt, mert a szkript dinamikusan töltődik be az oldal betöltése után — a kódod azonnal fusson le! Használd az alábbi index.html valódi elemazonosítóit (id/class). Tartsd meg a meglévő custom.js funkcióit:\n${oldCode}\nValódi index.html törzs:\n${bodyPart.substring(0, 18000)}`;
 
         const cRes = await fetch(GEM_API + encodeURIComponent(gKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 65536 } }) });
         const cData = await cRes.json();
