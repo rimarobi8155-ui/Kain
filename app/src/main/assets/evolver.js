@@ -1,8 +1,11 @@
 (function() {
+  const GH_API = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents'].join('/');
+  const GEM_API = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/');
+
   window.addEventListener('load', () => {
     const ghToken = localStorage.getItem('kain_gh_token');
     if (!ghToken) return;
-    fetch('https://github.com', { headers: { Authorization: 'Bearer ' + ghToken } })
+    fetch(GH_API + '/app/src/main/assets/modules/custom.js', { headers: { Authorization: 'Bearer ' + ghToken } })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (d && d.content) {
@@ -14,7 +17,7 @@
   });
 
   window.KainEvolver = {
-    ghBase: 'https://github.com',
+    ghBase: GH_API,
     pendingGoal: null,
 
     getBackupHistory() {
@@ -83,10 +86,9 @@
           this.saveBackup(targetPath, oldCode, fileSha);
         }
 
-        const apiUrl = 'https://googleapis.com' + encodeURIComponent(gKey);
         const prompt = `Te KAIN fejlesztője vagy. Kérés: "${goal}". KIZÁRÓLAG hibamentes JS kódot adj vissza az "app/src/main/assets/modules/custom.js" fájlba, markdown jelölők nélkül! Az index.html-t NEM módosíthatod, minden új elemet JS-ből hozz létre. Tartsd meg a meglévő custom.js funkcióit:\n${oldCode}\nReferencia index.html:\n${idxCode.substring(0, 10000)}`;
 
-        const cRes = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 65536 } }) });
+        const cRes = await fetch(GEM_API + encodeURIComponent(gKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 65536 } }) });
         const cData = await cRes.json();
         if (cData.error) throw new Error('Gemini hiba: ' + cData.error.message);
         let newCode = cData?.candidates?.[0]?.content?.parts?.[0]?.text;
