@@ -1,4 +1,22 @@
 (function() {
+  function loadCustomModule() {
+    const ghToken = localStorage.getItem('kain_gh_token');
+    if (!ghToken) return;
+    const modUrl = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/modules/custom.js'].join('/');
+    fetch(modUrl, { headers: { Authorization: 'Bearer ' + ghToken } })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data && data.content) {
+          const code = decodeURIComponent(escape(atob(data.content.replace(/\s/g, ''))));
+          const s = document.createElement('script');
+          s.textContent = code;
+          document.body.appendChild(s);
+        }
+      })
+      .catch(() => {});
+  }
+  window.addEventListener('load', loadCustomModule);
+
   window.KainEvolver = {
     ghBase: ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents'].join('/'),
     pendingGoal: null,
@@ -53,7 +71,7 @@
         });
 
         if (!putRes.ok) throw new Error('Sikertelen visszaállítás a GitHubon.');
-        addMsg('Sikeres visszaállítás! A(z) ' + last.path + ' visszakerült az előző működő állapotba, az APK újraépül.', 'kain');
+        addMsg('Sikeres visszaállítás! A(z) ' + last.path + ' visszakerült az előző működő állapotba.', 'kain');
         if (typeof speakResponse === 'function') speakResponse('Visszaállítottam az előző működő állapotot.');
       } catch (e) {
         addMsg('Visszaállítási hiba: ' + e.message, 'kain');
@@ -61,12 +79,23 @@
     },
 
     askConfirmation(goal) {
-      this.pendingGoal = goal;
-      const msg = 'Megértettem a fejlesztési tervet: „' + goal + '”. Készítek előtte biztonsági mentést. Szeretnéd, hogy most elindítsam? (Mondd vagy írd: Fejleszd magad: Igen, indítsd)';
+      const cleanGoal = (goal || '').trim();
+      if (!cleanGoal) {
+        addMsg('Nem adtál meg konkrét feladatot a „Fejleszd magad:” után.', 'kain');
+        return;
+      }
+      this.pendingGoal = cleanGoal;
+      const msg = 'Megértettem a fejlesztési tervet: „' + cleanGoal + '”. Készítek előtte biztonsági mentést. Elindítsam most? (Mondd vagy írd: Igen — vagy Mégse)';
       addMsg(msg, 'kain');
+      if (typeof speakResponse === 'function') speakResponse('Elindítsam ezt a fejlesztést?');
     },
 
-    async execute(goal) {
+    async execute(goal, isConfirmed = false) {
+      if (!isConfirmed) {
+        this.askConfirmation(goal);
+        return;
+      }
+
       const gKey = localStorage.getItem('kain_gemini_key');
       const ghToken = localStorage.getItem('kain_gh_token');
       if (!gKey || !ghToken) {
@@ -86,29 +115,9 @@
         const indexFile = await indexRes.json();
         const indexCode = decodeURIComponent(escape(atob(indexFile.content.replace(/\s/g, ''))));
 
-        const planUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
-        const planPrompt = `Te KAIN vezető szoftverarchitektje vagy. A felhasználó fejlesztési kérése: "${goal}".
-Döntsd el, melyik fájlt kell létrehozni vagy módosítani a "rimarobi8155-ui/Kain" repóban!
-SZABÁLYOK:
-- Ha új funkciót vagy modult kér, mindig külön fájlba tedd a "app/src/main/assets/modules/" mappába (pl. "app/src/main/assets/modules/soul.js"), hogy az index.html biztonságban maradjon!
-- Ha csak az index.html-be kell bekötni egy új <script src="modules/..."> sort, akkor az "app/src/main/assets/index.html" fájlt add meg.
-- Ha natív Android funkció kell, az "app/src/main/java/com/kain/assistant/MainActivity.kt" fájlt add meg.
-Válaszolj KIZÁRÓLAG egyetlen JSON objektummal, semmi mással:
-{"path": "pontos/eleresi/ut.js", "instructions": "részletes műszaki utasítás a fájl megírásához"}`;
-
-        const planRes = await fetch(planUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: planPrompt }] }] })
-        });
-        const planData = await planRes.json();
-        let planText = planData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        planText = planText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```\$/i, '').trim();
-        const plan = JSON.parse(planText);
-
-        const targetPath = plan.path;
+        const targetPath = 'app/src/main/assets/modules/custom.js';
         const targetUrl = this.ghBase + '/' + targetPath;
-        addMsg('Célfájl előkészítése: ' + targetPath, 'kain');
+        addMsg('Célmodul előkészítése: ' + targetPath, 'kain');
 
         const fileRes = await fetch(targetUrl, { headers: { Authorization: 'Bearer ' + ghToken } });
         let oldCode = '';
@@ -121,20 +130,21 @@ Válaszolj KIZÁRÓLAG egyetlen JSON objektummal, semmi mással:
           this.saveBackup(targetPath, oldCode, fileSha);
           addMsg('Biztonsági mentés elmentve erről: ' + targetPath, 'kain');
         } else {
-          oldCode = '// Új modul: ' + targetPath;
+          oldCode = '// KAIN egyedi modulok\n';
         }
 
-        const codePrompt = `Feladat: ${plan.instructions}
-Felhasználó eredeti kérése: "${goal}"
-FONTOS:
-- Ha az index.html-t módosítod, minden meglévő elemet, stílust, gombot, hangkezelést, YouTube és hangerő szabályt tarts meg változatlanul!
-- Ha új JS modult írsz, tiszta, hibamentes JavaScript kódot adj vissza.
+        const planUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
+        const codePrompt = `Te KAIN vezető fejlesztője vagy. A felhasználó új fejlesztési kérése: "${goal}".
+FONTOS SZABÁLYOK:
+- KIZÁRÓLAG tiszta, hibamentes JavaScript kódot adj vissza, ami az "app/src/main/assets/modules/custom.js" fájlba kerül!
+- Az index.html-t NEM módosíthatod, ezért minden új funkciót vagy felületi elemet ebből a JS fájlból hozz létre (pl. document.createElement segítségével)!
+- Tartsd meg a meglévő funkciókat az alábbi jelenlegi custom.js kódból, és építsd hozzá az új kérést!
 - Csak a tiszta forráskódot add vissza, markdown jelölők nélkül!
 
-Jelenlegi fájl tartalma:
+Jelenlegi custom.js tartalma:
 ${oldCode}
 
-Referencia (jelenlegi index.html):
+Referencia (csak olvasásra, jelenlegi index.html):
 ${indexCode.substring(0, 12000)}`;
 
         const codeRes = await fetch(planUrl, {
@@ -146,20 +156,13 @@ ${indexCode.substring(0, 12000)}`;
           })
         });
         const codeData = await codeRes.json();
-        let newCode = codeData?.candidates?.?.content?.parts?.?.text;
+        let newCode = codeData?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!newCode) throw new Error('Nem érkezett kód a Gemini modelltől.');
 
-        newCode = newCode.replace(/^```(javascript|js|html|kotlin|json)?\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-
-        if (targetPath.endsWith('index.html') && !newCode.includes('</html>')) {
-          throw new Error('Biztonsági leállás: a generált HTML hiányos volt, az eredeti fájl érintetlen maradt.');
-        }
-        if (targetPath.endsWith('MainActivity.kt') && !newCode.includes('package com.kain.assistant')) {
-          throw new Error('Biztonsági leállás: hiányzik a package sor, a Kotlin fájl érintetlen maradt.');
-        }
+        newCode = newCode.replace(/^```(javascript|js)?\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
 
         const putBody = {
-          message: 'KAIN moduláris önfejlesztés (' + targetPath + '): ' + goal.substring(0, 50),
+          message: 'KAIN moduláris önfejlesztés (modules/custom.js): ' + goal.substring(0, 50),
           content: btoa(unescape(encodeURIComponent(newCode)))
         };
         if (fileSha) putBody.sha = fileSha;
@@ -172,8 +175,8 @@ ${indexCode.substring(0, 12000)}`;
 
         if (!putRes.ok) throw new Error('Hiba a GitHub mentés során: ' + targetPath);
 
-        addMsg('Kész! Frissítettem/létrehoztam: ' + targetPath + ' (előző állapot biztonsági mentésben). Az APK épül!', 'kain');
-        if (typeof speakResponse === 'function') speakResponse('A fejlesztés elkészült, biztonsági mentéssel együtt.');
+        addMsg('Kész! Frissítettem a modules/custom.js modult (az index.html érintetlen maradt). Indítsd újra az appot az új funkcióhoz!', 'kain');
+        if (typeof speakResponse === 'function') speakResponse('A modul elkészült, az index fájl érintetlen maradt.');
       } catch (e) {
         addMsg('Fejlesztés leállítva: ' + e.message, 'kain');
       } finally {
@@ -183,32 +186,52 @@ ${indexCode.substring(0, 12000)}`;
   };
 
   window.selfImprove = async function(goal) {
-    const gLow = (goal || '').toLowerCase();
-    if (gLow.includes('visszaállítás') || gLow.includes('visszaállít')) {
+    const gLow = (goal || '').toLowerCase().trim();
+    if (gLow === 'visszaállítás' || gLow === 'visszaállít') {
       await window.KainEvolver.rollbackLast();
       return;
     }
-    if (window.KainEvolver.pendingGoal && (gLow.includes('igen') || gLow.includes('indítsd') || gLow.includes('jóváhagyom'))) {
-      await window.KainEvolver.execute(window.KainEvolver.pendingGoal);
-      return;
+    if (window.KainEvolver.pendingGoal) {
+      if (['igen', 'igen, indítsd', 'indítsd', 'jóváhagyom'].includes(gLow)) {
+        await window.KainEvolver.execute(window.KainEvolver.pendingGoal, true);
+        return;
+      }
+      if (['nem', 'mégse', 'töröld'].includes(gLow)) {
+        window.KainEvolver.pendingGoal = null;
+        addMsg('Fejlesztési terv elvetve.', 'kain');
+        return;
+      }
     }
     window.KainEvolver.askConfirmation(goal);
   };
+
   const _origSendCmd = window.sendCmd;
   window.sendCmd = async function(overrideText) {
     const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
     const low = raw.toLowerCase();
-    if (low.includes('fejleszd magad') || (window.KainEvolver.pendingGoal && (low === 'igen' || low.includes('igen, indítsd') || low.includes('jóváhagyom'))) || low === 'visszaállítás') {
+
+    if (window.KainEvolver.pendingGoal) {
+      const cleanReply = low.replace(/^(önállóan\s+)?fejleszd\s+magad:?\s*/i, '').replace(/[.!?]+$/, '').trim();
+      if (['igen', 'igen, indítsd', 'indítsd', 'jóváhagyom', 'nem', 'mégse', 'töröld'].includes(cleanReply)) {
+        const inp = document.getElementById('cmdInput');
+        if (inp) inp.value = '';
+        if (typeof addMsg === 'function') addMsg(raw, 'user');
+        await window.selfImprove(cleanReply);
+        return;
+      }
+    }
+
+    if (/^(önállóan\s+)?fejleszd\s+magad:/i.test(raw) || low === 'visszaállítás') {
       const inp = document.getElementById('cmdInput');
       if (inp) inp.value = '';
       if (typeof addMsg === 'function') addMsg(raw, 'user');
-      let goal = raw.replace(/^(önállóan\s+)?fejleszd\s+magad:?/i, '').trim() || raw;
+      let goal = raw.replace(/^(önállóan\s+)?fejleszd\s+magad:/i, '').trim() || raw;
       await window.selfImprove(goal);
       return;
     }
+
     if (typeof _origSendCmd === 'function') {
       return await _origSendCmd(overrideText);
     }
   };
 })();
-
