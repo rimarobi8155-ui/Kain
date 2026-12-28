@@ -187,5 +187,14 @@
     "testPath": "app/src/main/assets/modules/restore_single_press_mic_activation/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:51:38"
+  },
+  {
+    "id": "fix_single_press_mic_clean_apk",
+    "name": "Egyszeri gombnyomásos mikrofon javítás és APK build",
+    "description": "Kijavítja a mikrofon rövid gombnyomásos működését, letiltja a hosszú nyomást, és jelez az APK fordításhoz.",
+    "path": "app/src/main/assets/modules/fix_single_press_mic_clean_apk/index.js",
+    "testPath": "app/src/main/assets/modules/fix_single_press_mic_clean_apk/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:56:06"
   }
 ]
