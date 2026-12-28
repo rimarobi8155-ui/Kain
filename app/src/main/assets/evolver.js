@@ -50,7 +50,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootModules);
   else bootModules();
-  window.KainEvolver = {
+    window.KainEvolver = {
     pendingGoal: null,
     getBackupHistory() { try { return JSON.parse(localStorage.getItem('kain_backup_history') || '[]'); } catch (e) { return []; } },
     saveBackup(path, content, sha) {
@@ -99,31 +99,38 @@
           try { registry = JSON.parse(regFile.text); } catch (e) { registry = []; }
         }
         const existingList = registry.map(m => `${m.id} (${m.name})`).join(', ') || 'még nincs';
-        const archPrompt = `Te KAIN szoftverarchitektje vagy. Új feladat: "${goal}". Meglévő modulok: [${existingList}]. SZABÁLYOK: Készíts külön modult a "${MOD_BASE}/<modul_id>/" mappába! A <modul_id> csak angol kisbetű és aláhúzás lehet. Az index.html-t NEM módosíthatod! A modul megkapja a "KainMemory" objektumot (KainMemory.get() és KainMemory.set(obj)), ezt használd adatok mentésére! NE használj DOMContentLoaded eseményt! Írj egy önellenőrző "testCode" törzset is, ami "return true;"-t ad vissza, ha hibátlan, különben "return false;". Válaszolj KIZÁRÓLAG érvényes JSON objektummal: {"id": "modul_id", "name": "Magyar név", "description": "Leírás", "code": "JS kód", "testCode": "JS teszt kód"}`;
+        const archPrompt = `Te KAIN szoftverarchitektje vagy. Új feladat: "${goal}". Meglévő modulok: [${existingList}]. SZABÁLYOK: Készíts külön modult a "${MOD_BASE}/<modul_id>/" mappába! Az index.html-t NEM módosíthatod! A modul megkapja a "KainMemory" objektumot (KainMemory.get() és KainMemory.set(obj)), ezt használd adatok mentésére! NE használj DOMContentLoaded eseményt! Írj egy önellenőrző tesztet is, ami "return true;"-t ad vissza, ha hibátlan, különben "return false;". Válaszolj KIZÁRÓLAG ebben a pontos címkés formátumban, semmi más szöveggel:\n<ID>angol_kisbetus_azonosito</ID>\n<NAME>Rövid magyar név</NAME>\n<DESC>Rövid leírás</DESC>\n<CODE>\ntiszta JS kód\n</CODE>\n<TEST>\ntiszta JS teszt kód\n</TEST>`;
         const cRes = await fetch(GEM_API + encodeURIComponent(gKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: archPrompt + '\n\nIndex törzs:\n' + bodyPart.substring(0, 14000) }] }], generationConfig: { maxOutputTokens: 65536 } }) });
         const cData = await cRes.json();
         if (cData.error) throw new Error('Gemini hiba: ' + cData.error.message);
-        let rawJson = (cData?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(json)?\s*/i, '').replace(/```\s*$/i, '').trim();
-        const pkg = JSON.parse(rawJson);
-        const modId = pkg.id.replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+        const raw = cData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const getTag = (tag) => { const m = raw.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`, 'i')); return m ? m[1].trim() : ''; };
+        const rawId = getTag('ID');
+        const modName = getTag('NAME') || 'Új modul';
+        const modDesc = getTag('DESC') || goal;
+        const modCode = getTag('CODE').replace(/^```(javascript|js)?\s*/i, '').replace(/```\s*$/i, '').trim();
+        const testCode = getTag('TEST').replace(/^```(javascript|js)?\s*/i, '').replace(/```\s*$/i, '').trim() || 'return true;';
+        if (!rawId || !modCode) throw new Error('Hiányos modulválasz érkezett a modelltől.');
+        const modId = rawId.replace(/[^a-z0-9_]/gi, '_').toLowerCase();
         const modPath = `${MOD_BASE}/${modId}/index.js`;
         const testPath = `${MOD_BASE}/${modId}/test.js`;
-        new Function('KainMemory', pkg.code);
-        new Function('KainMemory', pkg.testCode);
+        new Function('KainMemory', modCode);
+        new Function('KainMemory', testCode);
         const prevMod = await ghGet(modPath, ghToken);
         if (prevMod) this.saveBackup(modPath, prevMod.text, prevMod.sha);
-        await ghPut(modPath, pkg.code, `KAIN modul (${modId}): ${pkg.name}`, ghToken, prevMod ? prevMod.sha : null);
+        await ghPut(modPath, modCode, `KAIN modul (${modId}): ${modName}`, ghToken, prevMod ? prevMod.sha : null);
         const prevTest = await ghGet(testPath, ghToken);
-        await ghPut(testPath, pkg.testCode, `KAIN teszt (${modId})`, ghToken, prevTest ? prevTest.sha : null);
+        await ghPut(testPath, testCode, `KAIN teszt (${modId})`, ghToken, prevTest ? prevTest.sha : null);
         const idx = registry.findIndex(m => m.id === modId);
-        const entry = { id: modId, name: pkg.name, description: pkg.description, path: modPath, testPath: testPath, active: true, updated: new Date().toLocaleString('hu-HU') };
+        const entry = { id: modId, name: modName, description: modDesc, path: modPath, testPath: testPath, active: true, updated: new Date().toLocaleString('hu-HU') };
         if (idx >= 0) registry[idx] = entry; else registry.push(entry);
         await ghPut(MOD_BASE + '/registry.json', JSON.stringify(registry, null, 2), `KAIN jegyzék: ${modId}`, ghToken, regFile ? regFile.sha : null);
-        addMsg(`Kész! Létrehoztam a különálló „${pkg.name}” modult (${modPath}), saját memóriával és önteszttel. Indítsd újra az appot!`, 'kain');
+        addMsg(`Kész! Létrehoztam a különálló „${modName}” modult (${modPath}), saját memóriával és önteszttel. Indítsd újra az appot!`, 'kain');
       } catch (e) { addMsg('Fejlesztés leállítva: ' + e.message, 'kain'); }
       finally { if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez'); }
     }
   };
+
   window.selfImprove = async function(goal) {
     const g = (goal || '').toLowerCase().trim();
     if (g === 'visszaállítás' || g === 'visszaállít') return window.KainEvolver.rollbackLast();
