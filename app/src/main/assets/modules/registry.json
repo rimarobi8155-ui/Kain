@@ -133,5 +133,14 @@
     "testPath": "app/src/main/assets/modules/incomplete_module_response_safe_fix/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:15:06"
+  },
+  {
+    "id": "kain_mic_long_press_restoration_isolated",
+    "name": "Hosszú nyomásos mikrofon visszaállítása",
+    "description": "Visszaállítja a hosszú nyomásos mikrofon korábbi, jól működő viselkedését, és elszigeteli a rövid kattintásos folyamatos módtól.",
+    "path": "app/src/main/assets/modules/kain_mic_long_press_restoration_isolated/index.js",
+    "testPath": "app/src/main/assets/modules/kain_mic_long_press_restoration_isolated/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:18:43"
   }
 ]
