@@ -16,5 +16,14 @@
     "testPath": "app/src/main/assets/modules/file_generator_module/test.js",
     "active": true,
     "updated": "2026. 12. 28. 20:26:50"
+  },
+  {
+    "id": "model_response_diagnostic_module",
+    "name": "Modell Válasz Diagnosztikai Modul",
+    "description": "Megvizsgálja a modell hiányos válaszait, ellenőrzi a válaszfeldolgozást, a maxOutputTokens limitet és a hibakezelést.",
+    "path": "app/src/main/assets/modules/model_response_diagnostic_module/index.js",
+    "testPath": "app/src/main/assets/modules/model_response_diagnostic_module/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 20:42:14"
   }
 ]
