@@ -194,4 +194,21 @@ ${indexCode.substring(0, 12000)}`;
     }
     window.KainEvolver.askConfirmation(goal);
   };
+  const _origSendCmd = window.sendCmd;
+  window.sendCmd = async function(overrideText) {
+    const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
+    const low = raw.toLowerCase();
+    if (low.includes('fejleszd magad') || (window.KainEvolver.pendingGoal && (low === 'igen' || low.includes('igen, indítsd') || low.includes('jóváhagyom'))) || low === 'visszaállítás') {
+      const inp = document.getElementById('cmdInput');
+      if (inp) inp.value = '';
+      if (typeof addMsg === 'function') addMsg(raw, 'user');
+      let goal = raw.replace(/^(önállóan\s+)?fejleszd\s+magad:?/i, '').trim() || raw;
+      await window.selfImprove(goal);
+      return;
+    }
+    if (typeof _origSendCmd === 'function') {
+      return await _origSendCmd(overrideText);
+    }
+  };
 })();
+
