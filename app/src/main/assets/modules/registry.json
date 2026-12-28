@@ -178,5 +178,14 @@
     "testPath": "app/src/main/assets/modules/single_press_mic_activation_module/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:39:58"
+  },
+  {
+    "id": "restore_single_press_mic_activation",
+    "name": "Egyszeri gombnyomásos mikrofon visszaállítása",
+    "description": "Visszaállítja a mikrofon eredeti, rövid gombnyomásos indítását, eltávolítva a hosszú gombnyomásos és folyamatos beszélgetési módokat.",
+    "path": "app/src/main/assets/modules/restore_single_press_mic_activation/index.js",
+    "testPath": "app/src/main/assets/modules/restore_single_press_mic_activation/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:51:38"
   }
 ]
