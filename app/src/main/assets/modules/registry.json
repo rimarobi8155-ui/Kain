@@ -160,5 +160,14 @@
     "testPath": "app/src/main/assets/modules/head_and_mic_diagnostic_module/test.js",
     "active": true,
     "updated": "2026. 12. 28. 22:34:08"
+  },
+  {
+    "id": "fix_invalid_unexpected_token_engine",
+    "name": "Invalid Unexpected Token Javító Motor",
+    "description": "Javítja az „Invalid unexpected token” szintaktikai hibát a generált JavaScript-kódban, validálja a szintaxist és biztosítja a stabil működést.",
+    "path": "app/src/main/assets/modules/fix_invalid_unexpected_token_engine/index.js",
+    "testPath": "app/src/main/assets/modules/fix_invalid_unexpected_token_engine/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 22:37:40"
   }
 ]
