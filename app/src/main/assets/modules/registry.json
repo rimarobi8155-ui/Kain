@@ -97,5 +97,14 @@
     "testPath": "app/src/main/assets/modules/kain_mic_push_to_talk_fix/test.js",
     "active": true,
     "updated": "2026. 12. 28. 21:50:03"
+  },
+  {
+    "id": "short_press_mic_diagnostic_fix",
+    "name": "Rövid nyomásos mikrofon diagnosztika és javítás",
+    "description": "Megvizsgálja a rövid gombnyomásos folyamatos beszélgetés indítási hibáit, és biztosítja a mikrofon újbóli aktiválását KAIN válasza után.",
+    "path": "app/src/main/assets/modules/short_press_mic_diagnostic_fix/index.js",
+    "testPath": "app/src/main/assets/modules/short_press_mic_diagnostic_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 21:55:33"
   }
 ]
