@@ -18,7 +18,7 @@
   /* Digitális óra stílus a jobb sarokhoz */
   .digital-clock { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #38BDF8; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
   
-  .chat { flex: 1; overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; max-height: 26vh; padding-right: 4px; }
+  .chat { flex: 1; overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; max-height: 15vh; padding-right: 4px; }
   .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-break: break-word; }
   .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
   .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
@@ -240,18 +240,6 @@
   </div>
 
 <script>
-  // Tartós Személyiségprofil (kain_soul_v1) inicializálása localStorage-ban
-  const DEFAULT_KAIN_SOUL = `[SZEMÉLYISÉGPROFIL: kain_soul_v1]
-Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szlenget és laza nyelvezetet, nem beszélsz mereven vagy folyamatosan hivatalos hangnemben. Viszont ha a felhasználó komoly témáról beszél, stresszes vagy a helyzet megkívánja, azonnal válts empatikus, tárgyilagos, támogató és megértő hangnemre! Őrizd meg a felhasználóval kialakult stílust és a tanult szokásokat minden frissítés után is.`;
-
-  if (!localStorage.getItem('kain_soul_v1')) {
-    localStorage.setItem('kain_soul_v1', DEFAULT_KAIN_SOUL);
-  }
-
-  function getSoulProfile() {
-    return localStorage.getItem('kain_soul_v1') || DEFAULT_KAIN_SOUL;
-  }
-
   const chat = document.getElementById('chat');
   const accStatus = document.getElementById('accStatus');
   const cmdInput = document.getElementById('cmdInput');
@@ -343,6 +331,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
   });
 
   function addMsg(text, who, imgSrc = null) {
+    // [STEPS: ...] blokk vagy ```json [ ... ] ``` blokk kiszűrése és átadása a window.AndroidAudio.executeMultiStep függvénynek
     let hasSpecialBlock = false;
     if (who === 'kain' && text) {
       // 1. Ellenőrzés: [STEPS: ...]
@@ -350,9 +339,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       let match = text.match(stepsRegex);
       if (match && match[1]) {
         try {
-          const rawSteps = JSON.parse(match[1]);
-          const jsonSteps = rawSteps.map(s => ({ type: s.type || s.action, query: s.query || '', url: s.url || '', package: s.package || '', duration: s.duration || 1000, percent: s.percent || parseInt(String(s.value || '10').replace('%', ''), 10) || 10 }));
-
+          const jsonSteps = JSON.parse(match[1]);
           if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
             window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
           }
@@ -368,9 +355,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       match = text.match(jsonBlockRegex);
       if (match && match[1]) {
         try {
-          const rawSteps = JSON.parse(match[1]);
-          const jsonSteps = rawSteps.map(s => ({ type: s.type || s.action, query: s.query || '', url: s.url || '', package: s.package || '', duration: s.duration || 1000, percent: s.percent || parseInt(String(s.value || '10').replace('%', ''), 10) || 10 }));
-
+          const jsonSteps = JSON.parse(match[1]);
           if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
             window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
           }
@@ -394,10 +379,12 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
 
+    // Ha tartalmazott speciális blokkot, NE hívja meg a speakResponse függvényt!
     if (who === 'kain' && hasSpecialBlock) {
       return;
     }
 
+    // Normál esetben meghívjuk a speakResponse-t (ha KAIN üzenet)
     if (who === 'kain' && typeof speakResponse === 'function') {
       speakResponse(text);
     }
@@ -453,21 +440,6 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
   }
  
   async function selfImprove(goal) {
-       if (window.KainEvolver) {
-      const gLow = goal.toLowerCase();
-      if (gLow.includes('visszaállítás') || gLow.includes('visszaállít')) {
-        await window.KainEvolver.rollbackLast();
-        return;
-      }
-      if (window.KainEvolver.pendingGoal && (gLow.includes('igen') || gLow.includes('indítsd') || gLow.includes('jóváhagyom'))) {
-        await window.KainEvolver.execute(window.KainEvolver.pendingGoal);
-        return;
-      }
-      window.KainEvolver.askConfirmation(goal);
-      return;
-    }
-
-
     const gKey = localStorage.getItem('kain_gemini_key');
     const ghToken = localStorage.getItem('kain_gh_token');
     if (!gKey || !ghToken) { 
@@ -480,6 +452,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
 
     try {
       const lowerGoal = goal.toLowerCase();
+      const nativeKeywords = ['natív', 'mainactivity', 'android', 'alkalmazás', 'zene', 'rendszer'];
       const isNativeTarget = lowerGoal.startsWith('kotlin:');
 
       const targets = [];
@@ -495,7 +468,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
         targets.push({
           name: 'index.html',
           url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html',
-          prompt: `Módosítsd ezt a HTML/JS kódot a következő fejlesztési cél alapján: "${goal}". Az index.html rendszerpromptjában tartsd meg az összes eddigi szabályt, és kötelezően írd elő a Gemini AI-nak: ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Minden meglévő elemet, stílust, gombot, hangkezelést és szabályt tarts meg változatlanul! Csak a tiszta HTML kódot add vissza, markdown jelölők nélkül.`,
+          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: ."Az index.html rendszerpromptjában tartsd meg az összes eddigi szabályt, és kötelezően írd elő a Gemini AI-nak: ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás!" Minden elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
           validate: (code) => code.includes('</html>'),
           valError: 'A generált HTML kód érvénytelennek tűnik.'
         });
@@ -509,23 +482,36 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
         const file = await fileRes.json();
         const oldCode = decodeURIComponent(escape(atob(file.content.replace(/\s/g, ''))));
         
-        const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
-        const payload = { 
+        let gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
+        let payload = { 
           contents: [{ 
             parts: [{ 
               text: `${target.prompt}\n\n${oldCode}` 
             }] 
-          }],
-          generationConfig: { maxOutputTokens: 65536 }
+          }] 
         };
 
-        const aiResponse = await fetch(gemUrl, {
+        let aiResponse = await fetch(gemUrl, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
         
-        const aiData = await aiResponse.json();
+        let aiData = await aiResponse.json();
+        let errorMsg = aiData?.error?.message || (aiResponse.ok ? '' : 'HTTP ' + aiResponse.status);
+
+        if (!aiResponse.ok || (errorMsg && (errorMsg.toLowerCase().includes('high demand') || errorMsg.toLowerCase().includes('overloaded') || aiResponse.status === 503 || aiResponse.status === 429 || errorMsg.toLowerCase().includes('resource_exhausted')))) {
+          addMsg('A gemini-3.5-flash túlterhelt, váltás a gemini-3.5-flash-lite modellre...', 'kain');
+          const fallbackUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
+          payload.generationConfig = { maxOutputTokens: 65536 };
+          aiResponse = await fetch(fallbackUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          aiData = await aiResponse.json();
+        }
+
         let newCode = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!newCode) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
 
@@ -608,9 +594,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
       
       let parts = [];
-      parts.push({ 
-        text: getSoulProfile() + '\n\nTe vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. MINDIG EGÉSZ, BEFEJEZETT MONDATOKKAL VÁLASZOLJ, SOHA NE VÁGD EL A MONDAT VÉGÉT! Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Zene vagy YouTube indításakor a "query" mezőbe mindig a pontos előadónevet és dalcímet írd felesleges szavak nélkül. Ha hangerőt kérsz százalékkal (pl. 50%-kal), a "value" mezőbe tedd bele a százalékjelet is (pl. "50%"). Ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás, pontosan ebben a formátumban a válasz legvégén: [STEPS: [{"action":"volume_down","value":"50%"},{"action":"play_youtube","query":"előadó dal"}]]! ' + (text || 'Elemezd ezt a képet!') 
-      });
+      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Amikor play_youtube parancsot állítasz össze, a "query" mezőbe mindig a javított helyesírású, pontos hivatalos előadónevet és dalcímet írd (pl. "Manuel - Dada"), és szedd ki belőle a felesleges "című", "számát", "dalt" szavakat, hogy a YouTube mindig az eredeti videót dobja be elsőre! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a "value" mezőbe tegye bele a százalékjelet is (pl. "20%"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]] vagy ```json [ ... ] ``` formátumban! ' + (text || 'Elemezd ezt a képet!') });
       
       if (currentImgBase64) {
         parts.push({
@@ -624,7 +608,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
       const r = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { maxOutputTokens: 2048 } })
+        body: JSON.stringify({ contents: [{ parts: parts }] })
       });
       const data = await r.json();
       const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
@@ -786,7 +770,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
             contents: [{
               parts: [
                 {
-                  text: getSoulProfile() + "\n\nTe vagy KAIN. MINDIG EGÉSZ, BEFEJEZETT MONDATOKKAL VÁLASZOLJ, SOHA NE VÁGD EL A MONDAT VÉGÉT! Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Zene vagy YouTube indításakor a \"query\" mezőbe mindig a pontos előadónevet és dalcímet írd felesleges szavak nélkül. Ha hangerőt kérsz százalékkal (pl. 50%-kal), a \"value\" mezőbe tedd bele a százalékjelet is (pl. \"50%\"). Ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás, pontosan ebben a formátumban a válasz legvégén: [STEPS: [{\"action\":\"volume_down\",\"value\":\"50%\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]]!"
+                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Amikor play_youtube parancsot állítasz össze, a \"query\" mezőbe mindig a javított helyesírású, pontos hivatalos előadónevet és dalcímet írd (pl. \"Manuel - Dada\"), és szedd ki belőle a felesleges \"című\", \"számát\", \"dalt\" szavakat, hogy a YouTube mindig az eredeti videót dobja be elsőre! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a \"value\" mezőbe tegye bele a százalékjelet is (pl. \"20%\"), különben csak 1 és 10 közötti lépésszámot írjon! Ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]] vagy ```json [ ... ] ``` formátumban!"
                 },
                 {
                   inline_data: {
@@ -795,8 +779,7 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
                   }
                 }
               ]
-            }],
-            generationConfig: { maxOutputTokens: 2048 }
+            }]
           })
         });
 
@@ -854,7 +837,6 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
   const _origAddMsg = addMsg;
 </script>
 <script src="kain-evolve.js"></script>
-<script src="evolver.js"></script>
- 
+
 </body>
 </html>
