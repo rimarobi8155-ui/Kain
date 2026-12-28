@@ -61,7 +61,6 @@
       if (!g) return addMsg('Nem adtál meg feladatot.', 'kain');
       this.pendingGoal = g;
       addMsg('Fejlesztési terv: „' + g + '”. Készítek biztonsági mentést. Elindítsam? (Mondd/írd: Igen — vagy Mégse)', 'kain');
-      if (typeof speakResponse === 'function') speakResponse('Elindítsam ezt a fejlesztést?');
     },
 
     async execute(goal, isConfirmed = false) {
@@ -92,7 +91,7 @@
           this.saveBackup(targetPath, oldCode, fileSha);
         }
 
-        const prompt = `Te KAIN fejlesztője vagy. Kérés: "${goal}". SZABÁLYOK: KIZÁRÓLAG hibamentes JS kódot adj vissza az "app/src/main/assets/modules/custom.js" fájlba, markdown nélkül! NE használj DOMContentLoaded eseményt, mert a szkript dinamikusan töltődik be az oldal betöltése után — a kódod azonnal fusson le! Használd az alábbi index.html valódi elemazonosítóit (id/class). Tartsd meg a meglévő custom.js funkcióit:\n${oldCode}\nValódi index.html törzs:\n${bodyPart.substring(0, 18000)}`;
+        const prompt = `Te KAIN fejlesztője vagy. Kérés: "${goal}". SZABÁLYOK: KIZÁRÓLAG hibamentes JS kódot adj vissza az "app/src/main/assets/modules/custom.js" fájlba, markdown nélkül! NE használj DOMContentLoaded eseményt, mert a szkript dinamikusan töltődik be — a kódod azonnal fusson le! Használd az alábbi index.html valódi elemazonosítóit (id/class). Tartsd meg a meglévő custom.js funkcióit:\n${oldCode}\nValódi index.html törzs:\n${bodyPart.substring(0, 18000)}`;
 
         const cRes = await fetch(GEM_API + encodeURIComponent(gKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 65536 } }) });
         const cData = await cRes.json();
@@ -108,7 +107,6 @@
         if (!pRes.ok) throw new Error('GitHub mentési hiba.');
 
         addMsg('Kész! Frissült a modules/custom.js (az index.html érintetlen). Indítsd újra az appot!', 'kain');
-        if (typeof speakResponse === 'function') speakResponse('A modul elkészült.');
       } catch (e) { addMsg('Fejlesztés leállítva: ' + e.message, 'kain'); }
       finally { if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez'); }
     }
@@ -118,19 +116,19 @@
     const g = (goal || '').toLowerCase().trim();
     if (g === 'visszaállítás' || g === 'visszaállít') return window.KainEvolver.rollbackLast();
     if (window.KainEvolver.pendingGoal) {
-      if (['igen', 'igen, indítsd', 'indítsd', 'jóváhagyom'].includes(g)) return window.KainEvolver.execute(window.KainEvolver.pendingGoal, true);
-      if (['nem', 'mégse', 'töröld'].includes(g)) { window.KainEvolver.pendingGoal = null; return addMsg('Elvetve.', 'kain'); }
+      if (/\b(igen|indítsd|indítsa|jóváhagy|mehet)\b/.test(g)) return window.KainEvolver.execute(window.KainEvolver.pendingGoal, true);
+      if (/\b(nem|mégse|töröld|állj)\b/.test(g)) { window.KainEvolver.pendingGoal = null; return addMsg('Elvetve.', 'kain'); }
     }
     window.KainEvolver.askConfirmation(goal);
   };
 
-  const _orig = window.sendCmd;
+  const _origSendCmd = window.sendCmd;
   window.sendCmd = async function(overrideText) {
     const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
     const low = raw.toLowerCase();
     if (window.KainEvolver.pendingGoal) {
       const r = low.replace(/^(önállóan\s+)?fejleszd\s+magad:?\s*/i, '').replace(/[.!?]+$/, '').trim();
-      if (['igen', 'igen, indítsd', 'indítsd', 'jóváhagyom', 'nem', 'mégse', 'töröld'].includes(r)) {
+      if (/\b(igen|indítsd|indítsa|jóváhagy|mehet|nem|mégse|töröld|állj)\b/.test(r)) {
         if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
         if (typeof addMsg === 'function') addMsg(raw, 'user');
         return window.selfImprove(r);
@@ -141,6 +139,38 @@
       if (typeof addMsg === 'function') addMsg(raw, 'user');
       return window.selfImprove(raw.replace(/^(önállóan\s+)?fejleszd\s+magad:/i, '').trim() || raw);
     }
-    if (typeof _orig === 'function') return _orig(overrideText);
+    if (typeof _origSendCmd === 'function') return _origSendCmd(overrideText);
+  };
+
+  const _origSendAudio = window.sendAudioToGemini;
+  window.sendAudioToGemini = async function(audioBlob) {
+    if (window.KainEvolver.pendingGoal) {
+      const apiKey = localStorage.getItem('kain_gemini_key');
+      if (apiKey) {
+        addMsg('[Hangválasz ellenőrzése...]', 'user');
+        setFaceState('thinking', 'Jóváhagyás ellenőrzése...');
+        try {
+          const b64 = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onloadend = () => res(r.result.split(',')[1]);
+            r.onerror = rej;
+            r.readAsDataURL(audioBlob);
+          });
+          const r = await fetch(GEM_API + encodeURIComponent(apiKey), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [
+              { text: 'A felhasználó jóváhagyást ad egy fejlesztésre. Ha igent mond (pl. igen, mehet, indítsd, oké), válaszolj KIZÁRÓLAG egy szóval: IGEN. Ha nemet mond (pl. nem, mégse, állj), válaszolj KIZÁRÓLAG egy szóval: NEM. Minden más esetben írd le, mit mondott.' },
+              { inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } }
+            ] }] })
+          });
+          const d = await r.json();
+          const ans = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().toUpperCase();
+          if (ans === 'IGEN') return window.selfImprove('igen');
+          if (ans === 'NEM') return window.selfImprove('nem');
+        } catch (e) {}
+      }
+    }
+    if (typeof _origSendAudio === 'function') return _origSendAudio(audioBlob);
   };
 })();
