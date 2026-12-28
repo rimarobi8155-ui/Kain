@@ -52,5 +52,14 @@
     "testPath": "app/src/main/assets/modules/incomplete_module_response_fix/test.js",
     "active": true,
     "updated": "2026. 12. 28. 21:02:57"
+  },
+  {
+    "id": "continuous_conversation_module_fix",
+    "name": "Folyamatos Beszélgetési Mód Javítás",
+    "description": "Javítja a folyamatos beszélgetési mód beszédfelismerési (hu-HU), üres szűrési, visszhang-elnyomási és kontextuális válaszproblémáit.",
+    "path": "app/src/main/assets/modules/continuous_conversation_module_fix/index.js",
+    "testPath": "app/src/main/assets/modules/continuous_conversation_module_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 21:07:41"
   }
 ]
