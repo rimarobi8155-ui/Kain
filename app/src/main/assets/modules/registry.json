@@ -7,5 +7,14 @@
     "testPath": "app/src/main/assets/modules/battery_network_badge/test.js",
     "active": true,
     "updated": "2026. 12. 28. 20:16:56"
+  },
+  {
+    "id": "file_generator_module",
+    "name": "Fájlrendszer generátor modul",
+    "description": "Létrehoz egy új mappát, benne egy szöveges fájlt a megadott \"hello\" tartalommal.",
+    "path": "app/src/main/assets/modules/file_generator_module/index.js",
+    "testPath": "app/src/main/assets/modules/file_generator_module/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 20:26:50"
   }
 ]
