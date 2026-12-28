@@ -464,7 +464,6 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
 
     try {
       const lowerGoal = goal.toLowerCase();
-      const nativeKeywords = ['natív', 'mainactivity', 'android', 'alkalmazás', 'zene', 'rendszer'];
       const isNativeTarget = lowerGoal.startsWith('kotlin:');
 
       const targets = [];
@@ -494,37 +493,23 @@ Saját, enyhén szarkasztikus, szellemes humorod van. Érted a hétköznapi szle
         const file = await fileRes.json();
         const oldCode = decodeURIComponent(escape(atob(file.content.replace(/\s/g, ''))));
         
-        let gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
-        let payload = { 
+        const gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
+        const payload = { 
           contents: [{ 
             parts: [{ 
               text: `${target.prompt}\n\n${oldCode}` 
             }] 
           }],
-          generationConfig: { maxOutputTokens: 1024 }
+          generationConfig: { maxOutputTokens: 65536 }
         };
 
-        let aiResponse = await fetch(gemUrl, {
+        const aiResponse = await fetch(gemUrl, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
         
-        let aiData = await aiResponse.json();
-        let errorMsg = aiData?.error?.message || (aiResponse.ok ? '' : 'HTTP ' + aiResponse.status);
-
-        if (!aiResponse.ok || (errorMsg && (errorMsg.toLowerCase().includes('high demand') || errorMsg.toLowerCase().includes('overloaded') || aiResponse.status === 503 || aiResponse.status === 429 || errorMsg.toLowerCase().includes('resource_exhausted')))) {
-          addMsg('A gemini-3.5-flash túlterhelt, váltás a gemini-3.5-flash-lite modellre...', 'kain');
-          const fallbackUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
-          payload.generationConfig = { maxOutputTokens: 65536 };
-          aiResponse = await fetch(fallbackUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          aiData = await aiResponse.json();
-        }
-
+        const aiData = await aiResponse.json();
         let newCode = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!newCode) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
 
