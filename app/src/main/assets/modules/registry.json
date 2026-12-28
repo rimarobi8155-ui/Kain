@@ -43,5 +43,14 @@
     "testPath": "app/src/main/assets/modules/continuous_conversation_module/test.js",
     "active": true,
     "updated": "2026. 12. 28. 20:51:47"
+  },
+  {
+    "id": "incomplete_module_response_fix",
+    "name": "Hiányos Modulválasz Javító Motor",
+    "description": "Diagnosztizálja és kezeli a fejlesztőmotor hiányos modulválaszait, JSON érvényesítéssel, csonkolásdetektálással és biztonságos újrakéréssel.",
+    "path": "app/src/main/assets/modules/incomplete_module_response_fix/index.js",
+    "testPath": "app/src/main/assets/modules/incomplete_module_response_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 21:02:57"
   }
 ]
