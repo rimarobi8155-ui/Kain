@@ -25,5 +25,14 @@
     "testPath": "app/src/main/assets/modules/model_response_diagnostic_module/test.js",
     "active": true,
     "updated": "2026. 12. 28. 20:42:14"
+  },
+  {
+    "id": "model_response_diagnostic_module_fix",
+    "name": "Modell Válasz Diagnosztikai és Csonkoláskezelő Modul",
+    "description": "Biztonsági mentést készít, diagnosztizálja a Gemini API válaszait (csonkolás, tokenkorlát, JSON érvényesség), és javítja a hiányos modellválasz-kezelést.",
+    "path": "app/src/main/assets/modules/model_response_diagnostic_module_fix/index.js",
+    "testPath": "app/src/main/assets/modules/model_response_diagnostic_module_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 28. 20:48:09"
   }
 ]
