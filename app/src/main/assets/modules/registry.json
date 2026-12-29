@@ -28,11 +28,18 @@
   },
   {
     "id": "intent_brain",
-    "name": "Hangerő csökkentése kettővel",
-    "description": "A rendszer hangerő szintjének csökkentése kettővel a hangvezérlés és az intent motor segítségével.",
+    "name": "Központi Szándék-értelmező Agy",
+    "description": "Egykörös laza beszédértés, visszakérdezés és modul-összekapcsolás.",
     "path": "app/src/main/assets/modules/intent_brain/index.js",
-    "testPath": "app/src/main/assets/modules/intent_brain/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 14:32:08"
+    "updated": "2026. 12. 29. 14:25:00"
+  },
+  {
+    "id": "system_builder",
+    "name": "KAIN V2 Rendszerépítő",
+    "description": "Felépíti KAIN tiszta, szétválasztott másolatát a KAIN_V2 mappába.",
+    "path": "app/src/main/assets/modules/system_builder/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 14:54:00"
   }
 ]
