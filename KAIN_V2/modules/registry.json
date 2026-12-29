@@ -5,15 +5,15 @@
     "description": "Elrejti a digitális órát.",
     "path": "KAIN_V2/modules/ui_hud/index.js",
     "active": true,
-    "updated": "2026. 12. 29. 15:16:48"
+    "updated": "2026. 12. 29. 15:27:58"
   },
   {
     "id": "audio_input",
     "name": "Mikrofon és Folyamatos Hallgatás",
-    "description": "Natív mikrofon gomb és folyamatos beszélgetés ciklus.",
+    "description": "Natív mikrofon gomb és folyamatos beszélgetés.",
     "path": "KAIN_V2/modules/audio_input/index.js",
     "active": true,
-    "updated": "2026. 12. 29. 15:17:06"
+    "updated": "2026. 12. 29. 15:28:15"
   },
   {
     "id": "speech_output",
@@ -21,7 +21,7 @@
     "description": "Természetes magyar női hang és félbeszakítás.",
     "path": "KAIN_V2/modules/speech_output/index.js",
     "active": true,
-    "updated": "2026. 12. 29. 15:17:16"
+    "updated": "2026. 12. 29. 15:28:15"
   },
   {
     "id": "notes_memory",
@@ -29,7 +29,7 @@
     "description": "Kategorizált jegyzetek és reggeli emlékeztető.",
     "path": "KAIN_V2/modules/notes_memory/index.js",
     "active": true,
-    "updated": "2026. 12. 29. 15:17:30"
+    "updated": "2026. 12. 29. 15:28:27"
   },
   {
     "id": "device_control",
@@ -37,7 +37,7 @@
     "description": "Hangerő, YouTube és alkalmazások vezérlése.",
     "path": "KAIN_V2/modules/device_control/index.js",
     "active": true,
-    "updated": "2026. 12. 29. 15:17:37"
+    "updated": "2026. 12. 29. 15:28:28"
   },
   {
     "id": "core_brain",
@@ -45,6 +45,6 @@
     "description": "Egykörös laza beszédértés és modul-koordináció.",
     "path": "KAIN_V2/modules/core_brain/index.js",
     "active": true,
-    "updated": "2026. 12. 29. 15:17:53"
+    "updated": "2026. 12. 29. 15:28:57"
   }
 ]
