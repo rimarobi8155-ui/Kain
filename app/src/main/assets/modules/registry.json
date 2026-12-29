@@ -28,10 +28,11 @@
   },
   {
     "id": "intent_brain",
-    "name": "Központi Szándék-értelmező Agy",
-    "description": "Egykörös laza beszédértés, visszakérdezés és modul-összekapcsolás.",
+    "name": "Hangerő csökkentése kettővel",
+    "description": "A rendszer hangerő szintjének csökkentése kettővel a hangvezérlés és az intent motor segítségével.",
     "path": "app/src/main/assets/modules/intent_brain/index.js",
+    "testPath": "app/src/main/assets/modules/intent_brain/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 14:25:00"
+    "updated": "2026. 12. 29. 14:32:08"
   }
 ]
