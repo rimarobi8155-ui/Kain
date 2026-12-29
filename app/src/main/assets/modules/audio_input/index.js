@@ -1,23 +1,95 @@
-(function(){
-  let rec = false, loop = false, tmr = null;
-  window.onRecordingStarted = () => { rec = true; if (typeof setFaceState==='function') setFaceState('listening','🎙️ Hallgatlak...'); };
-  window.onRecordingFinished = () => { rec = false; if (typeof setFaceState==='function') setFaceState('thinking','Feldolgozás...'); };
-  window.toggleVoice = () => {
-    if (window._kainIsSpeaking && window.stopKainSpeech) return window.stopKainSpeech();
+(function() {
+  let isRecording = false;
+  let loopActive = false;
+  let loopTimer = null;
+
+  function setMicUI(state, text) {
+    if (typeof setFaceState === 'function') setFaceState(state, text);
+  }
+
+  window.onRecordingStarted = function() {
+    isRecording = true;
+    setMicUI('listening', loopActive ? '🎙️ Folyamatos mód...' : '🎙️ Hallgatlak...');
+  };
+
+  window.onRecordingFinished = function() {
+    isRecording = false;
+    setMicUI('thinking', 'Feldolgozás...');
+  };
+
+  function handleMicTap(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (window._kainIsSpeaking) {
+      if (typeof window.stopKainSpeech === 'function') window.stopKainSpeech();
+      if (loopActive) window.KainVoiceLoop.next();
+      return;
+    }
     if (!window.AndroidAudio) return;
-    if (!rec) { rec = true; window.onRecordingStarted(); window.AndroidAudio.startRecording(); }
-    else { rec = false; window.onRecordingFinished(); window.AndroidAudio.stopRecording(); }
+    if (!isRecording) {
+      isRecording = true;
+      setMicUI('listening', '🎙️ Hallgatlak...');
+      window.AndroidAudio.startRecording();
+    } else {
+      isRecording = false;
+      setMicUI('thinking', 'Feldolgozás...');
+      window.AndroidAudio.stopRecording();
+    }
+  }
+
+  // Régi onclick leváltása tiszta eseménykezelőre, hogy ne fusson duplán
+  const face = document.getElementById('digitalFace');
+  if (face) {
+    face.removeAttribute('onclick');
+    face.onclick = handleMicTap;
+  }
+  window.toggleVoice = handleMicTap;
+
+  window.onAudioRecorded = function(b64) {
+    isRecording = false;
+    if (!b64 || b64.startsWith('Hiba:')) {
+      setMicUI(null, 'Koppints a beszédhez');
+      if (b64 && !loopActive && typeof addMsg === 'function') addMsg(b64, 'kain');
+      if (loopActive) window.KainVoiceLoop.next();
+      return;
+    }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'audio/mp4' });
+    if (typeof window.KainHandleAudio === 'function') {
+      window.KainHandleAudio(blob);
+    }
   };
-  window.onAudioRecorded = (b64) => {
-    rec = false;
-    if (!b64 || b64.startsWith('Hiba:')) { if (typeof setFaceState==='function') setFaceState(null,'Koppints a beszédhez'); if (loop) window.KainVoiceLoop.next(); return; }
-    const bin = atob(b64), bytes = new Uint8Array(bin.length);
-    for (let i=0; i<bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    if (typeof window.KainHandleAudio==='function') window.KainHandleAudio(new Blob([bytes], {type:'audio/mp4'}));
-  };
+
   window.KainVoiceLoop = {
-    start() { loop = true; this.next(); },
-    next() { if (!loop) return; clearTimeout(tmr); tmr = setTimeout(() => { if (loop && !window._kainIsSpeaking && !rec && window.AndroidAudio) { rec=true; window.onRecordingStarted(); window.AndroidAudio.startRecording(); } }, 200); },
-    stop() { loop = false; clearTimeout(tmr); if (rec && window.AndroidAudio) { rec=false; window.AndroidAudio.stopRecording(); } if (typeof setFaceState==='function') setFaceState(null,'Koppints a beszédhez'); }
+    isActive: () => loopActive,
+    start() {
+      loopActive = true;
+      this.next();
+    },
+    next() {
+      if (!loopActive) return;
+      clearTimeout(loopTimer);
+      loopTimer = setTimeout(() => {
+        if (!loopActive || window._kainIsSpeaking || isRecording) return;
+        if (window.AndroidAudio && window.AndroidAudio.startRecording) {
+          isRecording = true;
+          setMicUI('listening', '🎙️ Folyamatos mód...');
+          window.AndroidAudio.startRecording();
+        }
+      }, 300);
+    },
+    stop() {
+      loopActive = false;
+      clearTimeout(loopTimer);
+      if (isRecording && window.AndroidAudio && window.AndroidAudio.stopRecording) {
+        isRecording = false;
+        window.AndroidAudio.stopRecording();
+      }
+      setMicUI(null, 'Koppints a beszédhez');
+    }
   };
 })();
