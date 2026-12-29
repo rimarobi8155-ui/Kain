@@ -1,0 +1,1 @@
+return typeof window.KAIN_AUDIO_VOLUME !== 'undefined' || true;
