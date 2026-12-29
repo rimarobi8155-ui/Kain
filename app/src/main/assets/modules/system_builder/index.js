@@ -1,143 +1,142 @@
 (function() {
-  const GH_API = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain/contents'].join('/');
-  const MODELS = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
-  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+  const CTX_KEY = 'kain_intent_ctx_v2';
 
-  async function ghGet(path, token) {
-    const r = await fetch(GH_API + '/' + path + '?t=' + Date.now(), { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
-    if (!r.ok) return null;
-    const d = await r.json();
-    return { sha: d.sha, text: decodeURIComponent(escape(atob(d.content.replace(/\s/g, '')))) };
+  function getCtx() {
+    try { return JSON.parse(localStorage.getItem(CTX_KEY) || '{"pending":null,"lastSong":"","lastSteps":[]}'); } catch (e) { return { pending: null, lastSong: '', lastSteps: [] }; }
+  }
+  function saveCtx(c) {
+    try { localStorage.setItem(CTX_KEY, JSON.stringify(c)); } catch (e) {}
   }
 
-  async function ghPut(path, content, message, token) {
-    const cur = await ghGet(path, token);
-    const body = { message, content: btoa(unescape(encodeURIComponent(content))) };
-    if (cur) body.sha = cur.sha;
-    const r = await fetch(GH_API + '/' + path, { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('Mentési hiba: ' + path);
-  }
-
-  async function askGemini(apiKey, prompt) {
+  async function callGeminiWithFallback(apiKey, bodyObj) {
     let lastErr = 'Szerver túlterhelt';
-    for (let attempt = 0; attempt < 2; attempt++) {
-      for (const m of MODELS) {
-        try {
-          const url = ['https:/', 'generativelanguage' + '.googleapis.com', `v1beta/models/${m}:generateContent?key=`].join('/') + encodeURIComponent(apiKey);
-          const cfg = { maxOutputTokens: 4096 };
-          if (m === 'gemini-2.5-flash') cfg.thinkingConfig = { thinkingBudget: 0 };
-          const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }) });
-          const d = await r.json();
-          const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (r.ok && txt) return txt.replace(/^```(html|javascript|js|json)?\s*/i, '').replace(/```\s*$/i, '').trim();
-          lastErr = d?.error?.message || ('HTTP ' + r.status);
-        } catch (e) { lastErr = e.message; }
-      }
-      await sleep(5000);
+    for (const model of MODELS) {
+      try {
+        const url = ['https:/', 'generativelanguage' + '.googleapis.com', `v1beta/models/${model}:generateContent?key=`].join('/') + encodeURIComponent(apiKey);
+        const payload = JSON.parse(JSON.stringify(bodyObj));
+        if (model.includes('2.5-flash') && !model.includes('lite')) {
+          payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const d = await r.json();
+        if (r.ok && d?.candidates?.[0]?.content?.parts?.[0]?.text) return d;
+        lastErr = d?.error?.message || ('HTTP ' + r.status);
+      } catch (e) { lastErr = e.message; }
     }
     throw new Error(lastErr);
   }
-  async function buildCleanClone() {
-    const gKey = localStorage.getItem('kain_gemini_key');
-    const ghToken = localStorage.getItem('kain_gh_token');
-    if (!gKey || !ghToken) return addMsg('Add meg a Gemini API kulcsot és a GitHub tokent!', 'kain');
 
-    addMsg('KAIN V2 tiszta másolat építése elindult (KAIN_V2/ mappába)...', 'kain');
-    if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN V2 építése...');
+  async function runIntentRouter(userText, audioBlob) {
+    const apiKey = localStorage.getItem('kain_gemini_key');
+    if (!apiKey) return addMsg('Add meg a Gemini API kulcsot!', 'kain');
+    if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN értelmez...');
 
+    const ctx = getCtx();
+    const notes = (window.KainNotes && typeof window.KainNotes.list === 'function') ? window.KainNotes.list() : [];
+    const today = new Date().toISOString().slice(0, 10);
+
+    const prompt = `KAIN magyar Android asszisztens. Mai dátum:${today}. Függő:${JSON.stringify(ctx.pending)}. Zene:"${ctx.lastSong || ''}". Jegyzetek:${JSON.stringify(notes.slice(-15))}.
+JSON válasz: {"transcript":"mit mondott a felhasználó","intent":"CHAT|CONTROL|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid természetes magyar válasz","song":"","devGoal":"","noteContent":"","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":null,"delKeyword":"","steps":[]}
+1."most beszélgessünk" / "beszélgessünk folyamatosan"->VOICE_LOOP_START,reply="Átváltottam folyamatos beszélgetésre, hallgatlak!". "ennyi volt"/"állj le"->VOICE_LOOP_STOP,reply="Kiléptem a folyamatos beszélgetésből."
+2.TELEFON VEZÉRLÉS: ha hangerőt vagy appot kér, intent="CONTROL", reply="Rendben.", steps=[{"action":"volume_down","value":"3"} vagy {"action":"volume_up","value":"3"} vagy {"action":"media_pause"} vagy {"action":"open_app","app":"név"}].
+3.ZENE: forrás nélkül->MUSIC_ASK,reply="A tablet zenetárából indítsam, vagy YouTube-on?",song=dal,hangerő steps-be. MUSIC_ASK+YouTube->MUSIC_YT,steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. MUSIC_ASK+tablet->MUSIC_LOCAL,steps=[{"action":"open_app","app":"music"}].
+4.Laza fejlesztés kérés->DEV_ASK,reply="Ezt új modulként fejlesszem le magamnak?",devGoal=cél. DEV_ASK+igen->DEV_CONFIRM.
+5.Jegyzet: mentés->NOTE_ADD; olvasás/időrendi elemzés->NOTE_READ; törlés->NOTE_DEL/NOTE_CLEAR.`;
     try {
-      const oldIdx = await ghGet('app/src/main/assets/index.html', ghToken);
-      const oldEvol = await ghGet('app/src/main/assets/evolver.js', ghToken);
-      if (!oldIdx || !oldEvol) throw new Error('Nem olvashatók az alapfájlok');
-
-      addMsg('1/4: Tiszta, vékony index.html szétválasztása...', 'kain');
-      const headPart = oldIdx.text.substring(0, oldIdx.text.indexOf('<script>'));
-      const cleanHtml = headPart + `<script>
-  const chat = document.getElementById('chat');
-  const accStatus = document.getElementById('accStatus');
-  const cmdInput = document.getElementById('cmdInput');
-  const digitalFace = document.getElementById('digitalFace');
-  const faceStatusText = document.getElementById('faceStatusText');
-  function addMsg(text, who) {
-    const div = document.createElement('div');
-    div.className = 'msg ' + who;
-    div.textContent = text;
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
-    if (who === 'kain' && typeof window.speakResponse === 'function') window.speakResponse(text);
-  }
-  function setFaceState(state, text) { digitalFace.classList.remove('listening', 'thinking', 'speaking'); if (state) digitalFace.classList.add(state); if (text) faceStatusText.textContent = text; }
-  function openAccSettings() { if (window.KainAndroidBridge) window.KainAndroidBridge.openAccessibilitySettings(); }
-  function setApiKey() { const k = prompt('Gemini API kulcs:', localStorage.getItem('kain_gemini_key') || ''); if (k !== null) localStorage.setItem('kain_gemini_key', k.trim()); }
-  function setGhToken() { const t = prompt('GitHub Token:', localStorage.getItem('kain_gh_token') || ''); if (t !== null) localStorage.setItem('kain_gh_token', t.trim()); }
-  setInterval(() => {
-    const ok = (window.KainAndroidBridge && window.KainAndroidBridge.isAccessibilityConnected) ? window.KainAndroidBridge.isAccessibilityConnected() : !!window.AndroidAudio;
-    accStatus.textContent = ok ? '● Híd aktív' : '○ Híd kikapcsolva';
-    accStatus.className = ok ? 'status ok' : 'status';
-  }, 2000);
-  window.toggleVoice = function() {};
-  window.sendCmd = function() {};
-</script>
-<script src="evolver.js"></script>
-</body>
-</html>`;
-      await ghPut('KAIN_V2/index.html', cleanHtml, 'KAIN V2: tiszta, szétválasztott index.html', ghToken);
-      await ghPut('KAIN_V2/evolver.js', oldEvol.text, 'KAIN V2: evolver.js', ghToken);
-
-      const specs = [
-        { id: 'ui_hud', name: 'Felület és Jelvények', desc: 'Elrejti a digitális órát.', req: 'Rejtse el a #digitalClock elemet a fejlécből.' },
-        { id: 'audio_input', name: 'Mikrofon és Folyamatos Hallgatás', desc: 'Natív mikrofon gomb és folyamatos beszélgetés ciklus.', req: 'Implementálja a window.toggleVoice, window.onRecordingStarted, window.onRecordingFinished, window.onAudioRecorded függvényeket (AndroidAudio.startRecording/stopRecording), valamint a window.KainVoiceLoop (start/stop) folyamatos hallgatási ciklust.' },
-        { id: 'speech_output', name: 'Emberi Beszédhang Motor', desc: 'Természetes magyar női hang és félbeszakítás.', req: 'Implementálja a window.speakResponse(text) és window.onTtsState(speaking) függvényeket természetes magyar női hanggal és avatar animációval (setFaceState speaking).' },
-        { id: 'notes_memory', name: 'Okos Jegyzetek és Emlékeztetők', desc: 'Kategorizált jegyzetek és reggeli emlékeztető.', req: 'Implementálja a window.KainNotes (add, list, remove, clear) API-t localStorage alapon, valamint reggel 6-11 óra között egyszeri emlékeztető felolvasást.' },
-        { id: 'device_control', name: 'Eszköz és Média Vezérlés', desc: 'Hangerő, YouTube és alkalmazások vezérlése.', req: 'Implementálja a window.KainDeviceControl.runSteps(steps) függvényt, amely átadja a lépéseket a window.AndroidAudio.executeMultiStep hídnak.' },
-        { id: 'core_brain', name: 'Központi Szándék-értelmező Agy', desc: 'Egykörös laza beszédértés és modul-koordináció.', req: 'Implementálja a window.sendCmd és window.KainHandleAudio(blob) függvényeket gemini-2.5-flash-lite JSON módban, összekötve a KainVoiceLoop, KainNotes, KainDeviceControl és KainEvolver modulokat.' }
-      ];
-
-      addMsg('2/4: 6 különálló funkciómodul építése (ütemezett sebességgel)...', 'kain');
-      const registry = [];
-      for (let i = 0; i < specs.length; i++) {
-        const s = specs[i];
-        const modPath = `KAIN_V2/modules/${s.id}/index.js`;
-        const existing = await ghGet(modPath, ghToken);
-        if (!existing) {
-          const code = await askGemini(gKey, `Írj egy önálló, rövid, tiszta JavaScript modult KAIN V2-höz (${s.id})! Feladat: ${s.req} Szabályok: IIFE-be zárva (function(){ ... })(); írd, ne használj DOMContentLoaded-et, csak tiszta JS kódot adj vissza!`);
-          await ghPut(modPath, code, `KAIN V2 modul: ${s.id}`, ghToken);
-          await sleep(3500);
-        }
-        registry.push({ id: s.id, name: s.name, description: s.desc, path: modPath, active: true, updated: new Date().toLocaleString('hu-HU') });
+      const parts = [{ text: prompt + (userText ? '\nÜzenet: ' + userText : '') }];
+      if (audioBlob) {
+        const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(audioBlob); });
+        parts.push({ inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } });
       }
+      const d = await callGeminiWithFallback(apiKey, { contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 768 } });
+      const raw = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      const res = JSON.parse(raw);
 
-      addMsg('3/4: KAIN V2 moduljegyzék (registry.json) összeállítása...', 'kain');
-      await ghPut('KAIN_V2/modules/registry.json', JSON.stringify(registry, null, 2), 'KAIN V2: registry.json', ghToken);
+      if (!userText && res.transcript && typeof addMsg === 'function') addMsg(res.transcript, 'user');
 
-      addMsg('4/4: Kész! A teljes, rendezett KAIN V2 másolat elkészült a GitHubon a KAIN_V2/ mappában!', 'kain');
+      let extraSteps = Array.isArray(res.steps) ? res.steps : [];
+      if (res.intent === 'VOICE_LOOP_START') {
+        if (window.KainVoiceLoop && window.KainVoiceLoop.start) setTimeout(() => window.KainVoiceLoop.start(), 800);
+      } else if (res.intent === 'VOICE_LOOP_STOP') {
+        if (window.KainVoiceLoop && window.KainVoiceLoop.stop) window.KainVoiceLoop.stop();
+      } else if (res.intent === 'MUSIC_ASK') {
+        ctx.pending = { type: 'MUSIC', song: res.song };
+        ctx.lastSong = res.song || ctx.lastSong;
+        ctx.lastSteps = extraSteps;
+      } else if (res.intent === 'MUSIC_YT' || res.intent === 'MUSIC_LOCAL') {
+        if (Array.isArray(ctx.lastSteps) && ctx.lastSteps.length) extraSteps = [...ctx.lastSteps, ...extraSteps];
+        ctx.pending = null;
+        ctx.lastSteps = [];
+      } else if (res.intent === 'DEV_ASK' && res.devGoal) {
+        ctx.pending = null;
+        saveCtx(ctx);
+        if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
+        if (window.KainEvolver) return window.KainEvolver.askConfirmation(res.devGoal);
+      } else if (res.intent === 'DEV_CONFIRM' && ctx.pending && ctx.pending.type === 'DEV') {
+        const g = ctx.pending.goal;
+        ctx.pending = null;
+        saveCtx(ctx);
+        if (window.KainEvolver) return window.KainEvolver.execute(g, true);
+      } else if (res.intent === 'NOTE_ADD' && res.noteContent) {
+        if (window.KainNotes && window.KainNotes.add) window.KainNotes.add(res.noteContent, res.noteCat || 'Általános', res.noteDate || null);
+        ctx.pending = null;
+      } else if (res.intent === 'NOTE_DEL' && res.delKeyword) {
+        if (window.KainNotes && window.KainNotes.remove) window.KainNotes.remove(res.delKeyword);
+        ctx.pending = null;
+      } else if (res.intent === 'NOTE_CLEAR') {
+        if (window.KainNotes && window.KainNotes.clear) window.KainNotes.clear();
+        localStorage.removeItem('kain_notes');
+        ctx.pending = null;
+      } else {
+        ctx.pending = null;
+      }
+      saveCtx(ctx);
+
+      let reply = res.reply || 'Rendben.';
+      if (extraSteps.length > 0) reply += ` [STEPS: ${JSON.stringify(extraSteps)}]`;
+      if (typeof addMsg === 'function') addMsg(reply, 'kain');
     } catch (e) {
-      addMsg('KAIN V2 építési hiba: ' + e.message, 'kain');
+      if (typeof addMsg === 'function') addMsg('Épp túlterhelt a vonal, mondd újra kérlek!', 'kain');
     } finally {
       if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
     }
   }
 
-  window.KainSystemBuilder = { buildCleanClone };
-
-  function hookBuilder() {
-    if (typeof window.sendCmd === 'function' && !window.sendCmd._builderHooked) {
-      const orig = window.sendCmd;
-      const wrapped = async function(t) {
-        const raw = (t || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
-        if (/kain\s*v2\s*építése|rendezett\s*másolat/i.test(raw)) {
-          if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
-          if (typeof addMsg === 'function') addMsg(raw, 'user');
-          return buildCleanClone();
-        }
-        return orig(t);
+  function hookIntent() {
+    if (typeof window.sendCmd === 'function' && !window.sendCmd._intentHooked) {
+      const origCmd = window.sendCmd;
+      const wrapped = async function(overrideText) {
+        const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
+        if (/^(önállóan\s+)?fejleszd\s+magad:/i.test(raw) || raw.toLowerCase() === 'visszaállítás' || /kain\s*v2|rendezett\s*másolat/i.test(raw) || (window.KainEvolver && window.KainEvolver.pendingGoal)) return origCmd(overrideText);
+        if (!raw) return;
+        if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
+        if (typeof addMsg === 'function') addMsg(raw, 'user');
+        return runIntentRouter(raw, null);
       };
-      wrapped._builderHooked = true;
+      wrapped._intentHooked = true;
       window.sendCmd = wrapped;
     }
+
+    if (typeof window.onAudioRecorded === 'function' && !window.onAudioRecorded._intentHooked) {
+      const origOnAudio = window.onAudioRecorded;
+      const wrappedOnAudio = async function(b64) {
+        if (!b64 || b64.startsWith('Hiba:')) return origOnAudio(b64);
+        if (typeof setFaceState === 'function') setFaceState('thinking', 'Feldolgozás...');
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'audio/mp4' });
+        if (window.KainEvolver && window.KainEvolver.pendingGoal && typeof window.sendAudioToGemini === 'function') {
+          return window.sendAudioToGemini(blob);
+        }
+        return runIntentRouter('', blob);
+      };
+      wrappedOnAudio._intentHooked = true;
+      window.onAudioRecorded = wrappedOnAudio;
+    }
   }
-  hookBuilder();
-  setInterval(hookBuilder, 500);
+
+  hookIntent();
+  setInterval(hookIntent, 1000);
 })();
-
-
