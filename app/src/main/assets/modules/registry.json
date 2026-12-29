@@ -43,5 +43,14 @@
     "testPath": "app/src/main/assets/modules/smart_voice_notes_manager/test.js",
     "active": true,
     "updated": "2026. 12. 29. 7:40:06"
+  },
+  {
+    "id": "voice_notes_speaker_fix",
+    "name": "Hangjegyzet Beszéd Modul",
+    "description": "Kiegészíti a jegyzetelő modult a speakResponse függvény általi felolvasással, TesztElek részére.",
+    "path": "app/src/main/assets/modules/voice_notes_speaker_fix/index.js",
+    "testPath": "app/src/main/assets/modules/voice_notes_speaker_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 7:45:02"
   }
 ]
