@@ -15,10 +15,12 @@
   },
   {
     "id": "speech_output",
-    "name": "Beszédhang Motor",
-    "description": "Természetes női hang és animáció.",
+    "name": "Live Voice (Gemini Multimodal Live)",
+    "description": "Valós idejű, 1 másodperc alatti magyar női hangú (Aoede) beszélgetés a Gemini WebSocket API-n keresztül a 'Most beszélgessünk' parancsra.",
     "path": "app/src/main/assets/modules/speech_output/index.js",
-    "active": true
+    "testPath": "app/src/main/assets/modules/speech_output/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 17:45:27"
   },
   {
     "id": "notes_memory",
