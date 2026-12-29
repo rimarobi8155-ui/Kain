@@ -39,7 +39,6 @@
     }
   }
 
-  // Régi onclick leváltása tiszta eseménykezelőre, hogy ne fusson duplán
   const face = document.getElementById('digitalFace');
   if (face) {
     face.removeAttribute('onclick');
@@ -74,13 +73,17 @@
       if (!loopActive) return;
       clearTimeout(loopTimer);
       loopTimer = setTimeout(() => {
-        if (!loopActive || window._kainIsSpeaking || isRecording) return;
+        if (!loopActive) return;
+        // Ha még beszél vagy feldolgoz, várunk 400 ms-ot és újra ellenőrzünk!
+        if (window._kainIsSpeaking || isRecording) {
+          return this.next();
+        }
         if (window.AndroidAudio && window.AndroidAudio.startRecording) {
           isRecording = true;
           setMicUI('listening', '🎙️ Folyamatos mód...');
           window.AndroidAudio.startRecording();
         }
-      }, 300);
+      }, 400);
     },
     stop() {
       loopActive = false;
