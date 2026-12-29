@@ -82,7 +82,6 @@
     getBackupHistory() { try { return JSON.parse(localStorage.getItem('kain_backup_history') || '[]'); } catch (e) { return []; } },
     saveBackup(path, content, sha) {
       try {
-        // Csak 1 értelmes biztonsági mentést tartunk meg fájlonként (nincs szemétgyűjtés)
         const h = this.getBackupHistory().filter(item => item.path !== path);
         h.unshift({ time: new Date().toLocaleString('hu-HU'), path, content, sha });
         if (h.length > 5) h.pop();
@@ -128,33 +127,20 @@
         }
 
         const auditPrompt = `Te KAIN vezető szoftverarchitektje vagy. Készíts egy átfogó, tiszta, Markdown formátumú rendszer-audit dokumentumot (SYSTEM_AUDIT.md) magyar nyelven!
-A dokumentum kötelezően tartalmazza ezeket a fejezeteket:
+Kötelező fejezetek:
 1. # KAIN Rendszer Audit (${new Date().toLocaleString('hu-HU')})
-2. ## 1. Teljes projektstruktúra (a fontosabb fájlok és mappák áttekintése)
-3. ## 2. Aktív és kallódó modulok elemzése (mi van a registry.json-ban, és milyen felesleges/duplikált mappák vannak a modules/ alatt)
-4. ## 3. Ütközések és függőségek (hol akad össze a MainActivity.kt, az index.html és a modulok: mikrofon, TTS hang, promptok, API hívások)
-5. ## 4. Javasolt tiszta mappastruktúra (hogyan épüljön fel nulláról: vékony index.html + funkciónként 1-1 tiszta mappa, felesleges fájlok törlésével)
+2. ## 1. Teljes projektstruktúra
+3. ## 2. Aktív és kallódó modulok elemzése
+4. ## 3. Ütközések és függőségek (MainActivity.kt, index.html és a modulok között)
+5. ## 4. Javasolt tiszta mappastruktúra (nulláról való tiszta felépítéshez)
 
-TELJES FÁJLLISTA A REPÓBAN:
-${allFiles.join('\n')}
-
-REGISTRY.JSON:
-${regFile ? regFile.text : 'nincs'}
-
-INDEX.HTML RÉSZLET:
-${idxFile ? idxFile.text.substring(0, 5000) : 'nincs'}
-
-MAINACTIVITY.KT RÉSZLET:
-${ktFile ? ktFile.text.substring(0, 4000) : 'nincs'}
-
-MODULOK TARTALMA:
-${modSummaries}`;
+TELJES FÁJLLISTA:\n${allFiles.join('\n')}\n\nREGISTRY.JSON:\n${regFile ? regFile.text : 'nincs'}\n\nINDEX.HTML:\n${idxFile ? idxFile.text.substring(0, 5000) : 'nincs'}\n\nMAINACTIVITY.KT:\n${ktFile ? ktFile.text.substring(0, 4000) : 'nincs'}\n\nMODULOK:\n${modSummaries}`;
 
         const auditMd = await callGemini(gKey, [{ text: auditPrompt }], false);
         const prevAudit = await ghGet('SYSTEM_AUDIT.md', ghToken);
         await ghPut('SYSTEM_AUDIT.md', auditMd, 'KAIN Rendszer Audit (SYSTEM_AUDIT.md) létrehozása', ghToken, prevAudit ? prevAudit.sha : null);
 
-        addMsg('Kész! Létrehoztam a SYSTEM_AUDIT.md fájlt a projekt főkönyvtárában a teljes elemzéssel, ütközésekkel és az újraépítési tervvel.', 'kain');
+        addMsg('Kész! Létrehoztam a SYSTEM_AUDIT.md fájlt a projekt főkönyvtárában.', 'kain');
       } catch (e) {
         addMsg('Audit hiba: ' + e.message, 'kain');
       } finally {
@@ -183,16 +169,7 @@ ${modSummaries}`;
           try { registry = JSON.parse(regFile.text); } catch (e) { registry = []; }
         }
         const existingList = registry.map(m => `${m.id}: ${m.description}`).join('\n') || 'még nincs';
-        const archPrompt = `Te KAIN rendszerező szoftverarchitektje vagy.
-Új fejlesztési cél: "${goal}"
-Meglévő modulok:\n${existingList}
-
-SZABÁLYOK:
-1. Ha a cél egy MEGLÉVŐ modul témájához tartozik, használd annak az ID-ját (frissítés), NE hozz létre felesleges új mappát! Csak akkor adj új angol kisbetűs ID-t, ha valóban új képességről van szó.
-2. Az index.html-t NEM módosíthatod!
-3. NE használj DOMContentLoaded eseményt!
-4. Válaszolj KIZÁRÓLAG érvényes JSON objektummal:
-{"id":"modul_id","name":"Magyar név","desc":"Rövid leírás","code":"tiszta JS kód","test":"return true;"}`;
+        const archPrompt = `Te KAIN rendszerező szoftverarchitektje vagy. Cél: "${goal}". Meglévő modulok:\n${existingList}\nSZABÁLYOK: Ha a cél meglévő modul témája, használd annak ID-ját, NE hozz létre új mappát! Az index.html-t NE módosítsd! NE használj DOMContentLoaded eseményt! Válaszolj KIZÁRÓLAG JSON objektummal: {"id":"modul_id","name":"Magyar név","desc":"Rövid leírás","code":"tiszta JS kód","test":"return true;"}`;
 
         const rawJson = await callGemini(gKey, [{ text: archPrompt }], true);
         const parsed = JSON.parse(rawJson.replace(/^```(json)?\s*/i, '').replace(/```\s*$/i, '').trim());
@@ -248,3 +225,47 @@ SZABÁLYOK:
         }
         if (window.KainEvolver.pendingGoal) {
           const r = low.replace(/^(önállóan\s+)?fejleszd\s+magad:?\s*/i, '').replace(/[.!?]+$/, '').trim();
+          if (/\b(igen|indítsd|indítsa|jóváhagy|mehet|nem|mégse|töröld|állj)\b/.test(r)) {
+            if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
+            if (typeof addMsg === 'function') addMsg(raw, 'user');
+            return window.selfImprove(r);
+          }
+        }
+        if (/^(önállóan\s+)?fejleszd\s+magad:/i.test(raw) || low === 'visszaállítás') {
+          if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
+          if (typeof addMsg === 'function') addMsg(raw, 'user');
+          return window.selfImprove(raw.replace(/^(önállóan\s+)?fejleszd\s+magad:/i, '').trim() || raw);
+        }
+        return _origSendCmd(overrideText);
+      };
+      wrappedCmd._kainProtected = true;
+      window.sendCmd = wrappedCmd;
+    }
+
+    if (typeof window.sendAudioToGemini === 'function' && !window.sendAudioToGemini._kainProtected) {
+      const _origSendAudio = window.sendAudioToGemini;
+      const wrappedAudio = async function(audioBlob) {
+        if (window.KainEvolver.pendingGoal) {
+          const apiKey = localStorage.getItem('kain_gemini_key');
+          if (apiKey) {
+            addMsg('[Hangválasz ellenőrzése...]', 'user');
+            setFaceState('thinking', 'Jóváhagyás ellenőrzése...');
+            try {
+              const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(audioBlob); });
+              const ans = (await callGemini(apiKey, [{ text: 'Ha igent mond (igen, mehet, indítsd), válaszolj: IGEN. Ha nemet: NEM.' }, { inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } }], false)).trim().toUpperCase();
+              if (ans.includes('IGEN')) return window.selfImprove('igen');
+              if (ans.includes('NEM')) return window.selfImprove('nem');
+            } catch (e) {}
+          }
+        }
+        return _origSendAudio(audioBlob);
+      };
+      wrappedAudio._kainProtected = true;
+      window.sendAudioToGemini = wrappedAudio;
+    }
+  }
+
+  protectHooks();
+  window.addEventListener('load', protectHooks);
+  setInterval(protectHooks, 1500);
+})();
