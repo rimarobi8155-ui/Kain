@@ -7,23 +7,5 @@
     "testPath": "app/src/main/assets/modules/battery_network_badge/test.js",
     "active": true,
     "updated": "2026. 12. 29. 7:11:28"
-  },
-  {
-    "id": "persistent_memory_module",
-    "name": "Tartós Memória Modul",
-    "description": "Megjegyzi a felhasználó nevét és a beszélgetések legfontosabb tényeit, majd automatikusan beilleszti azokat minden új Gemini kérés kontextusába, így az alkalmazás bezárása után sem felejt.",
-    "path": "app/src/main/assets/modules/persistent_memory_module/index.js",
-    "testPath": "app/src/main/assets/modules/persistent_memory_module/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 7:15:51"
-  },
-  {
-    "id": "voice_notes_manager",
-    "name": "Hangvezérelt Jegyzetelő és Emlékeztető",
-    "description": "Lehetővé teszi hangalapú jegyzetek és emlékeztetők mentését, listázását és felolvasását a KainMemory segítségével.",
-    "path": "app/src/main/assets/modules/voice_notes_manager/index.js",
-    "testPath": "app/src/main/assets/modules/voice_notes_manager/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 7:17:24"
   }
 ]
