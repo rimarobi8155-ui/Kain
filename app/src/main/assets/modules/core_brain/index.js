@@ -18,7 +18,7 @@
     const url = ['https:/', 'api.groq' + '.com', 'openai/v1/audio/transcriptions'].join('/');
     const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + groqKey }, body: fd });
     const d = await r.json();
-    if (!r.ok || !d?.text) throw new Error('Groq STT hiba');
+    if (!r.ok || !d?.text) throw new Error('Groq STT: ' + (d?.error?.message || r.status));
     return d.text.trim();
   }
 
@@ -37,7 +37,7 @@
     });
     const d = await r.json();
     const txt = d?.choices?.[0]?.message?.content;
-    if (!r.ok || !txt) throw new Error('Groq LLM hiba');
+    if (!r.ok || !txt) throw new Error('Groq LLM: ' + (d?.error?.message || r.status));
     return JSON.parse(txt);
   }
 
@@ -66,7 +66,7 @@
     const today = new Date().toISOString().slice(0, 10);
 
     const sysPrompt = `Te vagy KAIN, magyar Android asszisztens. Mai dátum:${today}. Függő:${JSON.stringify(ctx.pending)}. Zene:"${ctx.lastSong || ''}". Jegyzetek:${JSON.stringify(notes.slice(-15))}.
-Válaszolj KIZÁRÓLAG érvényes JSON objektummal: {"transcript":"mit mondott a felhasználó","intent":"CHAT|CONTROL|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid, élőbeszédszerű magyar válasz","song":"","devGoal":"","noteContent":"","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":null,"delKeyword":"","steps":[]}
+Válaszolj kizárólag érvényes json formátumban: {"transcript":"mit mondott a felhasználó","intent":"CHAT|CONTROL|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid, élőbeszédszerű magyar válasz","song":"","devGoal":"","noteContent":"","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":null,"delKeyword":"","steps":[]}
 Szabályok:
 1."most beszélgessünk"/"beszélgessünk"->VOICE_LOOP_START,reply="Átváltottam folyamatos beszélgetésre, hallgatlak!". "ennyi volt"/"állj le"->VOICE_LOOP_STOP,reply="Kiléptem a folyamatos beszélgetésből."
 2.TELEFON VEZÉRLÉS: hangerő/app kérés->CONTROL,reply="Rendben.",steps=[{"action":"volume_down","value":"3"} vagy {"action":"volume_up","value":"3"} vagy {"action":"media_pause"} vagy {"action":"open_app","app":"név"}].
@@ -76,9 +76,9 @@ Szabályok:
 
     try {
       let res = null;
+      let groqErr = '';
       let cleanText = userText || '';
 
-      // 1. Villámgyors Groq útvonal (0,3 mp)
       if (groqKey) {
         try {
           if (audioBlob && !cleanText) {
@@ -88,10 +88,9 @@ Szabályok:
             res = await askGroqJson(groqKey, sysPrompt, cleanText);
             if (!res.transcript) res.transcript = cleanText;
           }
-        } catch (e) { res = null; }
+        } catch (e) { groqErr = e.message; res = null; }
       }
 
-      // 2. Gemini tartalék útvonal (ha Groq nincs megadva vagy pihen)
       if (!res && geminiKey) {
         const parts = [{ text: sysPrompt + (cleanText ? '\nÜzenet: ' + cleanText : '') }];
         if (audioBlob && !cleanText) {
@@ -101,7 +100,7 @@ Szabályok:
         res = await askGeminiFallback(geminiKey, parts);
       }
 
-      if (!res) throw new Error('Nincs elérhető AI válasz');
+      if (!res) throw new Error(groqErr || 'Nincs elérhető AI válasz');
       if (!userText && res.transcript && typeof addMsg === 'function') addMsg(res.transcript, 'user');
 
       let extraSteps = Array.isArray(res.steps) ? res.steps : [];
@@ -146,7 +145,7 @@ Szabályok:
       if (extraSteps.length > 0) reply += ` [STEPS: ${JSON.stringify(extraSteps)}]`;
       if (typeof addMsg === 'function') addMsg(reply, 'kain');
     } catch (e) {
-      if (typeof addMsg === 'function') addMsg('Épp túlterhelt a vonal, mondd újra kérlek!', 'kain');
+      if (typeof addMsg === 'function') addMsg('Kapcsolati hiba: ' + e.message, 'kain');
     } finally {
       if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
     }
