@@ -283,17 +283,28 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun playMusic(songQuery: String) {
-            val url = if (songQuery.trim().isEmpty() || songQuery.trim().equals("youtube", true)) "https://youtube.com" else "https://youtube.com" + Uri.encode(songQuery.trim())
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            val url = if (songQuery.trim().isEmpty() || songQuery.trim().equals("youtube", true)) {
+                "https://youtube.com"
+            } else {
+                "https://youtube.com" + Uri.encode(songQuery.trim())
+            }
+            val ytIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                setPackage("com.google.android.youtube")
+            }
+            try {
+                startActivity(ytIntent)
+            } catch (_: Exception) {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
             if (songQuery.trim().isNotEmpty() && !songQuery.trim().equals("youtube", true)) {
                 handler.postDelayed({
                     val metrics = resources.displayMetrics
-                    val tapX = metrics.widthPixels * 0.32f
-                    val tapY = metrics.heightPixels * 0.72f
+                    val tapX = metrics.widthPixels * 0.35f
+                    val tapY = metrics.heightPixels * 0.48f
                     val cmd = com.kain.assistant.core.AutomationCommand.Tap(tapX, tapY, 100L)
                     val req = KainAccessibilityService.enqueueForApproval(cmd, "YouTube AutoPlay")
                     KainAccessibilityService.approveAndExecute(req.id) { _, _ -> }
-                }, 3200L)
+                }, 4200L)
             }
         }
 
