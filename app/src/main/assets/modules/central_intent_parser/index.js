@@ -17,7 +17,6 @@
     try { localStorage.setItem(CTX_KEY, JSON.stringify(c)); } catch (e) {}
   }
 
-  // Automata reggeli emlékeztető (06:00 - 11:00 között egyszer)
   function checkMorning() {
     const now = new Date();
     const h = now.getHours();
@@ -46,14 +45,15 @@ Függőben lévő visszakérdezés: ${JSON.stringify(ctx.pending)}. Utolsó zene
 Mentett jegyzetek (${notes.length} db): ${JSON.stringify(notes.slice(-15))}.
 
 FELADAT: Értelmezd a bemenetet (szöveg vagy hang), és válaszolj KIZÁRÓLAG egy érvényes JSON objektummal:
-{"transcript":"mit mondott a felhasználó","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR","reply":"rövid magyar válasz","song":"előadó - dalcím","devGoal":"fejlesztési cél","noteContent":"jegyzet szövege","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":"YYYY-MM-DD vagy null","delKeyword":"törlendő szó","steps":[]}
+{"transcript":"mit mondott a felhasználó","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid magyar válasz","song":"előadó - dalcím","devGoal":"fejlesztési cél","noteContent":"jegyzet szövege","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":"YYYY-MM-DD vagy null","delKeyword":"törlendő szó","steps":[]}
 
 SZABÁLYOK:
-1. ZENE: Ha zenét kér, de nem mondta hol (YouTube vagy tablet), intent="MUSIC_ASK", reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", song=dal, hangerő steps-be. Ha MUSIC_ASK volt függőben és YouTube-ot mond: intent="MUSIC_YT", steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. Ha tabletet mond: intent="MUSIC_LOCAL", steps=[{"action":"open_app","app":"music"}].
-2. FEJLESZTÉS: Ha lazán új funkciót/programot kér magának, intent="DEV_ASK", reply="Ezt új modulként fejlesszem le magamnak?", devGoal=funkció. Ha DEV_ASK volt függőben és igent mond: intent="DEV_CONFIRM".
-3. JEGYZET MENTÉS: Ha lazán megjegyzendő dolgot mond (pl. "jegyezd fel, hogy...", "elfogyott a tej", "holnap fodrász"), intent="NOTE_ADD", töltsd ki a noteContent, noteCat és noteDate mezőket, a reply legyen rövid visszaigazolás kategóriával!
-4. JEGYZET OLVASÁS: Ha kéri a jegyzeteit (pl. "mik a jegyzeteim", "olvasd fel"), intent="NOTE_READ", és a "reply"-ban olvasd fel őket a fenti listából (4 db felett csak kategóriánkénti darabszámot mondj)!
-5. JEGYZET TÖRLÉS: Ha egy konkrét jegyzetet töröltet/kipipál (pl. "megvettem a tejet", "töröld a fodrászt"), intent="NOTE_DEL", delKeyword=kulcsszó. Ha az összeset törölteti: intent="NOTE_CLEAR".`;
+1. FOLYAMATOS BESZÉLGETÉS: Ha azt mondja "most beszélgessünk", "beszélgessünk folyamatosan", "hallgass folyamatosan", intent="VOICE_LOOP_START", reply="Rendben, átváltottam folyamatos beszélgetésre, hallgatlak!" Ha azt mondja "ennyi volt", "állj le a hallgatózással", "elég volt a beszélgetésből", intent="VOICE_LOOP_STOP", reply="Rendben, kiléptem a folyamatos beszélgetésből."
+2. ZENE: Ha zenét kér, de nem mondta hol (YouTube vagy tablet), intent="MUSIC_ASK", reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", song=dal, hangerő steps-be. Ha MUSIC_ASK volt függőben és YouTube-ot mond: intent="MUSIC_YT", steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. Ha tabletet mond: intent="MUSIC_LOCAL", steps=[{"action":"open_app","app":"music"}].
+3. FEJLESZTÉS: Ha lazán új funkciót/programot kér magának, intent="DEV_ASK", reply="Ezt új modulként fejlesszem le magamnak?", devGoal=funkció. Ha DEV_ASK volt függőben és igent mond: intent="DEV_CONFIRM".
+4. JEGYZET MENTÉS: Ha lazán megjegyzendő dolgot mond, intent="NOTE_ADD", töltsd ki a noteContent, noteCat és noteDate mezőket, a reply legyen rövid visszaigazolás kategóriával!
+5. JEGYZET OLVASÁS: Ha kéri a jegyzeteit, intent="NOTE_READ", és a "reply"-ban válaszolj a fenti listából!
+6. JEGYZET TÖRLÉS: Ha egy konkrét jegyzetet töröltet/kipipál, intent="NOTE_DEL", delKeyword=kulcsszó. Ha az összeset törölteti: intent="NOTE_CLEAR".`;
 
     try {
       const parts = [{ text: prompt + (userText ? '\nÜzenet: ' + userText : '') }];
@@ -70,7 +70,11 @@ SZABÁLYOK:
       if (!userText && res.transcript && typeof addMsg === 'function') addMsg(res.transcript, 'user');
 
       let extraSteps = Array.isArray(res.steps) ? res.steps : [];
-      if (res.intent === 'MUSIC_ASK') {
+      if (res.intent === 'VOICE_LOOP_START') {
+        if (window.KainVoiceLoop) setTimeout(() => window.KainVoiceLoop.start(), 1200);
+      } else if (res.intent === 'VOICE_LOOP_STOP') {
+        if (window.KainVoiceLoop) window.KainVoiceLoop.stop();
+      } else if (res.intent === 'MUSIC_ASK') {
         ctx.pending = { type: 'MUSIC', song: res.song };
         ctx.lastSong = res.song || ctx.lastSong;
         ctx.lastSteps = extraSteps;
