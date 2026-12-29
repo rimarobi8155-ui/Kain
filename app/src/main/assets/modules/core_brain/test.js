@@ -1,0 +1,1 @@
+return typeof GroqBrain.process === 'function' && typeof GroqBrain.isBusy === 'function';
