@@ -25,32 +25,5 @@
     "testPath": "app/src/main/assets/modules/voice_notes_manager/test.js",
     "active": true,
     "updated": "2026. 12. 29. 7:17:24"
-  },
-  {
-    "id": "voice_notes_local_playback_fix",
-    "name": "Hangjegyzet Helyi Felolvasó Modul",
-    "description": "Elkapja a hanggal diktált jegyzeteket és visszaolvasási kéréseket, és közvetlenül a saját memóriájából olvassa fel őket ahelyett, hogy az AI-hoz fordulna.",
-    "path": "app/src/main/assets/modules/voice_notes_local_playback_fix/index.js",
-    "testPath": "app/src/main/assets/modules/voice_notes_local_playback_fix/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 7:24:35"
-  },
-  {
-    "id": "smart_voice_notes_manager",
-    "name": "Okos Hangjegyzet és Memória Modul",
-    "description": "Ellenőrzi a hangüzenetek leírt szövegét, és ha jegyzetelésről vagy felolvasásról van szó, közvetlenül a saját memóriájából kezeli.",
-    "path": "app/src/main/assets/modules/smart_voice_notes_manager/index.js",
-    "testPath": "app/src/main/assets/modules/smart_voice_notes_manager/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 7:40:06"
-  },
-  {
-    "id": "voice_notes_speaker_fix",
-    "name": "Hangjegyzet Beszéd Modul",
-    "description": "Kiegészíti a jegyzetelő modult a speakResponse függvény általi felolvasással, TesztElek részére.",
-    "path": "app/src/main/assets/modules/voice_notes_speaker_fix/index.js",
-    "testPath": "app/src/main/assets/modules/voice_notes_speaker_fix/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 7:45:02"
   }
 ]
