@@ -141,43 +141,58 @@
     window.KainEvolver.askConfirmation(goal);
   };
 
-  const _origSendCmd = window.sendCmd;
-  window.sendCmd = async function(overrideText) {
-    const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
-    const low = raw.toLowerCase();
-    if (window.KainEvolver.pendingGoal) {
-      const r = low.replace(/^(önállóan\s+)?fejleszd\s+magad:?\s*/i, '').replace(/[.!?]+$/, '').trim();
-      if (/\b(igen|indítsd|indítsa|jóváhagy|mehet|nem|mégse|töröld|állj)\b/.test(r)) {
-        if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
-        if (typeof addMsg === 'function') addMsg(raw, 'user');
-        return window.selfImprove(r);
-      }
+  function protectHooks() {
+    if (typeof window.sendCmd === 'function' && !window.sendCmd._kainProtected) {
+      const _origSendCmd = window.sendCmd;
+      const wrappedCmd = async function(overrideText) {
+        const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
+        const low = raw.toLowerCase();
+        if (window.KainEvolver.pendingGoal) {
+          const r = low.replace(/^(önállóan\s+)?fejleszd\s+magad:?\s*/i, '').replace(/[.!?]+$/, '').trim();
+          if (/\b(igen|indítsd|indítsa|jóváhagy|mehet|nem|mégse|töröld|állj)\b/.test(r)) {
+            if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
+            if (typeof addMsg === 'function') addMsg(raw, 'user');
+            return window.selfImprove(r);
+          }
+        }
+        if (/^(önállóan\s+)?fejleszd\s+magad:/i.test(raw) || low === 'visszaállítás') {
+          if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
+          if (typeof addMsg === 'function') addMsg(raw, 'user');
+          return window.selfImprove(raw.replace(/^(önállóan\s+)?fejleszd\s+magad:/i, '').trim() || raw);
+        }
+        return _origSendCmd(overrideText);
+      };
+      wrappedCmd._kainProtected = true;
+      window.sendCmd = wrappedCmd;
     }
-    if (/^(önállóan\s+)?fejleszd\s+magad:/i.test(raw) || low === 'visszaállítás') {
-      if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
-      if (typeof addMsg === 'function') addMsg(raw, 'user');
-      return window.selfImprove(raw.replace(/^(önállóan\s+)?fejleszd\s+magad:/i, '').trim() || raw);
-    }
-    if (typeof _origSendCmd === 'function') return _origSendCmd(overrideText);
-  };
 
-  const _origSendAudio = window.sendAudioToGemini;
-  window.sendAudioToGemini = async function(audioBlob) {
-    if (window.KainEvolver.pendingGoal) {
-      const apiKey = localStorage.getItem('kain_gemini_key');
-      if (apiKey) {
-        addMsg('[Hangválasz ellenőrzése...]', 'user');
-        setFaceState('thinking', 'Jóváhagyás ellenőrzése...');
-        try {
-          const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(audioBlob); });
-          const r = await fetch(GEM_API + encodeURIComponent(apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'A felhasználó jóváhagyást ad. Ha igent mond (igen, mehet, indítsd, oké), válaszolj KIZÁRÓLAG: IGEN. Ha nemet mond (nem, mégse, állj), válaszolj KIZÁRÓLAG: NEM.' }, { inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } }] }] }) });
-          const d = await r.json();
-          const ans = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().toUpperCase();
-          if (ans === 'IGEN') return window.selfImprove('igen');
-          if (ans === 'NEM') return window.selfImprove('nem');
-        } catch (e) {}
-      }
+    if (typeof window.sendAudioToGemini === 'function' && !window.sendAudioToGemini._kainProtected) {
+      const _origSendAudio = window.sendAudioToGemini;
+      const wrappedAudio = async function(audioBlob) {
+        if (window.KainEvolver.pendingGoal) {
+          const apiKey = localStorage.getItem('kain_gemini_key');
+          if (apiKey) {
+            addMsg('[Hangválasz ellenőrzése...]', 'user');
+            setFaceState('thinking', 'Jóváhagyás ellenőrzése...');
+            try {
+              const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(audioBlob); });
+              const r = await fetch(GEM_API + encodeURIComponent(apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'A felhasználó jóváhagyást ad. Ha igent mond (igen, mehet, indítsd, oké), válaszolj KIZÁRÓLAG: IGEN. Ha nemet mond (nem, mégse, állj), válaszolj KIZÁRÓLAG: NEM.' }, { inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } }] }] }) });
+              const d = await r.json();
+              const ans = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().toUpperCase();
+              if (ans === 'IGEN') return window.selfImprove('igen');
+              if (ans === 'NEM') return window.selfImprove('nem');
+            } catch (e) {}
+          }
+        }
+        return _origSendAudio(audioBlob);
+      };
+      wrappedAudio._kainProtected = true;
+      window.sendAudioToGemini = wrappedAudio;
     }
-    if (typeof _origSendAudio === 'function') return _origSendAudio(audioBlob);
-  };
+  }
+
+  protectHooks();
+  window.addEventListener('load', protectHooks);
+  setInterval(protectHooks, 1500);
 })();
+
