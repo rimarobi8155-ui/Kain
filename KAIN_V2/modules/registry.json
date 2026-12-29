@@ -3,48 +3,42 @@
     "id": "ui_hud",
     "name": "Felület és Jelvények",
     "description": "Elrejti a digitális órát.",
-    "path": "KAIN_V2/modules/ui_hud/index.js",
-    "active": true,
-    "updated": "2026. 12. 29. 15:27:58"
+    "path": "app/src/main/assets/modules/ui_hud/index.js",
+    "active": true
   },
   {
     "id": "audio_input",
     "name": "Mikrofon és Folyamatos Hallgatás",
-    "description": "Natív mikrofon gomb és folyamatos beszélgetés.",
-    "path": "KAIN_V2/modules/audio_input/index.js",
-    "active": true,
-    "updated": "2026. 12. 29. 15:28:15"
+    "description": "Mikrofon és folyamatos beszélgetés.",
+    "path": "app/src/main/assets/modules/audio_input/index.js",
+    "active": true
   },
   {
     "id": "speech_output",
-    "name": "Emberi Beszédhang Motor",
-    "description": "Természetes magyar női hang és félbeszakítás.",
-    "path": "KAIN_V2/modules/speech_output/index.js",
-    "active": true,
-    "updated": "2026. 12. 29. 15:28:15"
+    "name": "Beszédhang Motor",
+    "description": "Természetes női hang és animáció.",
+    "path": "app/src/main/assets/modules/speech_output/index.js",
+    "active": true
   },
   {
     "id": "notes_memory",
-    "name": "Okos Jegyzetek és Emlékeztetők",
-    "description": "Kategorizált jegyzetek és reggeli emlékeztető.",
-    "path": "KAIN_V2/modules/notes_memory/index.js",
-    "active": true,
-    "updated": "2026. 12. 29. 15:28:27"
+    "name": "Okos Jegyzetek",
+    "description": "Kategorizált jegyzetek és emlékeztető.",
+    "path": "app/src/main/assets/modules/notes_memory/index.js",
+    "active": true
   },
   {
     "id": "device_control",
-    "name": "Eszköz és Média Vezérlés",
-    "description": "Hangerő, YouTube és alkalmazások vezérlése.",
-    "path": "KAIN_V2/modules/device_control/index.js",
-    "active": true,
-    "updated": "2026. 12. 29. 15:28:28"
+    "name": "Eszköz Vezérlés",
+    "description": "Hangerő és média vezérlés.",
+    "path": "app/src/main/assets/modules/device_control/index.js",
+    "active": true
   },
   {
     "id": "core_brain",
-    "name": "Központi Szándék-értelmező Agy",
-    "description": "Egykörös laza beszédértés és modul-koordináció.",
-    "path": "KAIN_V2/modules/core_brain/index.js",
-    "active": true,
-    "updated": "2026. 12. 29. 15:28:57"
+    "name": "Központi Agy",
+    "description": "Egykörös beszédértés és koordináció.",
+    "path": "app/src/main/assets/modules/core_brain/index.js",
+    "active": true
   }
 ]
