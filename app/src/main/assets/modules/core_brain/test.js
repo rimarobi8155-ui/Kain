@@ -1,1 +1,1 @@
-return typeof GroqBrain.process === 'function' && typeof GroqBrain.isBusy === 'function';
+return typeof window.kainGroqBrain === 'object' && typeof window.kainGroqBrain.query === 'function';
