@@ -25,5 +25,14 @@
     "testPath": "app/src/main/assets/modules/morning_memo/test.js",
     "active": true,
     "updated": "2026. 12. 29. 9:37:25"
+  },
+  {
+    "id": "dictated_notes_manager",
+    "name": "Diktált jegyzetek és reggeli emlékeztető",
+    "description": "Lehetővé teszi a hangon vagy szövegben diktált jegyzetek rögzítését, azok automatikus kategorizálását, és reggeli összefoglaló küldését a nap indításához.",
+    "path": "app/src/main/assets/modules/dictated_notes_manager/index.js",
+    "testPath": "app/src/main/assets/modules/dictated_notes_manager/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 9:46:15"
   }
 ]
