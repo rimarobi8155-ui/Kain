@@ -32,5 +32,14 @@
     "testPath": "app/src/main/assets/modules/central_intent_parser/test.js",
     "active": true,
     "updated": "2026. 12. 29. 10:48:00"
+  },
+  {
+    "id": "audit",
+    "name": "Rendszer Audit és Diagnosztika",
+    "description": "Rendszerdiagnosztikai és modul-ellenőrző modul a KAIN számára, amely felméri a komponensek állapotát.",
+    "path": "app/src/main/assets/modules/audit/index.js",
+    "testPath": "app/src/main/assets/modules/audit/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 11:54:21"
   }
 ]
