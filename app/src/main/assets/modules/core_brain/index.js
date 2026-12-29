@@ -1,60 +1,108 @@
-const GroqBrain = (() => {
-  let apiChannelBusy = false;
-
-  async function testAndProcessGroq(prompt) {
-    if (apiChannelBusy) {
-      console.warn('Groq AI csatorna foglalt. Kérés elhalasztva.');
-      return { success: false, error: 'CHANNEL_BUSY' };
-    }
-
-    apiChannelBusy = true;
-
-    try {
-      const apiKey = localStorage.getItem('groq_api_key') || '';
-      if (!apiKey || !apiKey.startsWith('gsk_')) {
-        throw new Error('Érvénytelen vagy hiányzó Groq API-kulcs.');
-      }
-
-      const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: 'llama3-8b-8192',
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.7
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const serverMessage = errorData.error?.message || response.statusText;
-        throw new Error(`HTTP hiba: ${response.status} - ${serverMessage}`);
-      }
-
-      const data = await response.json();
-      return {
-        success: true,
-        result: data.choices?.[0]?.message?.content || ''
-      };
-
-    } catch (error) {
-      console.error('Groq AI hiba történt (kulcs rejtve a naplóból).');
-      return {
-        success: false,
-        error: error.message
-      };
-    } finally {
-      apiChannelBusy = false;
-    }
+class GroqBrain {
+  constructor() {
+    this.apiKey = localStorage.getItem('kain_groq_api_key') || '';
+    this.model = 'llama-3.3-70b-versatile';
+    this.isChannelBusy = false;
+    this.currentController = null;
+    this.activePromise = null;
   }
 
-  return {
-    process: testAndProcessGroq,
-    isBusy: () => apiChannelBusy,
-    resetChannel: () => { apiChannelBusy = false; }
-  };
-})();
+  setApiKey(key) {
+    this.apiKey = key;
+    localStorage.setItem('kain_groq_api_key', key);
+  }
+
+  async resetChannel() {
+    if (this.currentController && this.activePromise) {
+      try {
+        this.currentController.abort();
+      } catch (e) {}
+      
+      try {
+        await this.activePromise;
+      } catch (e) {}
+    }
+    this.isChannelBusy = false;
+    this.currentController = null;
+    this.activePromise = null;
+  }
+
+  async query(prompt) {
+    if (this.isChannelBusy) {
+      throw new Error('A Groq csatorna jelenleg foglalt.');
+    }
+
+    if (!this.apiKey) {
+      throw new Error('Hiányzó Groq API-kulcs.');
+    }
+
+    this.isChannelBusy = true;
+    this.currentController = new AbortController();
+    const signal = this.currentController.signal;
+
+    const timeoutId = setTimeout(() => {
+      if (this.currentController) {
+        this.currentController.abort();
+      }
+    }, 30000);
+
+    this.activePromise = (async () => {
+      try {
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: this.model,
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.7
+          }),
+          signal
+        });
+
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+          let errorDetails = '';
+          try {
+            const errJson = await response.json();
+            errorDetails = errJson.error?.message || JSON.stringify(errJson);
+          } catch (e) {
+            errorDetails = await response.text();
+          }
+          throw new Error(`Groq API hiba [Státusz: ${response.status}]: ${errorDetails}`);
+        }
+
+        const data = await response.json();
+        return data.choices?.[0]?.message?.content || '';
+
+      } catch (error) {
+        clearTimeout(timeoutId);
+        if (error.name === 'AbortError') {
+          throw new Error('A Groq kérés túllépte a 30 másodperces időkorlátot vagy megszakították.');
+        }
+        throw error;
+      } finally {
+        this.isChannelBusy = false;
+        this.currentController = null;
+        this.activePromise = null;
+      }
+    })();
+
+    return this.activePromise;
+  }
+
+  async testConnection() {
+    try {
+      const result = await this.query('Add vissza ezt a szót: OK');
+      return typeof result === 'string';
+    } catch (e) {
+      console.error('Groq kapcsolat teszt hiba:', e.message);
+      return false;
+    }
+  }
+}
+
+window.kainGroqBrain = new GroqBrain();
