@@ -29,7 +29,6 @@
     if (typeof setFaceState === 'function') setFaceState('thinking', 'V2 összehangolás...');
 
     try {
-      // 1. Tiszta audio_input modul
       const audioCode = `(function(){
   let rec = false, loop = false, tmr = null;
   window.onRecordingStarted = () => { rec = true; if (typeof setFaceState==='function') setFaceState('listening','🎙️ Hallgatlak...'); };
@@ -54,7 +53,6 @@
   };
 })();`;
 
-      // 2. Tiszta speech_output modul
       const speechCode = `(function(){
   window.stopKainSpeech = () => { window._kainIsSpeaking = false; if ('speechSynthesis' in window) window.speechSynthesis.cancel(); try { if (window.AndroidAudio && window.AndroidAudio.stopSpeaking) window.AndroidAudio.stopSpeaking(); } catch(e){} if (typeof setFaceState==='function') setFaceState(null,'Koppints a beszédhez'); };
   window.onTtsState = (s) => { window._kainIsSpeaking = !!s; if (typeof setFaceState==='function') setFaceState(s?'speaking':null, s?'KAIN beszél...':'Koppints a beszédhez'); if (!s && window.KainVoiceLoop) window.KainVoiceLoop.next(); };
@@ -77,16 +75,14 @@
   };
 })();`;
 
-      // 3. Tiszta core_brain modul (ami a meglévő működő intent_brain logikáját viszi át V2-be)
       const curBrain = await ghGet('app/src/main/assets/modules/intent_brain/index.js', ghToken);
       if (!curBrain) throw new Error('Nem olvasható a forrás agy modul');
-      const v2Brain = curBrain.text.replace('runIntentRouter('', blob);', 'runIntentRouter("", blob);') + '\nwindow.KainHandleAudio = (blob) => { const ev = new CustomEvent("kain_v2_audio", {detail: blob}); window.dispatchEvent(ev); };';
+      const v2Brain = curBrain.text.replace('function hookIntent()', 'window.KainHandleAudio = (blob) => runIntentRouter("", blob);\n  function hookIntent()');
 
       await ghPut('KAIN_V2/modules/audio_input/index.js', audioCode, 'KAIN V2: összehangolt audio_input', ghToken);
       await ghPut('KAIN_V2/modules/speech_output/index.js', speechCode, 'KAIN V2: összehangolt speech_output', ghToken);
-      await ghPut('KAIN_V2/modules/core_brain/index.js', curBrain.text.replace('function hookIntent()', 'window.KainHandleAudio = (blob) => runIntentRouter("", blob);\n  function hookIntent()'), 'KAIN V2: összehangolt core_brain', ghToken);
+      await ghPut('KAIN_V2/modules/core_brain/index.js', v2Brain, 'KAIN V2: összehangolt core_brain', ghToken);
 
-      // Registry frissítése az éles útvonalakra előkészítve
       const reg = [
         { id: 'ui_hud', name: 'Felület és Jelvények', description: 'Elrejti a digitális órát.', path: 'app/src/main/assets/modules/ui_hud/index.js', active: true },
         { id: 'audio_input', name: 'Mikrofon és Folyamatos Hallgatás', description: 'Mikrofon és folyamatos beszélgetés.', path: 'app/src/main/assets/modules/audio_input/index.js', active: true },
