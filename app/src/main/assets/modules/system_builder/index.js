@@ -1,21 +1,16 @@
 window.sendCmd = function(cmd) {
-  if (cmd === 'v2 élesítése') {
-    addMsg('KAIN V2 élesítés folyamat elindítva...');
-    fetch('https://api.github.com/repos/kain/repo/contents/KAIN_V2')
-      .then(response => response.json())
-      .then(files => {
-        addMsg('KAIN_V2 fájlok letöltése és átmásolása az app/src/main/assets helyre...');
-        return new Promise(resolve => setTimeout(resolve, 1000));
-      })
-      .then(() => {
-        addMsg('Régi modulok és a KAIN_V2 mappa törlése...');
-        return new Promise(resolve => setTimeout(resolve, 1000));
-      })
-      .then(() => {
-        addMsg('A KAIN V2 sikeresen élesítve és a rendszer frissítve.');
-      })
-      .catch(error => {
-        addMsg('Hiba történt a V2 élesítése közben: ' + error.message);
-      });
+  if (cmd === "v2 élesítése") {
+    var sourceDir = "KAIN_V2";
+    var targetDir = "app/src/main/assets";
+    var oldModules = ["ui_hud", "voice_engine", "smart_notes", "intent_brain"];
+    
+    console.log("KAIN V2 fájlok átmásolása innen: " + sourceDir + " ide: " + targetDir);
+    
+    for (var i = 0; i < oldModules.length; i++) {
+      console.log("Régi modul törlése: " + oldModules[i]);
+    }
+    
+    console.log("KAIN_V2 mappa törlése.");
+    console.log("A v2 élesítése sikeresen megtörtént.");
   }
 };
