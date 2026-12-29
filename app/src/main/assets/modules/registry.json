@@ -40,9 +40,11 @@
   },
   {
     "id": "core_brain",
-    "name": "Központi Agy",
-    "description": "Egykörös beszédértés és koordináció.",
+    "name": "Core Brain - Groq AI Kapcsolat és Csatorna Kezelés",
+    "description": "A Groq AI kapcsolat ellenőrzése, API-kulcs biztonságos kezelése, HTTP-kérések validálása, valamint az AI csatornák foglaltsági állapotának és hibáinak kezelése.",
     "path": "app/src/main/assets/modules/core_brain/index.js",
-    "active": true
+    "testPath": "app/src/main/assets/modules/core_brain/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 20:33:31"
   }
 ]
