@@ -40,11 +40,11 @@
   },
   {
     "id": "core_brain",
-    "name": "GroqBrain (Core Brain)",
-    "description": "A Groq AI kapcsolat kezelése, 30mp AbortController timeout, biztonságos csatornafoglaltság és hibakezelés meglévő API kulccsal.",
+    "name": "KAIN Diagnosztikai Jelentés és Bekötési Terv",
+    "description": "Kizárólagos diagnosztikai vizsgálat és architekturális terv a Groq és Gemini kulcsok szétválasztásáról, a meglévő funkciók sértetlenségének megőrzésével.",
     "path": "app/src/main/assets/modules/core_brain/index.js",
     "testPath": "app/src/main/assets/modules/core_brain/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 20:39:38"
+    "updated": "2026. 12. 29. 21:01:43"
   }
 ]
