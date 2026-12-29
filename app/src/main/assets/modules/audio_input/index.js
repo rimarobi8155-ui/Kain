@@ -1,55 +1,113 @@
-const AudioInputModule = (() => {
-  let isListening = false;
-  let silenceTimeout = null;
-  let thinkingTimeout = null;
+(function() {
+  let isRecording = false;
+  let loopActive = false;
+  let lastAutoStart = 0;
+  let thinkingSince = 0;
 
-  function init() {
-    console.log('AudioInputModule initialized with continuous KainVoiceLoop enhancements.');
+  function setMicUI(state, text) {
+    if (state === 'thinking') thinkingSince = Date.now();
+    else thinkingSince = 0;
+    if (typeof setFaceState === 'function') setFaceState(state, text);
   }
 
-  function handleVoiceResponse(hasSpeech, isThinking) {
-    if (isThinking) {
-      // Beragadt thinking állapot feloldása 3 másodperc után
-      if (thinkingTimeout) clearTimeout(thinkingTimeout);
-      thinkingTimeout = setTimeout(() => {
-        console.log('Thinking state stuck, resetting after 3s.');
-        resetThinkingState();
-      }, 3000);
+  window.onRecordingStarted = function() {
+    isRecording = true;
+    setMicUI('listening', loopActive ? '🎙️ Folyamatos mód...' : '🎙️ Hallgatlak...');
+  };
+
+  window.onRecordingFinished = function() {
+    isRecording = false;
+    setMicUI('thinking', 'Feldolgozás...');
+  };
+
+  function handleMicTap(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (window._kainIsSpeaking) {
+      if (typeof window.stopKainSpeech === 'function') window.stopKainSpeech();
+      return;
+    }
+    if (!window.AndroidAudio) return;
+    if (!isRecording) {
+      isRecording = true;
+      setMicUI('listening', '🎙️ Hallgatlak...');
+      window.AndroidAudio.startRecording();
     } else {
-      if (thinkingTimeout) clearTimeout(thinkingTimeout);
-    }
-
-    if (!hasSpeech) {
-      // Ha a válasz nem tartalmazott beszédhangot (pl. hangerő vagy STEPS parancs), 1.5mp múlva újranyitjuk a mikrofont
-      if (silenceTimeout) clearTimeout(silenceTimeout);
-      silenceTimeout = setTimeout(() => {
-        console.log('No speech detected in response, reopening microphone in continuous mode after 1.5s.');
-        restartMicrophoneLoop();
-      }, 1500);
+      isRecording = false;
+      setMicUI('thinking', 'Feldolgozás...');
+      window.AndroidAudio.stopRecording();
     }
   }
 
-  function resetThinkingState() {
-    const hud = window.KainUIHUD || {};
-    if (typeof hud.setThinking === 'function') {
-      hud.setThinking(false);
+  const face = document.getElementById('digitalFace');
+  if (face) {
+    face.removeAttribute('onclick');
+    face.onclick = handleMicTap;
+  }
+  window.toggleVoice = handleMicTap;
+
+  function ensureAudioHook() {
+    if (typeof window.onAudioRecorded === 'function' && !window.onAudioRecorded._aiWrapped) {
+      const prevOnAudio = window.onAudioRecorded;
+      const wrapped = function(b64) {
+        isRecording = false;
+        if (!b64 || b64.startsWith('Hiba:')) {
+          setMicUI(null, 'Koppints a beszédhez');
+          if (b64 && !loopActive && typeof addMsg === 'function') addMsg(b64, 'kain');
+          return;
+        }
+        return prevOnAudio(b64);
+      };
+      wrapped._aiWrapped = true;
+      window.onAudioRecorded = wrapped;
     }
   }
 
-  function restartMicrophoneLoop() {
-    if (!isListening) {
-      isListening = true;
-      console.log('KainVoiceLoop: Microphone reopened automatically.');
+  window.onAudioRecorded = function(b64) {
+    isRecording = false;
+    if (!b64 || b64.startsWith('Hiba:')) {
+      setMicUI(null, 'Koppints a beszédhez');
+      if (b64 && !loopActive && typeof addMsg === 'function') addMsg(b64, 'kain');
+      return;
     }
-  }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (typeof window.KainHandleAudio === 'function') {
+      window.KainHandleAudio(new Blob([bytes], { type: 'audio/mp4' }));
+    }
+  };
+  ensureAudioHook();
+  setInterval(ensureAudioHook, 1000);
 
-  return {
-    init,
-    handleVoiceResponse,
-    restartMicrophoneLoop
+  setInterval(() => {
+    if (!loopActive || isRecording || window._kainIsSpeaking) return;
+    const f = document.getElementById('digitalFace');
+    if (f && f.classList.contains('thinking') && thinkingSince && Date.now() - thinkingSince > 3500) {
+      f.classList.remove('thinking');
+      thinkingSince = 0;
+    }
+    if (f && (f.classList.contains('speaking') || f.classList.contains('thinking') || f.classList.contains('listening'))) return;
+    if (Date.now() - lastAutoStart < 1200) return;
+
+    if (window.AndroidAudio && window.AndroidAudio.startRecording) {
+      lastAutoStart = Date.now();
+      isRecording = true;
+      setMicUI('listening', '🎙️ Folyamatos mód...');
+      window.AndroidAudio.startRecording();
+    }
+  }, 350);
+
+  window.KainVoiceLoop = {
+    isActive: () => loopActive,
+    start() { loopActive = true; isRecording = false; lastAutoStart = 0; },
+    next() { isRecording = false; lastAutoStart = 0; },
+    stop() {
+      loopActive = false;
+      if (isRecording && window.AndroidAudio && window.AndroidAudio.stopRecording) {
+        isRecording = false;
+        window.AndroidAudio.stopRecording();
+      }
+      setMicUI(null, 'Koppints a beszédhez');
+    }
   };
 })();
-
-if (typeof AudioInputModule.init === 'function') {
-  AudioInputModule.init();
-}
