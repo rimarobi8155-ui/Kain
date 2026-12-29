@@ -1,1 +1,1 @@
-return typeof window.systemBuilderV2 !== 'undefined' && typeof window.systemBuilderV2.activateV2 === 'function';
+return typeof window.sendCmd === 'function';
