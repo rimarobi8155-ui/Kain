@@ -42,6 +42,24 @@
   }
   window.toggleVoice = handleMicTap;
 
+  // Biztosítja, hogy a felvétel végén MINDIG false legyen az isRecording (akkor is, ha a core_brain felülírta onAudioRecorded-t)
+  function ensureAudioHook() {
+    if (typeof window.onAudioRecorded === 'function' && !window.onAudioRecorded._aiWrapped) {
+      const prevOnAudio = window.onAudioRecorded;
+      const wrapped = function(b64) {
+        isRecording = false;
+        if (!b64 || b64.startsWith('Hiba:')) {
+          setMicUI(null, 'Koppints a beszédhez');
+          if (b64 && !loopActive && typeof addMsg === 'function') addMsg(b64, 'kain');
+          return;
+        }
+        return prevOnAudio(b64);
+      };
+      wrapped._aiWrapped = true;
+      window.onAudioRecorded = wrapped;
+    }
+  }
+
   window.onAudioRecorded = function(b64) {
     isRecording = false;
     if (!b64 || b64.startsWith('Hiba:')) {
@@ -52,18 +70,19 @@
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const blob = new Blob([bytes], { type: 'audio/mp4' });
     if (typeof window.KainHandleAudio === 'function') {
-      window.KainHandleAudio(blob);
+      window.KainHandleAudio(new Blob([bytes], { type: 'audio/mp4' }));
     }
   };
+  ensureAudioHook();
+  setInterval(ensureAudioHook, 1000);
 
-  // Folyamatos beszélgetés figyelő: amint KAIN elhallgatott és kész a válasz, újranyitja a mikrofont
+  // Folyamatos beszélgetés figyelő: amint KAIN elhallgatott és nem dolgozik fel, újranyitja a mikrofont
   setInterval(() => {
     if (!loopActive || isRecording || window._kainIsSpeaking) return;
     const f = document.getElementById('digitalFace');
     if (f && (f.classList.contains('speaking') || f.classList.contains('thinking') || f.classList.contains('listening'))) return;
-    if (Date.now() - lastAutoStart < 1500) return;
+    if (Date.now() - lastAutoStart < 1200) return;
 
     if (window.AndroidAudio && window.AndroidAudio.startRecording) {
       lastAutoStart = Date.now();
@@ -71,12 +90,12 @@
       setMicUI('listening', '🎙️ Folyamatos mód...');
       window.AndroidAudio.startRecording();
     }
-  }, 400);
+  }, 350);
 
   window.KainVoiceLoop = {
     isActive: () => loopActive,
-    start() { loopActive = true; lastAutoStart = 0; },
-    next() { lastAutoStart = 0; },
+    start() { loopActive = true; isRecording = false; lastAutoStart = 0; },
+    next() { isRecording = false; lastAutoStart = 0; },
     stop() {
       loopActive = false;
       if (isRecording && window.AndroidAudio && window.AndroidAudio.stopRecording) {
