@@ -1,5 +1,6 @@
 (function() {
   if (!window.KAIN_MODULES) window.KAIN_MODULES = {};
+  const STORAGE_KEY = 'kain_voice_notes_v1';
 
   class VoiceNotesModule {
     constructor() {
@@ -8,18 +9,15 @@
 
     getNotes() {
       try {
-        const data = (typeof KainMemory !== 'undefined' && KainMemory.get) ? KainMemory.get() : {};
-        return (data && Array.isArray(data.voice_notes)) ? data.voice_notes : [];
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
       } catch (e) { return []; }
     }
 
     saveNotes(notes) {
       try {
-        if (typeof KainMemory !== 'undefined') {
-          const data = KainMemory.get() || {};
-          data.voice_notes = notes;
-          KainMemory.set(data);
-        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
       } catch (e) {}
     }
 
@@ -33,7 +31,7 @@
         if (!content) return 'Mondd vagy írd meg a jegyzet tartalmát is!';
         notes.push({ id: Date.now(), content, date: new Date().toLocaleString('hu-HU') });
         this.saveNotes(notes);
-        return `Elmentettem a jegyzetet: „${content}”`;
+        return `Elmentettem a jegyzetet: „${content}” (Összesen: ${notes.length} db)`;
       }
 
       if (/(olvasd fel|mik a|mutasd a|listázd a)\s*(a\s*)?jegyzeteim/i.test(text) || text === 'jegyzetek') {
