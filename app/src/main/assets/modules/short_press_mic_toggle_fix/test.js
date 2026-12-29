@@ -1,1 +1,0 @@
-return typeof window.shortPressMicToggleManager !== 'undefined' && typeof window.shortPressMicToggleManager.toggle === 'function';
