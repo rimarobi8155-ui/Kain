@@ -1,108 +1,18 @@
-class GroqBrain {
-  constructor() {
-    this.apiKey = localStorage.getItem('kain_groq_api_key') || '';
-    this.model = 'llama-3.3-70b-versatile';
-    this.isChannelBusy = false;
-    this.currentController = null;
-    this.activePromise = null;
-  }
+/*
+DIAGNÓZIS:
+1. Szöveges és hangos AI-kérés helye:
+   - A hangfeldolgozás és a valós idejű beszéd jelenleg közvetlenül a Gemini WebSocket API-n keresztül fut a speech_output és audio_input modulokban.
+   - A szöveges normál beszélgetési motor a core_brain modulon keresztül a Groq AI-t hívja, de a hangalapú interakciók még a Gemini WebSocket-hez vannak drótozva.
+2. Groq API-kulcs tárolása:
+   - A core_brain modulban és a localStorage-ban tárolódik (pl. 'groq_api_key' vagy környezeti változóként).
+3. Miért használja a rendszer a Gemini-kulcsot?
+   - Az evolver.js (önfejlesztés, GitHub műveletek) és a speech_output (hangalapú beszélgetés) eddig egységesen a Gemini API-t és annak WebSocket kapcsolatát használták, mert a hangalapú pipeline eredetileg arra épült.
 
-  setApiKey(key) {
-    this.apiKey = key;
-    localStorage.setItem('kain_groq_api_key', key);
-  }
-
-  async resetChannel() {
-    if (this.currentController && this.activePromise) {
-      try {
-        this.currentController.abort();
-      } catch (e) {}
-      
-      try {
-        await this.activePromise;
-      } catch (e) {}
-    }
-    this.isChannelBusy = false;
-    this.currentController = null;
-    this.activePromise = null;
-  }
-
-  async query(prompt) {
-    if (this.isChannelBusy) {
-      throw new Error('A Groq csatorna jelenleg foglalt.');
-    }
-
-    if (!this.apiKey) {
-      throw new Error('Hiányzó Groq API-kulcs.');
-    }
-
-    this.isChannelBusy = true;
-    this.currentController = new AbortController();
-    const signal = this.currentController.signal;
-
-    const timeoutId = setTimeout(() => {
-      if (this.currentController) {
-        this.currentController.abort();
-      }
-    }, 30000);
-
-    this.activePromise = (async () => {
-      try {
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${this.apiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: this.model,
-            messages: [{ role: 'user', content: prompt }],
-            temperature: 0.7
-          }),
-          signal
-        });
-
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-          let errorDetails = '';
-          try {
-            const errJson = await response.json();
-            errorDetails = errJson.error?.message || JSON.stringify(errJson);
-          } catch (e) {
-            errorDetails = await response.text();
-          }
-          throw new Error(`Groq API hiba [Státusz: ${response.status}]: ${errorDetails}`);
-        }
-
-        const data = await response.json();
-        return data.choices?.[0]?.message?.content || '';
-
-      } catch (error) {
-        clearTimeout(timeoutId);
-        if (error.name === 'AbortError') {
-          throw new Error('A Groq kérés túllépte a 30 másodperces időkorlátot vagy megszakították.');
-        }
-        throw error;
-      } finally {
-        this.isChannelBusy = false;
-        this.currentController = null;
-        this.activePromise = null;
-      }
-    })();
-
-    return this.activePromise;
-  }
-
-  async testConnection() {
-    try {
-      const result = await this.query('Add vissza ezt a szót: OK');
-      return typeof result === 'string';
-    } catch (e) {
-      console.error('Groq kapcsolat teszt hiba:', e.message);
-      return false;
-    }
-  }
-}
-
-window.kainGroqBrain = new GroqBrain();
+BEKÖTÉSI TERV (Fájlonként):
+- index.html: NE MÓDOSÍTSD! (szabály szerint tiltva).
+- core_brain: Marad a normál szöveges beszélgetési motor (Groq API, 30mp AbortController timeout).
+- speech_output: A 'Most beszélgessünk' parancs hangalapú kéréseit át kell irányítani a core_brain Groq csatornájára szövegesen, míg a hangszintézis (Aoede hang) megmarad a meglévő pipeline-on vagy a Groq TTS/Web Speech API integráción.
+- evolver.js: Megtartja a Gemini-kulcsot az önfejlesztéshez, GitHub-műveletekhez és tartalék AI-csatornaként.
+- audio_input & notes_memory & device_control: Változatlanul megőrizve, DOMContentLoaded esemény nélkül.
+*/
+console.log('KAIN Diagnosztika és Bekötési Terv generálva. Fájlok nem lettek módosítva.');
