@@ -1,6 +1,5 @@
 (function() {
-    const MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
-  
+  const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
   const CTX_KEY = 'kain_intent_ctx_v2';
   const NOTES_KEY = 'kain_smart_notes_v3';
   const REMIND_KEY = 'kain_morning_reminded_v3';
@@ -23,7 +22,11 @@
     for (const model of MODELS) {
       try {
         const url = ['https:/', 'generativelanguage' + '.googleapis.com', `v1beta/models/${model}:generateContent?key=`].join('/') + encodeURIComponent(apiKey);
-        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj) });
+        const payload = JSON.parse(JSON.stringify(bodyObj));
+        if (model.includes('2.5-flash') && !model.includes('lite')) {
+          payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         const d = await r.json();
         if (r.ok && d?.candidates?.[0]?.content?.parts?.[0]?.text) return d;
         lastErr = d?.error?.message || ('HTTP ' + r.status);
@@ -55,13 +58,12 @@
     const notes = getNotes();
     const today = new Date().toISOString().slice(0, 10);
 
-    const prompt = `KAIN magyar Android asszisztens. Dátum: ${today}. Függő: ${JSON.stringify(ctx.pending)}. Utolsó zene: "${ctx.lastSong || ''}". Jegyzetek: ${JSON.stringify(notes.slice(-12))}.
-Válaszolj KIZÁRÓLAG JSON-ban: {"transcript":"","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid magyar válasz","song":"","devGoal":"","noteContent":"","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":null,"delKeyword":"","steps":[]}
-Szabályok:
-1. "most beszélgessünk" -> VOICE_LOOP_START, reply="Rendben, átváltottam folyamatos beszélgetésre, hallgatlak!". "ennyi volt" / "állj le" -> VOICE_LOOP_STOP, reply="Kiléptem a folyamatos beszélgetésből."
-2. Zene forrás nélkül -> MUSIC_ASK, reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", song=dal, hangerő steps-be. Ha MUSIC_ASK függőben és YouTube -> MUSIC_YT, steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. Ha tablet -> MUSIC_LOCAL, steps=[{"action":"open_app","app":"music"}].
-3. Laza fejlesztés kérés -> DEV_ASK, reply="Ezt új modulként fejlesszem le magamnak?", devGoal=cél. Ha DEV_ASK függőben és igen -> DEV_CONFIRM.
-4. Jegyzet: mentés -> NOTE_ADD; olvasás -> NOTE_READ (4 db felett csak kategóriánkénti darabszám); egyedi törlés -> NOTE_DEL; összes törlés -> NOTE_CLEAR.`;
+    const prompt = `KAIN magyar asszisztens. Dátum:${today}. Függő:${JSON.stringify(ctx.pending)}. Zene:"${ctx.lastSong || ''}". Jegyzetek:${JSON.stringify(notes.slice(-10))}.
+JSON válasz: {"transcript":"","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid válasz","song":"","devGoal":"","noteContent":"","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":null,"delKeyword":"","steps":[]}
+1."most beszélgessünk"->VOICE_LOOP_START,reply="Átváltottam folyamatos beszélgetésre, hallgatlak!". "ennyi volt"/"állj le"->VOICE_LOOP_STOP,reply="Kiléptem a folyamatos beszélgetésből."
+2.Zene forrás nélkül->MUSIC_ASK,reply="A tablet zenetárából indítsam, vagy YouTube-on?",song=dal,hangerő steps-be. MUSIC_ASK+YouTube->MUSIC_YT,steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. MUSIC_ASK+tablet->MUSIC_LOCAL,steps=[{"action":"open_app","app":"music"}].
+3.Fejlesztés kérés->DEV_ASK,reply="Ezt új modulként fejlesszem le magamnak?",devGoal=cél. DEV_ASK+igen->DEV_CONFIRM.
+4.Jegyzet: mentés->NOTE_ADD; olvasás->NOTE_READ; törlés->NOTE_DEL/NOTE_CLEAR.`;
 
     try {
       const parts = [{ text: prompt + (userText ? '\nÜzenet: ' + userText : '') }];
@@ -69,7 +71,7 @@ Szabályok:
         const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(audioBlob); });
         parts.push({ inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } });
       }
-      const d = await callGeminiWithFallback(apiKey, { contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1024 } });
+      const d = await callGeminiWithFallback(apiKey, { contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 512 } });
       const raw = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(json)?\s*/i, '').replace(/```\s*$/i, '').trim();
       const res = JSON.parse(raw);
 
@@ -77,7 +79,7 @@ Szabályok:
 
       let extraSteps = Array.isArray(res.steps) ? res.steps : [];
       if (res.intent === 'VOICE_LOOP_START') {
-        if (window.KainVoiceLoop) setTimeout(() => window.KainVoiceLoop.start(), 1200);
+        if (window.KainVoiceLoop) setTimeout(() => window.KainVoiceLoop.start(), 800);
       } else if (res.intent === 'VOICE_LOOP_STOP') {
         if (window.KainVoiceLoop) window.KainVoiceLoop.stop();
       } else if (res.intent === 'MUSIC_ASK') {
