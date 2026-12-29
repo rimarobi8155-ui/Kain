@@ -182,13 +182,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         if (file != null && file.exists() && file.length() > 0) {
             val bytes = file.readBytes()
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-            
-            val interceptorScript = """
-                (function() {
-                    const originalProcess = window.onAudioRecorded || window.handleGeminiResponse;
-                })();
-            """.trimIndent()
-            webView.evaluateJavascript(interceptorScript, null)
 
             webView.evaluateJavascript(
                 "if (typeof onAudioRecorded === 'function') { onAudioRecorded('$base64'); }",
@@ -196,46 +189,52 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             )
         }
     }
-
     inner class AndroidAudioBridge {
         @JavascriptInterface
         fun startRecording() {
             runOnUiThread {
-                try {
-                    tts?.stop()
-                    stopRecorderSafely()
-                    val file = File(cacheDir, "kain_voice.m4a")
-                    audioFile = file
+                fun tryStartRecorder(attempt: Int) {
+                    try {
+                        tts?.stop()
+                        stopRecorderSafely()
+                        val file = File(cacheDir, "kain_voice.m4a")
+                        audioFile = file
 
-                    val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        MediaRecorder(this@MainActivity)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        MediaRecorder()
+                        val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            MediaRecorder(this@MainActivity)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            MediaRecorder()
+                        }
+
+                        recorder.apply {
+                            setAudioSource(MediaRecorder.AudioSource.MIC)
+                            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                            setAudioEncodingBitRate(128000)
+                            setAudioSamplingRate(44100)
+                            setOutputFile(file.absolutePath)
+                            prepare()
+                            start()
+                        }
+                        mediaRecorder = recorder
+                        isRecording = true
+                        hasSpoken = false
+                        silenceStartTime = 0L
+
+                        webView.evaluateJavascript("if(window.onRecordingStarted) onRecordingStarted();", null)
+                        handler.postDelayed(silenceCheckRunnable, 200L)
+                    } catch (e: Exception) {
+                        isRecording = false
+                        if (attempt < 3) {
+                            handler.postDelayed({ tryStartRecorder(attempt + 1) }, 500L)
+                        } else {
+                            val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
+                            webView.evaluateJavascript("if(window.onAudioRecorded) onAudioRecorded('Hiba: $msg');", null)
+                        }
                     }
-
-                    recorder.apply {
-                        setAudioSource(MediaRecorder.AudioSource.MIC)
-                        setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                        setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                        setAudioEncodingBitRate(128000)
-                        setAudioSamplingRate(44100)
-                        setOutputFile(file.absolutePath)
-                        prepare()
-                        start()
-                    }
-                    mediaRecorder = recorder
-                    isRecording = true
-                    hasSpoken = false
-                    silenceStartTime = 0L
-
-                    webView.evaluateJavascript("if(window.onRecordingStarted) onRecordingStarted();", null)
-                    handler.postDelayed(silenceCheckRunnable, 200L)
-                } catch (e: Exception) {
-                    isRecording = false
-                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
-                    webView.evaluateJavascript("alert('Mikrofon hiba: $msg');", null)
                 }
+                tryStartRecorder(0)
             }
         }
 
@@ -284,7 +283,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun playMusic(songQuery: String) {
-            val url = if (songQuery.trim().isEmpty() || songQuery.trim().equals("youtube", true)) "https://www.youtube.com" else "https://www.youtube.com/results?search_query=" + Uri.encode(songQuery.trim())
+            val url = if (songQuery.trim().isEmpty() || songQuery.trim().equals("youtube", true)) "https://youtube.com" else "https://youtube.com" + Uri.encode(songQuery.trim())
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             if (songQuery.trim().isNotEmpty() && !songQuery.trim().equals("youtube", true)) {
                 handler.postDelayed({
@@ -303,13 +302,24 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             try {
                 val jsonArray = JSONArray(jsonSteps)
                 val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-                
+
+                fun adjustVolumeSmooth(direction: Int, remaining: Int, onComplete: () -> Unit) {
+                    if (remaining <= 0) {
+                        onComplete()
+                        return
+                    }
+                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
+                    handler.postDelayed({
+                        adjustVolumeSmooth(direction, remaining - 1, onComplete)
+                    }, 120L)
+                }
+
                 fun processStep(index: Int) {
                     if (index >= jsonArray.length()) return
                     val stepObj = jsonArray.getJSONObject(index)
                     val action = stepObj.optString("action")
                     val valueStr = stepObj.optString("value", "").trim()
-                    
+
                     val repeatCount = if (valueStr.endsWith("%")) {
                         val percentStr = valueStr.removeSuffix("%").trim()
                         val percent = percentStr.toDoubleOrNull() ?: 0.0
@@ -324,27 +334,23 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             "play_youtube" -> {
                                 val query = stepObj.optString("query", "")
                                 playMusic(query)
+                                handler.postDelayed({ processStep(index + 1) }, 500L)
                             }
                             "media_pause" -> {
                                 val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
                                 audioManager.dispatchMediaKeyEvent(event)
                                 val upEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
                                 audioManager.dispatchMediaKeyEvent(upEvent)
+                                handler.postDelayed({ processStep(index + 1) }, 300L)
                             }
                             "volume_up" -> {
-                                for (i in 0 until repeatCount) {
-                                    if (i > 0) {
-                                        try { Thread.sleep(200) } catch (_: Exception) {}
-                                    }
-                                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                                adjustVolumeSmooth(AudioManager.ADJUST_RAISE, repeatCount) {
+                                    handler.postDelayed({ processStep(index + 1) }, 200L)
                                 }
                             }
                             "volume_down" -> {
-                                for (i in 0 until repeatCount) {
-                                    if (i > 0) {
-                                        try { Thread.sleep(200) } catch (_: Exception) {}
-                                    }
-                                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                                adjustVolumeSmooth(AudioManager.ADJUST_LOWER, repeatCount) {
+                                    handler.postDelayed({ processStep(index + 1) }, 200L)
                                 }
                             }
                             "open_package" -> {
@@ -355,31 +361,31 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                         startActivity(intent)
                                     }
                                 }
+                                handler.postDelayed({ processStep(index + 1) }, 500L)
+                            }
+                            "wait" -> {
+                                val waitTime = stepObj.optLong("ms", 0L)
+                                handler.postDelayed({ processStep(index + 1) }, waitTime)
+                            }
+                            else -> {
+                                handler.postDelayed({ processStep(index + 1) }, 200L)
                             }
                         }
                     }
-
-                    val waitTime = if (action == "wait") stepObj.optLong("ms", 0L) else 500L
-                    handler.postDelayed({
-                        processStep(index + 1)
-                    }, waitTime)
                 }
 
-                handler.post {
-                    processStep(0)
-                }
+                handler.post { processStep(0) }
             } catch (_: Exception) {
             }
         }
-
         @JavascriptInterface
         fun selfImprove(goal: String, code: String, githubToken: String) {
             Thread {
                 try {
                     val apiUrl = when {
-                        goal.startsWith("XML:") -> "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/AndroidManifest.xml"
-                        goal.startsWith("KOTLIN:") -> "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/java/com/kain/assistant/MainActivity.kt"
-                        else -> "https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html"
+                        goal.startsWith("XML:") -> "https://github.com"
+                        goal.startsWith("KOTLIN:") -> "https://github.com"
+                        else -> "https://github.com"
                     }
 
                     val url = URL(apiUrl)
@@ -455,8 +461,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             }.start()
         }
     }
-            
-    
 
     private fun stopRecorderSafely() {
         try {
