@@ -1,1 +1,0 @@
-return typeof window.KainNotes === 'object' && typeof window.KainNotes.add === 'function';
