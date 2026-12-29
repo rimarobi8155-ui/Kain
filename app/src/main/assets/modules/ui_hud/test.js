@@ -1,0 +1,1 @@
+return document.querySelector('#digitalClock') === null || document.querySelector('#digitalClock').style.display === 'none';
