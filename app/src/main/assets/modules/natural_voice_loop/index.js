@@ -24,7 +24,7 @@
             window.toggleVoice();
           }
         } catch (e) {}
-      }, 450);
+      }, 150);
     },
 
     stop() {
