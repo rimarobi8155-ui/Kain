@@ -1,7 +1,15 @@
 (function() {
   const GEM_URL = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/');
-  const CTX_KEY = 'kain_intent_ctx_v1';
+  const CTX_KEY = 'kain_intent_ctx_v2';
+  const NOTES_KEY = 'kain_smart_notes_v3';
+  const REMIND_KEY = 'kain_morning_reminded_v3';
 
+  function getNotes() {
+    try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function saveNotes(list) {
+    try { localStorage.setItem(NOTES_KEY, JSON.stringify(list)); } catch (e) {}
+  }
   function getCtx() {
     try { return JSON.parse(localStorage.getItem(CTX_KEY) || '{"pending":null,"lastSong":"","lastSteps":[]}'); } catch (e) { return { pending: null, lastSong: '', lastSteps: [] }; }
   }
@@ -9,24 +17,43 @@
     try { localStorage.setItem(CTX_KEY, JSON.stringify(c)); } catch (e) {}
   }
 
+  // Automata reggeli emlékeztető (06:00 - 11:00 között egyszer)
+  function checkMorning() {
+    const now = new Date();
+    const h = now.getHours();
+    const today = now.toISOString().slice(0, 10);
+    if (h < 6 || h >= 11 || localStorage.getItem(REMIND_KEY) === today) return;
+    const due = getNotes().filter(n => n.targetDate === today || n.category === 'Emlékeztető');
+    if (due.length > 0) {
+      localStorage.setItem(REMIND_KEY, today);
+      const txt = 'Mai emlékeztetőid: ' + due.map((n, i) => `${i + 1}. ${n.content}`).join('; ') + '.';
+      setTimeout(() => { if (typeof addMsg === 'function') addMsg(txt, 'kain'); }, 2500);
+    }
+  }
+  checkMorning();
+
   async function runIntentRouter(userText, audioBlob) {
     const apiKey = localStorage.getItem('kain_gemini_key');
     if (!apiKey) return addMsg('Add meg a Gemini API kulcsot!', 'kain');
     if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN értelmez...');
 
     const ctx = getCtx();
-    const prompt = `Te KAIN, egy természetes magyar Android asszisztens vagy.
+    const notes = getNotes();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const prompt = `Te KAIN, egy természetes magyar Android asszisztens vagy. Mai dátum: ${today}.
 Függőben lévő visszakérdezés: ${JSON.stringify(ctx.pending)}. Utolsó zene: "${ctx.lastSong || ''}".
+Mentett jegyzetek (${notes.length} db): ${JSON.stringify(notes.slice(-15))}.
+
 FELADAT: Értelmezd a bemenetet (szöveg vagy hang), és válaszolj KIZÁRÓLAG egy érvényes JSON objektummal:
-{"transcript":"mit mondott a felhasználó","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM","reply":"rövid magyar válasz","song":"előadó - dalcím","devGoal":"fejlesztési cél","steps":[]}
+{"transcript":"mit mondott a felhasználó","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR","reply":"rövid magyar válasz","song":"előadó - dalcím","devGoal":"fejlesztési cél","noteContent":"jegyzet szövege","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":"YYYY-MM-DD vagy null","delKeyword":"törlendő szó","steps":[]}
 
 SZABÁLYOK:
-1. Ha zenét kér (pl. "rakj be Manuelt", "dobj be K.Kevint"), DE nem mondta meg hol (YouTube vagy tablet/helyi), intent="MUSIC_ASK", reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", töltsd ki a "song"-ot, és ha hangerőt is kért, tedd a "steps"-be (pl. [{"action":"volume_down","value":"2"}])!
-2. Ha korábban MUSIC_ASK volt függőben:
-   - Ha most azt mondja "YouTube": intent="MUSIC_YT", reply="Indítom a YouTube-on.", steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]
-   - Ha most azt mondja "tablet" / "helyi" / "saját": intent="MUSIC_LOCAL", reply="Nyitom a tablet zenelejátszóját.", steps=[{"action":"open_app","app":"music"}]
-3. Ha lazán fejlesztést kér (pl. "csinálj magadnak egy olyan funkciót, ami...", "tanulj meg..."), intent="DEV_ASK", reply="Ezt új modulként fejlesszem le magamnak?", devGoal=a kért funkció pontos leírása.
-4. Ha korábban DEV_ASK volt függőben és most igent mond ("igen", "mehet", "indítsd"), intent="DEV_CONFIRM", reply="Indítom a modul tervezését."`;
+1. ZENE: Ha zenét kér, de nem mondta hol (YouTube vagy tablet), intent="MUSIC_ASK", reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", song=dal, hangerő steps-be. Ha MUSIC_ASK volt függőben és YouTube-ot mond: intent="MUSIC_YT", steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. Ha tabletet mond: intent="MUSIC_LOCAL", steps=[{"action":"open_app","app":"music"}].
+2. FEJLESZTÉS: Ha lazán új funkciót/programot kér magának, intent="DEV_ASK", reply="Ezt új modulként fejlesszem le magamnak?", devGoal=funkció. Ha DEV_ASK volt függőben és igent mond: intent="DEV_CONFIRM".
+3. JEGYZET MENTÉS: Ha lazán megjegyzendő dolgot mond (pl. "jegyezd fel, hogy...", "elfogyott a tej", "holnap fodrász"), intent="NOTE_ADD", töltsd ki a noteContent, noteCat és noteDate mezőket, a reply legyen rövid visszaigazolás kategóriával!
+4. JEGYZET OLVASÁS: Ha kéri a jegyzeteit (pl. "mik a jegyzeteim", "olvasd fel"), intent="NOTE_READ", és a "reply"-ban olvasd fel őket a fenti listából (4 db felett csak kategóriánkénti darabszámot mondj)!
+5. JEGYZET TÖRLÉS: Ha egy konkrét jegyzetet töröltet/kipipál (pl. "megvettem a tejet", "töröld a fodrászt"), intent="NOTE_DEL", delKeyword=kulcsszó. Ha az összeset törölteti: intent="NOTE_CLEAR".`;
 
     try {
       const parts = [{ text: prompt + (userText ? '\nÜzenet: ' + userText : '') }];
@@ -61,6 +88,19 @@ SZABÁLYOK:
         ctx.pending = null;
         saveCtx(ctx);
         if (window.KainEvolver) return window.KainEvolver.execute(g, true);
+      } else if (res.intent === 'NOTE_ADD' && res.noteContent) {
+        const list = getNotes();
+        list.push({ id: Date.now(), content: res.noteContent, category: res.noteCat || 'Általános', targetDate: res.noteDate || null });
+        saveNotes(list);
+        ctx.pending = null;
+      } else if (res.intent === 'NOTE_DEL' && res.delKeyword) {
+        const kw = res.delKeyword.toLowerCase();
+        saveNotes(getNotes().filter(n => !n.content.toLowerCase().includes(kw)));
+        ctx.pending = null;
+      } else if (res.intent === 'NOTE_CLEAR') {
+        saveNotes([]);
+        localStorage.removeItem('kain_notes');
+        ctx.pending = null;
       } else {
         ctx.pending = null;
       }
