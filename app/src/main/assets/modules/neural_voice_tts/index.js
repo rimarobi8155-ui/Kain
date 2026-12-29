@@ -1,6 +1,5 @@
 (function() {
   if (!window.KAIN_MODULES) window.KAIN_MODULES = {};
-  const TTS_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-flash'];
   let currentAudioCtx = null;
   let currentSource = null;
 
@@ -56,6 +55,8 @@
     if ('speechSynthesis' in window) {
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = 'hu-HU';
+      u.rate = 1.04;
+      u.pitch = 1.05;
       u.onend = () => { if (typeof window.onTtsState === 'function') window.onTtsState(false); };
       window.speechSynthesis.speak(u);
     }
@@ -75,29 +76,26 @@
     if (!apiKey) return fallbackLocalSpeak(clean);
 
     stopNeuralSpeech();
-    if (typeof setFaceState === 'function') setFaceState('thinking', 'Hang előkészítése...');
+    if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN beszél...');
 
-    for (const model of TTS_MODELS) {
-      try {
-        const url = ['https:/', 'generativelanguage' + '.googleapis.com', `v1beta/models/${model}:generateContent?key=`].join('/') + encodeURIComponent(apiKey);
-        const body = {
-          contents: [{ parts: [{ text: 'Mondd ki természetes, meleg, élőbeszédes magyar hangsúllyal: ' + clean }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
-          }
-        };
-        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        const d = await r.json();
-        const part = d?.candidates?.[0]?.content?.parts?.find(p => p.inlineData && p.inlineData.data);
-        if (r.ok && part && playPcm24k(part.inlineData.data)) return;
-      } catch (e) {}
-    }
+    try {
+      const url = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key='].join('/') + encodeURIComponent(apiKey);
+      const body = {
+        contents: [{ parts: [{ text: 'Mondd ki természetes, meleg, élőbeszédes magyar hangsúllyal: ' + clean }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
+        }
+      };
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json();
+      const part = d?.candidates?.[0]?.content?.parts?.find(p => p.inlineData && p.inlineData.data);
+      if (r.ok && part && playPcm24k(part.inlineData.data)) return;
+    } catch (e) {}
 
     fallbackLocalSpeak(clean);
   }
 
-  // A régi Android TTS hidak átirányítása az új neurális hangra (így sosem szólal meg egyszerre a kettő!)
   if (window.AndroidAudio) window.AndroidAudio.speak = speakNeural;
   if (window.KainAndroidBridge) window.KainAndroidBridge.speakText = speakNeural;
   window.speakResponse = speakNeural;
