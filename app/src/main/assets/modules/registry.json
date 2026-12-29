@@ -36,10 +36,11 @@
   },
   {
     "id": "system_builder",
-    "name": "KAIN V2 Rendszerépítő",
+    "name": "Rendszer Építő",
     "description": "Felépíti KAIN tiszta, szétválasztott másolatát a KAIN_V2 mappába.",
     "path": "app/src/main/assets/modules/system_builder/index.js",
+    "testPath": "app/src/main/assets/modules/system_builder/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 14:54:00"
+    "updated": "2026. 12. 29. 15:12:20"
   }
 ]
