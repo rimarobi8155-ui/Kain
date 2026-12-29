@@ -37,10 +37,10 @@
   {
     "id": "system_builder",
     "name": "Rendszerépítő és V2 Élesítő",
-    "description": "Felépíti KAIN másolatát a KAIN_V2 mappába, és kezeli a V2 verzió élesítését, fájlok átmásolását, valamint a régi modulok törlését.",
+    "description": "Felépíti KAIN másolatát a KAIN_V2 mappába, és kezeli a V2 verzió élesítését a window.sendCmd kapcsolaton keresztül.",
     "path": "app/src/main/assets/modules/system_builder/index.js",
     "testPath": "app/src/main/assets/modules/system_builder/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 15:48:20"
+    "updated": "2026. 12. 29. 15:52:34"
   }
 ]
