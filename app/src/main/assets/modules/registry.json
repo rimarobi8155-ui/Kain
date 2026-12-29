@@ -25,5 +25,14 @@
     "testPath": "app/src/main/assets/modules/voice_notes_manager/test.js",
     "active": true,
     "updated": "2026. 12. 29. 7:17:24"
+  },
+  {
+    "id": "voice_notes_local_playback_fix",
+    "name": "Hangjegyzet Helyi Felolvasó Modul",
+    "description": "Elkapja a hanggal diktált jegyzeteket és visszaolvasási kéréseket, és közvetlenül a saját memóriájából olvassa fel őket ahelyett, hogy az AI-hoz fordulna.",
+    "path": "app/src/main/assets/modules/voice_notes_local_playback_fix/index.js",
+    "testPath": "app/src/main/assets/modules/voice_notes_local_playback_fix/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 7:24:35"
   }
 ]
