@@ -1,29 +1,37 @@
 [
   {
     "id": "ui_hud",
-    "name": "HUD Felhasználói Felület",
-    "description": "Elrejti a #digitalClock elemet a fejlécből.",
+    "name": "Felület és Jelvények",
+    "description": "Elrejti a digitális órát és kezeli a felső jelvényeket.",
     "path": "app/src/main/assets/modules/ui_hud/index.js",
     "testPath": "app/src/main/assets/modules/ui_hud/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 14:16:15"
+    "updated": "2026. 12. 29. 14:25:00"
   },
   {
     "id": "voice_engine",
-    "name": "Természetes Magyar Hang Motor",
-    "description": "Természetesebb magyar női hangot állít be a TTS motorban, és újranyitja az AndroidAudio mikrofont a TTS lejátszás befejezése után.",
+    "name": "Hang és Folyamatos Beszélgetés",
+    "description": "Természetes magyar női hang és folyamatos beszélgetés ciklus.",
     "path": "app/src/main/assets/modules/voice_engine/index.js",
     "testPath": "app/src/main/assets/modules/voice_engine/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 14:18:02"
+    "updated": "2026. 12. 29. 14:25:00"
   },
   {
     "id": "smart_notes",
-    "name": "Intelligens Jegyzetek",
-    "description": "Jegyzetek kezelése a KainMemory-ban kategóriával és céldátummal, window.KainNotes API biztosítása, valamint napi reggeli emlékeztető olvasás 6 és 11 óra között.",
+    "name": "Okos Jegyzetelő és Emlékeztető",
+    "description": "Kategorizált jegyzetek és automatikus reggeli emlékeztető.",
     "path": "app/src/main/assets/modules/smart_notes/index.js",
     "testPath": "app/src/main/assets/modules/smart_notes/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 14:19:55"
+    "updated": "2026. 12. 29. 14:25:00"
+  },
+  {
+    "id": "intent_brain",
+    "name": "Központi Szándék-értelmező Agy",
+    "description": "Egykörös laza beszédértés, visszakérdezés és modul-összekapcsolás.",
+    "path": "app/src/main/assets/modules/intent_brain/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 14:25:00"
   }
 ]
