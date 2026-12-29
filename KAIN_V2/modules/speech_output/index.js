@@ -1,68 +1,21 @@
-(function() {
-    '4strict';
-
-    if (!window.speechSynthesis) {
-        console.warn('AIN V2 (speech_output): A SpeechSynthesis API nem támogatott ebben a böngészőben.');
-        return;
+(function(){
+  window.stopKainSpeech = () => { window._kainIsSpeaking = false; if ('speechSynthesis' in window) window.speechSynthesis.cancel(); try { if (window.AndroidAudio && window.AndroidAudio.stopSpeaking) window.AndroidAudio.stopSpeaking(); } catch(e){} if (typeof setFaceState==='function') setFaceState(null,'Koppints a beszédhez'); };
+  window.onTtsState = (s) => { window._kainIsSpeaking = !!s; if (typeof setFaceState==='function') setFaceState(s?'speaking':null, s?'KAIN beszél...':'Koppints a beszédhez'); if (!s && window.KainVoiceLoop) window.KainVoiceLoop.next(); };
+  window.speakResponse = (txt) => {
+    const clean = String(txt||'').replace(/\[STEPS:[\s\S]*?\]/g,'').replace(/[*_#`]/g,'').trim();
+    if (!clean) return;
+    window.stopKainSpeech();
+    if ('speechSynthesis' in window) {
+      const vs = window.speechSynthesis.getVoices() || [];
+      const hu = vs.find(v => v.lang.toLowerCase().includes('hu') && /female|női|google|samsung/i.test(v.name)) || vs.find(v => v.lang.toLowerCase().includes('hu'));
+      const u = new SpeechSynthesisUtterance(clean);
+      if (hu) u.voice = hu; u.lang = 'hu-HU'; u.rate = 1.03; u.pitch = 1.07;
+      u.onstart = () => window.onTtsState(true);
+      u.onend = () => window.onTtsState(false);
+      u.onerror = () => window.onTtsState(false);
+      window.speechSynthesis.speak(u);
+      return;
     }
-
-    let hungarianVoice = null;
-
-    function loadVoices() {
-        const voices = window.speechSynthesis.getVoices();
-        
-        hungarianVoice = voices.find(voice => 
-            voice.lang.startsWith('hu') && 
-            (voice.name.toLowerCase().includes('female') || 
-             voice.name.toLowerCase().includes('női') || 
-             voice.name.toLowerCase().includes('zsuzsanna') ||
-             voice.name.toLowerCase().includes('erika') ||
-             voice.name.toLowerCase().includes('google magyar'))
-        ) || voices.find(voice => voice.lang.startsWith('hu'));
-    }
-
-    loadVoices();
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-        window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-
-    window.onTtsState = function(speaking) {
-        if (typeof window.setFaceState === 'function') {
-            try {
-                window.setFaceState(speaking ? 'speaking' : 'idle');
-            } catch (e) {
-                console.error('KAIN V2 (speech_output): Hiba a setFaceState hívásakor:', e);
-            }
-        }
-    };
-
-    window.speakResponse = function(text) {
-        if (!text) return;
-
-        window.speechSynthesis.cancel();
-
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'hu-HU';
-        utterance.rate = 1.0;
-        utterance.pitch = 1.1; 
-
-        if (hungarianVoice) {
-            utterance.voice = hungarianVoice;
-        }
-
-        utterance.onstart = function() {
-            window.onTtsState(true);
-        };
-
-        utterance.onend = function() {
-            window.onTtsState(false);
-        };
-
-        utterance.onerror = function(event) {
-            console.error('KAIN V2 (speech_output): TTS hiba:', event);
-            window.onTtsState(false);
-        };
-
-        window.speechSynthesis.speak(utterance);
-    };
+    if (window.AndroidAudio && window.AndroidAudio.speak) { window.onTtsState(true); window.AndroidAudio.speak(clean); }
+  };
 })();
