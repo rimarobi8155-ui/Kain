@@ -1,6 +1,6 @@
 (function() {
-  const clock = document.querySelector('#digitalClock');
-  if (clock) {
-    clock.style.display = 'none';
-  }
+    var clockElement = document.getElementById('digitalClock');
+    if (clockElement) {
+        clockElement.style.display = 'none';
+    }
 })();
