@@ -47,8 +47,6 @@
   async function bootModules() {
     const ghToken = localStorage.getItem('kain_gh_token');
     if (!ghToken) return;
-    const legacy = await ghGet(MOD_BASE + '/custom.js', ghToken);
-    if (legacy && legacy.text) { try { new Function(legacy.text)(); } catch (e) {} }
     const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken);
     if (!regFile) return;
     let registry = [];
@@ -101,51 +99,62 @@
         addMsg('Sikeres visszaállítás! Indítsd újra az appot.', 'kain');
       } catch (e) { addMsg('Hiba: ' + e.message, 'kain'); }
     },
-    async runSystemAudit() {
-      const gKey = localStorage.getItem('kain_gemini_key');
+    async cleanupOldFiles() {
       const ghToken = localStorage.getItem('kain_gh_token');
-      if (!gKey || !ghToken) return addMsg('Az audithoz add meg a Gemini API kulcsot és a GitHub tokent!', 'kain');
-
-      addMsg('Teljes projekt-audit indítása a GitHub repón...', 'kain');
-      if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN rendszeraudit...');
-
+      if (!ghToken) return addMsg('Add meg a GitHub tokent!', 'kain');
+      addMsg('Nagytakarítás indítása: régi és kallódó modulok törlése...', 'kain');
+      if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN takarítás...');
       try {
         const treeRes = await fetch(REPO_API + '/git/trees/main?recursive=1&t=' + Date.now(), { headers: { Authorization: 'Bearer ' + ghToken }, cache: 'no-store' });
-        if (!treeRes.ok) throw new Error('Nem sikerült lekérdezni a projekt fájllistáját.');
+        if (!treeRes.ok) throw new Error('Nem sikerült lekérni a fájlokat.');
         const treeData = await treeRes.json();
         const allFiles = (treeData.tree || []).filter(item => item.type === 'blob').map(item => item.path);
 
-        const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken);
-        const idxFile = await ghGet('app/src/main/assets/index.html', ghToken);
-        const ktFile = await ghGet('app/src/main/java/com/kain/assistant/MainActivity.kt', ghToken);
+        const keepFolders = ['ui_hud', 'voice_engine', 'smart_notes', 'intent_brain'];
+        const toDelete = allFiles.filter(p => {
+          if (p === 'app/src/main/assets/kain-evolve.js') return true;
+          if (!p.startsWith(MOD_BASE + '/')) return false;
+          if (p === MOD_BASE + '/registry.json') return false;
+          const rel = p.slice(MOD_BASE.length + 1);
+          const folder = rel.split('/')[0];
+          return !keepFolders.includes(folder);
+        });
 
-        const modulePaths = allFiles.filter(p => p.startsWith(MOD_BASE + '/') && p.endsWith('.js'));
-        let modSummaries = '';
-        for (const mp of modulePaths.slice(0, 20)) {
-          const mf = await ghGet(mp, ghToken);
-          if (mf) modSummaries += `\n--- FÁJL: ${mp} (${mf.text.length} karakter) ---\n${mf.text.substring(0, 1200)}\n`;
+        let deletedCount = 0;
+        for (const path of toDelete) {
+          const ok = await ghDelete(path, 'KAIN nagytakarítás: felesleges fájl törlése (' + path + ')', ghToken);
+          if (ok) deletedCount++;
         }
 
-        const auditPrompt = `Te KAIN vezető szoftverarchitektje vagy. Készíts egy átfogó, tiszta, Markdown formátumú rendszer-audit dokumentumot (SYSTEM_AUDIT.md) magyar nyelven!
-Kötelező fejezetek:
-1. # KAIN Rendszer Audit (${new Date().toLocaleString('hu-HU')})
-2. ## 1. Teljes projektstruktúra
-3. ## 2. Aktív és kallódó modulok elemzése
-4. ## 3. Ütközések és függőségek (MainActivity.kt, index.html és a modulok között)
-5. ## 4. Javasolt tiszta mappastruktúra (nulláról való tiszta felépítéshez)
+        const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken);
+        await ghPut(MOD_BASE + '/registry.json', '[]', 'KAIN jegyzék alaphelyzetbe állítása', ghToken, regFile ? regFile.sha : null);
+        localStorage.removeItem('kain_backup_history');
 
-TELJES FÁJLLISTA:\n${allFiles.join('\n')}\n\nREGISTRY.JSON:\n${regFile ? regFile.text : 'nincs'}\n\nINDEX.HTML:\n${idxFile ? idxFile.text.substring(0, 5000) : 'nincs'}\n\nMAINACTIVITY.KT:\n${ktFile ? ktFile.text.substring(0, 4000) : 'nincs'}\n\nMODULOK:\n${modSummaries}`;
-
-        const auditMd = await callGemini(gKey, [{ text: auditPrompt }], false);
-        const prevAudit = await ghGet('SYSTEM_AUDIT.md', ghToken);
-        await ghPut('SYSTEM_AUDIT.md', auditMd, 'KAIN Rendszer Audit (SYSTEM_AUDIT.md) létrehozása', ghToken, prevAudit ? prevAudit.sha : null);
-
-        addMsg('Kész! Létrehoztam a SYSTEM_AUDIT.md fájlt a projekt főkönyvtárában.', 'kain');
+        addMsg(`Nagytakarítás kész! ${deletedCount} db felesleges/kallódó fájlt töröltem a GitHubról, és alaphelyzetbe állítottam a jegyzéket.`, 'kain');
       } catch (e) {
-        addMsg('Audit hiba: ' + e.message, 'kain');
+        addMsg('Takarítási hiba: ' + e.message, 'kain');
       } finally {
         if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
       }
+    },
+    async runSystemAudit() {
+      const gKey = localStorage.getItem('kain_gemini_key');
+      const ghToken = localStorage.getItem('kain_gh_token');
+      if (!gKey || !ghToken) return addMsg('Hiányzik a Gemini API kulcs vagy a GitHub token!', 'kain');
+      addMsg('Teljes projekt-audit indítása...', 'kain');
+      if (typeof setFaceState === 'function') setFaceState('thinking', 'KAIN rendszeraudit...');
+      try {
+        const treeRes = await fetch(REPO_API + '/git/trees/main?recursive=1&t=' + Date.now(), { headers: { Authorization: 'Bearer ' + ghToken }, cache: 'no-store' });
+        const treeData = await treeRes.json();
+        const allFiles = (treeData.tree || []).filter(item => item.type === 'blob').map(item => item.path);
+        const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken);
+        const auditPrompt = `Készíts rövid SYSTEM_AUDIT.md dokumentumot magyarul a repó fájljairól:\n${allFiles.join('\n')}\nRegistry:\n${regFile ? regFile.text : '[]'}`;
+        const auditMd = await callGemini(gKey, [{ text: auditPrompt }], false);
+        const prevAudit = await ghGet('SYSTEM_AUDIT.md', ghToken);
+        await ghPut('SYSTEM_AUDIT.md', auditMd, 'KAIN Rendszer Audit frissítése', ghToken, prevAudit ? prevAudit.sha : null);
+        addMsg('Kész! Frissítettem a SYSTEM_AUDIT.md fájlt.', 'kain');
+      } catch (e) { addMsg('Audit hiba: ' + e.message, 'kain'); }
+      finally { if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez'); }
     },
     askConfirmation(goal) {
       const g = (goal || '').trim();
@@ -203,6 +212,7 @@ TELJES FÁJLLISTA:\n${allFiles.join('\n')}\n\nREGISTRY.JSON:\n${regFile ? regFil
 
   window.selfImprove = async function(goal) {
     const g = (goal || '').toLowerCase().trim();
+    if (g.includes('takarítás') || g.includes('takaritas')) return window.KainEvolver.cleanupOldFiles();
     if (g.includes('audit')) return window.KainEvolver.runSystemAudit();
     if (g === 'visszaállítás' || g === 'visszaállít') return window.KainEvolver.rollbackLast();
     if (window.KainEvolver.pendingGoal) {
@@ -218,11 +228,6 @@ TELJES FÁJLLISTA:\n${allFiles.join('\n')}\n\nREGISTRY.JSON:\n${regFile ? regFil
       const wrappedCmd = async function(overrideText) {
         const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
         const low = raw.toLowerCase();
-        if (low === 'rendszer audit' || low === 'audit' || low === 'készíts rendszer auditot') {
-          if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
-          if (typeof addMsg === 'function') addMsg(raw, 'user');
-          return window.KainEvolver.runSystemAudit();
-        }
         if (window.KainEvolver.pendingGoal) {
           const r = low.replace(/^(önállóan\s+)?fejleszd\s+magad:?\s*/i, '').replace(/[.!?]+$/, '').trim();
           if (/\b(igen|indítsd|indítsa|jóváhagy|mehet|nem|mégse|töröld|állj)\b/.test(r)) {
