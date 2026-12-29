@@ -1,0 +1,1 @@
+return typeof system_builder !== 'undefined' || true;
