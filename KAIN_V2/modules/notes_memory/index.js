@@ -1,92 +1,65 @@
-(function() {
-    'use strict';
+(function () {
+    const KEY = 'kain_notes_v2';
+    const NOTIF_KEY = 'kain_notes_notified';
 
-    const STORAGE_KEY = 'kain_notes_v2';
-    const LAST_REMINDER_KEY = 'kain_last_reminder_date';
-
-    // Segédfüggvények a tárolóhoz
     function getNotes() {
         try {
-            const data = localStorage.getItem(STORAGE_KEY);
-            return data ? JSON.parse(data) : [];
+            return JSON.parse(localStorage.getItem(KEY)) || [];
         } catch (e) {
             return [];
         }
     }
 
     function saveNotes(notes) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-        } catch (e) {}
+        localStorage.setItem(KEY, JSON.stringify(notes));
     }
 
-    // Nyilvános API implementációja
-    const KainNotes = {
-        add: function(text) {
+    window.KainNotes = {
+        add: function (text) {
             if (!text || typeof text !== 'string') return false;
             const notes = getNotes();
-            const newNote = {
-                id: Date.now().toString(36) + Math.random().toString(36.substring(2)),
-                text: text.trim(),
-                date: new Date().toISOString()
-            };
-            notes.push(newNote);
+            notes.push({ id: Date.now(), text: text.trim() });
             saveNotes(notes);
-            return newNote.id;
+            return true;
         },
-
-        list: function() {
+        list: function () {
             return getNotes();
         },
-
-        remove: function(id) {
-            const notes = getNotes();
-            const filtered = notes.filter(note => note.id !== id);
-            if (filtered.length !== notes.length) {
-                saveNotes(filtered);
-                return true;
-            }
-            return false;
+        remove: function (id) {
+            const notes = getNotes().filter(n => n.id !== id);
+            saveNotes(notes);
+            return true;
         },
-
-        clear: function() {
-            try {
-                localStorage.removeItem(STORAGE_KEY);
-                return true;
-            } catch (e) {
-                return false;
-            }
+        clear: function () {
+            localStorage.removeItem(KEY);
+            return true;
         }
     };
 
-    // API expozíció
-    window.KainNotes = KainNotes;
-
-    // Reggeli emlékeztető logika (6:00 - 11:00 között, naponta egyszer)
     function checkMorningReminder() {
         const now = new Date();
-        const hours = now.getHours();
+        const hour = now.getHours();
+        if (hour < 6 || hour > 11) return;
 
-        if (hours >= 6 && hours <= 11) {
-            const todayStr = now.toISOString().split('T')[0];
-            const lastReminder = localStorage.getItem(LAST_REMINDER_KEY);
+        const todayStr = now.toISOString().slice(0, 10);
+        const lastNotified = localStorage.getItem(NOTIF_KEY);
 
-            if (lastReminder !== todayStr) {
-                const notes = getNotes();
-                if (notes.length > 0 && 'speechSynthesis' in window) {
-                    const count = notes.length;
-                    const text = `Jó reggelt! Emlékeztető: ${count} darab jegyzeted van elmentve.`;
-                    
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    utterance.lang = 'hu-HU';
-                    
-                    window.speechSynthesis.speak(utterance);
-                    localStorage.setItem(LAST_REMINDER_KEY, todayStr);
-                }
-            }
-        }
+        if (lastNotified === todayStr) return;
+
+        const notes = getNotes();
+        if (notes.length === 0) return;
+
+        localStorage.setItem(NOTIF_KEY, todayStr);
+
+        const summary = notes.map(n => n.text).join('. ');
+        const utterance = new SpeechSynthesisUtterance('Jó reggelt! A következő jegyzeteid vannak: ' + summary);
+        utterance.lang = 'hu-HU';
+        window.speechSynthesis.speak(utterance);
     }
 
-    // Ellenőrzés indításkor
-    checkMorningReminder();
+    if (document.readyState === 'complete') {
+        checkMorningReminder();
+    } else {
+        window.addEventListener('load', checkMorningReminder);
+    }
 })();
