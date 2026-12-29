@@ -1,1 +1,1 @@
-return typeof AudioInputModule !== 'undefined' && typeof AudioInputModule.handleVoiceResponse === 'function';
+return typeof window.KainAudioInput !== 'undefined';
