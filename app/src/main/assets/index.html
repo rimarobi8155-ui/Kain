@@ -1,244 +1,3 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KAIN AI</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-  body { background: #0A0D12; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: env(safe-area-inset-top, 20px) 14px calc(env(safe-area-inset-bottom, 28px) + 70px); overflow: hidden; }
-  .header { display: flex; justify-content: space-between; align-items: center; z-index: 10; }
-  .header-right { display: flex; align-items: center; gap: 8px; }
-  .title { font-size: 18px; font-weight: 700; letter-spacing: 2px; color: #38BDF8; }
-  .status { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #94A3B8; }
-  .status.ok { color: #34D399; border-color: #065F46; }
-  .clear-btn { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #F43F5E; cursor: pointer; display: none; }
-  .clear-btn:hover { background: #1E293B; }
-  
-  /* Digitális óra stílus a jobb sarokhoz */
-  .digital-clock { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #38BDF8; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
-  
-  .chat { flex: 1; overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; max-height: 15vh; padding-right: 4px; }
-  .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-break: break-word; }
-  .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
-  .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
-  .msg-img { max-width: 150px; max-height: 150px; border-radius: 8px; margin-top: 6px; display: block; object-fit: cover; }
-  
-  .center-face-container {
-    flex: 1.2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    width: 100%;
-    margin: 4px 0;
-  }
-  
-  /* HOLOGRAFIKUS ARC */
-  .digital-face {
-    width: min(80vw, 300px);
-    height: min(80vw, 300px);
-    max-width: 300px;
-    max-height: 300px;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    cursor: pointer;
-    overflow: hidden;
-    mix-blend-mode: screen;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    animation: head-idle 4s ease-in-out infinite;
-    filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.6));
-  }
-
-  .digital-face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    mix-blend-mode: screen;
-    filter: contrast(1.4) brightness(0.92);
-    mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%);
-  }
-
-  /* ÉLETHŰ PISLOGÁS (SZEMHÉJ RÉTEGEK) */
-  .eyelid {
-    position: absolute;
-    top: 48.5%;
-    width: 10%;
-    height: 24px;
-    background: rgba(10, 13, 18, 0.95);
-    filter: blur(3px);
-    border-radius: 50%;
-    transform: translate(-50%, -50%) scaleY(0);
-    z-index: 5;
-    pointer-events: none;
-    animation: blink-anim 4.5s infinite ease-in-out;
-  }
-  .eyelid.left { left: 38.5%; }
-  .eyelid.right { right: 38.5%; transform: translate(50%, -50%) scaleY(0); }
-
-  @keyframes blink-anim {
-    0%, 94%, 98%, 100% { transform: translate(-50%, -50%) scaleY(0); opacity: 0; }
-    96% { transform: translate(-50%, -50%) scaleY(1.4); opacity: 1; }
-  }
-  .eyelid.right {
-    animation: blink-anim-right 4.5s infinite ease-in-out;
-  }
-  @keyframes blink-anim-right {
-    0%, 94%, 98%, 100% { transform: translate(50%, -50%) scaleY(0); opacity: 0; }
-    96% { transform: translate(50%, -50%) scaleY(1.4); opacity: 1; }
-  }
-
-  /* SÖTÉT BELSŐ SZÁJÜREG (BESZÉD) */
-  .holo-mouth {
-    position: absolute;
-    top: 66.5%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 11%;
-    height: 4.2%;
-    background: #040911;
-    border-radius: 50%;
-    box-shadow: 0 0 10px #22D3EE;
-    border-bottom: 2px solid #67E8F9;
-    opacity: 0;
-    z-index: 15;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-
-  .digital-face.speaking .holo-mouth {
-    opacity: 1;
-    animation: mouth-talk 0.22s infinite alternate ease-in-out;
-  }
-
-  @keyframes mouth-talk {
-    0% {
-      transform: translateX(-50%) scaleY(0.2);
-    }
-    100% {
-      transform: translateX(-50%) scaleY(1.1);
-    }
-  }
-
-  .digital-face:hover {
-    filter: drop-shadow(0 0 25px rgba(34, 211, 238, 0.8));
-    transform: scale(1.02);
-  }
-
-  .digital-face.listening {
-    filter: drop-shadow(0 0 30px rgba(52, 211, 153, 0.9));
-    animation: face-listening 1.5s infinite ease-in-out;
-  }
-
-  .digital-face.thinking {
-    filter: drop-shadow(0 0 25px rgba(6, 182, 212, 0.8));
-    animation: face-thinking 2s infinite ease-in-out;
-  }
-
-  .digital-face.speaking {
-    filter: drop-shadow(0 0 35px rgba(45, 212, 191, 0.95));
-    animation: face-speaking 0.4s infinite alternate ease-in-out;
-  }
-
-  .face-status-text {
-    position: absolute;
-    bottom: -37px;
-    font-size: 11px;
-    font-weight: 500;
-    color: #94A3B8;
-    letter-spacing: 1px;
-    text-align: center;
-    width: 100%;
-    transition: color 0.3s;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-  }
-
-  @keyframes head-idle {
-    0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-6px) scale(1.01); }
-  }
-
-  @keyframes face-listening {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.04); }
-  }
-
-  @keyframes face-thinking {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    33% { transform: rotate(-1.5deg) scale(1.02); }
-    66% { transform: rotate(1.5deg) scale(1.02); }
-  }
-
-  @keyframes face-speaking {
-    0% { transform: scale(1); }
-    100% { transform: scale(1.05); }
-  }
-
-  .controls { display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 10; margin-bottom: 10px; }
-  .input-row { width: 100%; display: flex; gap: 8px; position: relative; }
-  input { flex: 1; background: #131822; border: 1px solid #1E293B; border-radius: 12px; padding: 10px 14px; color: #FFF; font-size: 14px; outline: none; }
-  button.send { background: #38BDF8; color: #0A0D12; border: none; border-radius: 12px; padding: 0 16px; font-weight: 700; font-size: 14px; cursor: pointer; }
-  .actions-row { display: flex; gap: 6px; width: 100%; }
-  .chip { flex: 1; background: #131822; border: 1px solid #1E293B; color: #94A3B8; padding: 7px 4px; border-radius: 10px; font-size: 11px; text-align: center; cursor: pointer; }
-  
-  /* Képfeltöltés / Előnézet stílusok */
-  .attach-btn { background: #131822; border: 1px solid #1E293B; border-radius: 12px; width: 44px; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; color: #38BDF8; }
-  .attach-btn:hover { background: #1E293B; }
-  .image-preview-container { display: none; position: absolute; bottom: 52px; left: 0; background: #131822; border: 1px solid #1E293B; padding: 6px; border-radius: 10px; align-items: center; gap: 8px; z-index: 20; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-  .image-preview-container.active { display: flex; }
-  .image-preview-container img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
-  .remove-img-btn { background: #F43F5E; color: #FFF; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-</style>
-</head>
-<body>
-  <div class="header">
-    <div class="title">KAIN // CORE</div>
-    <div class="header-right">
-      <div id="digitalClock" class="digital-clock">00:00:00</div>
-      <button class="clear-btn" onclick="clearChat()">🗑️ Törlés</button>
-      <div id="accStatus" class="status">Híd ellenőrzése...</div>
-    </div>
-  </div>
-
-  <div id="chat" class="chat">
-    <div class="msg kain">Sikeresen továbbfejlesztettem magam</div>
-  </div>
-
-  <div class="center-face-container">
-    <div id="digitalFace" class="digital-face" onclick="toggleVoice()">
-      <img src="image_f42f1abc.jpg" alt="KAIN Avatar">
-      <!-- Pislogó szemhéj rétegek -->
-      <div class="eyelid left"></div>
-      <div class="eyelid right"></div>
-      <!-- Beszéd közben mozgó száj -->
-      <div class="holo-mouth"></div>
-      <div id="faceStatusText" class="face-status-text">Koppints a beszédhez</div>
-    </div>
-  </div>
-
-  <div class="controls">
-    <div class="actions-row">
-      <div class="chip" onclick="openAccSettings()">⚙️ Kisegítő engedély</div>
-      <div class="chip" onclick="setApiKey()">🔑 Gemini API kulcs</div>
-      <div class="chip" onclick="setGhToken()">🐙 GitHub Token</div>
-    </div>
-    <div class="input-row">
-      <div id="imagePreviewContainer" class="image-preview-container">
-        <img id="imagePreviewThumb" src="" alt="Előnézet">
-        <button class="remove-img-btn" onclick="clearAttachedImage()">✕</button>
-      </div>
-      <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileSelect(event)">
-      <div class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Kép csatolása">📎</div>
-      <input id="cmdInput" type="text" placeholder="Írj parancsot a KAIN-nak..." onkeydown="if(event.key==='Enter') sendCmd()">
-      <button class="send" onclick="sendCmd()">Küldés</button>
-    </div>
-  </div>
-
 <script>
   const chat = document.getElementById('chat');
   const accStatus = document.getElementById('accStatus');
@@ -247,42 +6,31 @@
   const faceStatusText = document.getElementById('faceStatusText');
   const imagePreviewContainer = document.getElementById('imagePreviewContainer');
   const imagePreviewThumb = document.getElementById('imagePreviewThumb');
-  const digitalClock = document.getElementById('digitalClock');
-
-  // Digitális óra frissítése
-  function updateClock() {
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    if (digitalClock) {
-      digitalClock.textContent = `${hours}:${minutes}:${seconds}`;
-    }
-  }
-  setInterval(updateClock, 1000);
-  updateClock();
 
   let attachedImageBase64 = null;
   let attachedImageMimeType = null;
+  let isRecording = false;
 
-  // Képkezelés és Vágólap (Paste) támogatás
-  function handleFileSelect(event) {
-    const file = event.target.files[0];
-    if (file) processImageFile(file);
-  }
-
-  function processImageFile(file) {
-    if (!file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      compressImage(e.target.result, 800, 0.8, function(compressedBase64, mimeType) {
-        attachedImageBase64 = compressedBase64;
-        attachedImageMimeType = mimeType;
-        imagePreviewThumb.src = 'data:' + mimeType + ';base64,' + compressedBase64;
+  function handleFileSelect(e) {
+    const f = e.target.files[0];
+    if (!f || !f.type.startsWith('image/')) return;
+    const r = new FileReader();
+    r.onload = (ev) => {
+      const img = new Image();
+      img.src = ev.target.result;
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const w = Math.min(img.width, 800);
+        c.width = w;
+        c.height = Math.round(img.height * (w / img.width));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        attachedImageMimeType = 'image/jpeg';
+        attachedImageBase64 = c.toDataURL('image/jpeg', 0.8).split(',')[1];
+        imagePreviewThumb.src = 'data:image/jpeg;base64,' + attachedImageBase64;
         imagePreviewContainer.classList.add('active');
-      });
+      };
     };
-    reader.readAsDataURL(file);
+    r.readAsDataURL(f);
   }
 
   function clearAttachedImage() {
@@ -293,80 +41,19 @@
     document.getElementById('fileInput').value = '';
   }
 
-  function compressImage(dataUrl, maxWidth, quality, callback) {
-    const img = new Image();
-    img.src = dataUrl;
-    img.onload = function() {
-      let canvas = document.createElement('canvas');
-      let width = img.width;
-      let height = img.height;
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
-      }
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
-      const mimeType = 'image/jpeg';
-      const compressedDataUrl = canvas.toDataURL(mimeType, quality);
-      const base64Data = compressedDataUrl.split(',')[1];
-      callback(base64Data, mimeType);
-    };
-  }
-
-  // Vágólapról történő beillesztés figyelése (Android ViewCompat / WebView paste támogatás)
-  cmdInput.addEventListener('paste', function(e) {
-    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf('image') !== -1) {
-        const blob = items[i].getAsFile();
-        if (blob) {
-          e.preventDefault();
-          processImageFile(blob);
-          break;
-        }
-      }
-    }
-  });
-
   function addMsg(text, who, imgSrc = null) {
-    // [STEPS: ...] blokk vagy ```json [ ... ] ``` blokk kiszűrése és átadása a window.AndroidAudio.executeMultiStep függvénynek
-    let hasSpecialBlock = false;
+    let hasSteps = false;
     if (who === 'kain' && text) {
-      // 1. Ellenőrzés: [STEPS: ...]
       const stepsRegex = /\[\s*STEPS:\s*(\[\s*\{.*?\}\s*\])\s*\]/is;
-      let match = text.match(stepsRegex);
-      if (match && match[1]) {
+      const m = text.match(stepsRegex);
+      if (m && m[1]) {
         try {
-          const jsonSteps = JSON.parse(match[1]);
-          if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
-            window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
-          }
-          hasSpecialBlock = true;
-        } catch (e) {
-          console.error("Hiba a multi-step JSON feldolgozásakor:", e);
-        }
+          if (window.AndroidAudio && window.AndroidAudio.executeMultiStep) window.AndroidAudio.executeMultiStep(m[1]);
+          hasSteps = true;
+        } catch (e) {}
         text = text.replace(stepsRegex, '').trim();
       }
-
-      // 2. Ellenőrzés: ```json [ ... ] ```
-      const jsonBlockRegex = /```\s*json\s*(\[\s*\{.*?\}\s*\])\s*```/is;
-      match = text.match(jsonBlockRegex);
-      if (match && match[1]) {
-        try {
-          const jsonSteps = JSON.parse(match[1]);
-          if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
-            window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
-          }
-          hasSpecialBlock = true;
-        } catch (e) {
-          console.error("Hiba a JSON tömb blokk feldolgozásakor:", e);
-        }
-        text = text.replace(jsonBlockRegex, '').trim();
-      }
     }
-
     const div = document.createElement('div');
     div.className = 'msg ' + who;
     div.textContent = text;
@@ -378,466 +65,77 @@
     }
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
-
-    // Ha tartalmazott speciális blokkot, NE hívja meg a speakResponse függvényt!
-    if (who === 'kain' && hasSpecialBlock) {
-      return;
-    }
-
-    // Normál esetben meghívjuk a speakResponse-t (ha KAIN üzenet)
-    if (who === 'kain' && typeof speakResponse === 'function') {
-      speakResponse(text);
-    }
-  }
-
-  function clearChat() {
-    chat.innerHTML = '';
-    addMsg('Sikeresen továbbfejlesztettem magam', 'kain');
+    if (who === 'kain' && !hasSteps && typeof window.speakResponse === 'function') window.speakResponse(text);
   }
 
   function refreshBridge() {
-    if (window.KainAndroidBridge || window.AndroidAudio) {
-      try {
-        const connected = window.KainAndroidBridge ? window.KainAndroidBridge.isAccessibilityConnected() : true;
-        accStatus.textContent = connected ? '● Híd aktív' : '○ Híd kikapcsolva';
-        accStatus.className = connected ? 'status ok' : 'status';
-      } catch (e) {
-        accStatus.textContent = '● Híd kész';
-        accStatus.className = 'status ok';
-      }
-    } else {
-      accStatus.textContent = 'Web mód';
-    }
+    const ok = (window.KainAndroidBridge && window.KainAndroidBridge.isAccessibilityConnected) ? window.KainAndroidBridge.isAccessibilityConnected() : !!window.AndroidAudio;
+    accStatus.textContent = ok ? '● Híd aktív' : '○ Híd kikapcsolva';
+    accStatus.className = ok ? 'status ok' : 'status';
   }
   setInterval(refreshBridge, 2000);
   refreshBridge();
 
-  function openAccSettings() {
-    if (window.KainAndroidBridge && window.KainAndroidBridge.openAccessibilitySettings) {
-      window.KainAndroidBridge.openAccessibilitySettings();
-    } else {
-      addMsg('Nyisd meg a Beállítások -> Kisegítő lehetőségek -> KAIN menüt.', 'kain');
-    }
-  }
+  function openAccSettings() { if (window.KainAndroidBridge && window.KainAndroidBridge.openAccessibilitySettings) window.KainAndroidBridge.openAccessibilitySettings(); }
+  function setApiKey() { const k = prompt('Google Gemini API kulcs:', localStorage.getItem('kain_gemini_key') || ''); if (k !== null) { localStorage.setItem('kain_gemini_key', k.trim()); addMsg('Gemini API kulcs elmentve.', 'kain'); } }
+  function setGhToken() { const t = prompt('GitHub Token:', localStorage.getItem('kain_gh_token') || ''); if (t !== null) { localStorage.setItem('kain_gh_token', t.trim()); addMsg('GitHub Token elmentve.', 'kain'); } }
+  function setFaceState(state, text) { digitalFace.classList.remove('listening', 'thinking', 'speaking'); if (state) digitalFace.classList.add(state); if (text) faceStatusText.textContent = text; }
 
-  function setApiKey() {
-    const current = localStorage.getItem('kain_gemini_key') || '';
-    const key = prompt('Add meg a Google Gemini API kulcsodat:', current);
-    if (key !== null) {
-      localStorage.setItem('kain_gemini_key', key.trim());
-      addMsg('Gemini API kulcs elmentve.', 'kain');
-    }
-  }
-  function setGhToken() {
-    const t = prompt('Add meg a GitHub Tokenedet:', localStorage.getItem('kain_gh_token') || '');
-    if (t !== null) { localStorage.setItem('kain_gh_token', t.trim()); addMsg('GitHub Token elmentve.', 'kain'); }
-  }
-
-  function setFaceState(state, text) {
-    digitalFace.classList.remove('listening', 'thinking', 'speaking');
-    if (state) digitalFace.classList.add(state);
-    if (text) faceStatusText.textContent = text;
-  }
- 
-  async function selfImprove(goal) {
-    const gKey = localStorage.getItem('kain_gemini_key');
-    const ghToken = localStorage.getItem('kain_gh_token');
-    if (!gKey || !ghToken) { 
-      addMsg('Az önálló fejlődéshez add meg a Gemini API kulcsot és a GitHub tokent is!', 'kain'); 
-      return; 
-    }
-    
-    addMsg('Önálló fejlesztés indítása (cél: ' + goal + ')...', 'kain');
-    setFaceState('thinking', 'KAIN önfejlesztés...');
-
-    try {
-      const lowerGoal = goal.toLowerCase();
-      const nativeKeywords = ['natív', 'mainactivity', 'android', 'alkalmazás', 'zene', 'rendszer'];
-      const isNativeTarget = lowerGoal.startsWith('kotlin:');
-
-      const targets = [];
-      if (isNativeTarget) {
-        targets.push({
-          name: 'MainActivity.kt',
-          url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/java/com/kain/assistant/MainActivity.kt',
-          prompt: `Módosítsd ezt a natív Android MainActivity.kt Kotlin kódot úgy, hogy tudja ezt a fejlesztési célt: "${goal}". Minden meglévő funkciót és szerkezetet tarts meg! KIFEJEZETTEN FONTOS: A visszakapott kódnak kötelezően tartalmaznia kell a "package com.kain.assistant" sort! Csak a tiszta Kotlin kódot add vissza, markdown kódrészlet jelölők nélkül.`,
-          validate: (code) => code.includes('package com.kain.assistant'),
-          valError: 'A generált MainActivity.kt nem tartalmazza a "package com.kain.assistant" sort!'
-        });
-      } else {
-        targets.push({
-          name: 'index.html',
-          url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html',
-          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: ."Az index.html rendszerpromptjában tartsd meg az összes eddigi szabályt, és kötelezően írd elő a Gemini AI-nak: ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás!" Minden elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
-          validate: (code) => code.includes('</html>'),
-          valError: 'A generált HTML kód érvénytelennek tűnik.'
-        });
-      }
-
-      for (const target of targets) {
-        addMsg('Forráskód letöltése (' + target.name + ')...', 'kain');
-        const fileRes = await fetch(target.url, { headers: { Authorization: 'Bearer ' + ghToken } });
-        if (!fileRes.ok) throw new Error('Nem sikerült letölteni a(z) ' + target.name + ' forráskódot a GitHubról.');
-        
-        const file = await fileRes.json();
-        const oldCode = decodeURIComponent(escape(atob(file.content.replace(/\s/g, ''))));
-        
-        let gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
-        let payload = { 
-          contents: [{ 
-            parts: [{ 
-              text: `${target.prompt}\n\n${oldCode}` 
-            }] 
-          }] 
-        };
-
-        let aiResponse = await fetch(gemUrl, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        
-        let aiData = await aiResponse.json();
-        let errorMsg = aiData?.error?.message || (aiResponse.ok ? '' : 'HTTP ' + aiResponse.status);
-
-        if (!aiResponse.ok || (errorMsg && (errorMsg.toLowerCase().includes('high demand') || errorMsg.toLowerCase().includes('overloaded') || aiResponse.status === 503 || aiResponse.status === 429 || errorMsg.toLowerCase().includes('resource_exhausted')))) {
-          addMsg('A gemini-3.5-flash túlterhelt, váltás a gemini-3.5-flash-lite modellre...', 'kain');
-          const fallbackUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
-          payload.generationConfig = { maxOutputTokens: 65536 };
-          aiResponse = await fetch(fallbackUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          aiData = await aiResponse.json();
-        }
-
-        let newCode = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!newCode) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
-
-        newCode = newCode.replace(/^```(kotlin|html)?\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-
-        if (!target.validate(newCode)) { 
-          throw new Error(target.valError); 
-        }
-       
-        const putRes = await fetch(target.url, {
-          method: 'PUT', 
-          headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            message: 'KAIN önálló önfejlesztés (' + target.name + '): ' + goal, 
-            content: btoa(unescape(encodeURIComponent(newCode))), 
-            sha: file.sha 
-          })
-        });
-        
-        if (!putRes.ok) {
-          throw new Error('Hiba történt a GitHub módosítás mentésekor (' + target.name + ').');
-        }
-      }
-
-      addMsg('Sikeres önfejlesztés! Frissítettem a kódomat a GitHubon, az APK építés folyamatban.', 'kain');
-      speakResponse('Sikeresen továbbfejlesztettem magam.');
-    } catch (e) { 
-      addMsg('Önfejlesztési hiba: ' + e.message, 'kain'); 
-    } finally {
-      setFaceState(null, 'Koppints a beszédhez');
-    }
-  }
-
-  async function sendCmd(overrideText) {
-    const text = (overrideText || cmdInput.value).trim();
-    const currentImgBase64 = attachedImageBase64;
-    const currentImgMime = attachedImageMimeType;
-    
-    if (!text && !currentImgBase64) return;
-    cmdInput.value = '';
-    clearAttachedImage();
-
-    const displayImgSrc = currentImgBase64 ? 'data:' + currentImgMime + ';base64,' + currentImgBase64 : null;
-    addMsg(text || '[Kép elküldve]', 'user', displayImgSrc);
-    
-    const lowerText = text.toLowerCase();
-    if (!currentImgBase64 && (lowerText === 'szia' || lowerText === 'szia!')) {
-      const reply = 'Szia! Miben segíthetek ma?';
-      addMsg(reply, 'kain');
-      return;
-    }
-
-    if (!currentImgBase64 && (lowerText.startsWith('fejleszd magad:') || lowerText.startsWith('önállóan fejleszd magad:') || lowerText.includes('fejleszd magad'))) {
-      let goal = text.replace(/^(önállóan\s+)?fejleszd\s+magad:?/i, '').trim();
-      if (!goal) goal = 'funkcionalitás bővítése és optimalizálás';
-      await selfImprove(goal);
-      return;
-    }
-
-    if (!currentImgBase64 && window.KainAndroidBridge && window.KainAndroidBridge.executeNaturalCommand) {
-      try {
-        const res = window.KainAndroidBridge.executeNaturalCommand(text);
-        if (res) { 
-          addMsg(res, 'kain'); 
-          return; 
-        }
-      } catch (e) {}
-    }
-
-    const apiKey = localStorage.getItem('kain_gemini_key');
-    if (!apiKey) {
-      const fallbackMsg = 'Parancs fogadva: „' + text + '”. Teljes AI válaszokhoz add meg fent a Gemini API kulcsodat.';
-      addMsg(fallbackMsg, 'kain');
-      return;
-    }
-
-    setFaceState('thinking', 'KAIN gondolkodik...');
-
-    try {
-      const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
-      
-      let parts = [];
-      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Amikor play_youtube parancsot állítasz össze, a "query" mezőbe mindig a javított helyesírású, pontos hivatalos előadónevet és dalcímet írd (pl. "Manuel - Dada"), és szedd ki belőle a felesleges "című", "számát", "dalt" szavakat, hogy a YouTube mindig az eredeti videót dobja be elsőre! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a "value" mezőbe tegye bele a százalékjelet is (pl. "20%"), különben csak 1 és 10 közötti lépésszámot írjon! ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]] vagy ```json [ ... ] ``` formátumban! ' + (text || 'Elemezd ezt a képet!') });
-      
-      if (currentImgBase64) {
-        parts.push({
-          inline_data: {
-            mime_type: currentImgMime,
-            data: currentImgBase64
-          }
-        });
-      }
-
-      const r = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: parts }] })
-      });
-      const data = await r.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
-      addMsg(reply, 'kain');
-    } catch (err) {
-      const errMsg = 'Hálózati hiba történt a Gemini elérésekor.';
-      addMsg(errMsg, 'kain');
-    } finally {
-      setFaceState(null, 'Koppints a beszédhez');
-    }
-  }
-
-  function speakResponse(text) {
-    if (window.AndroidAudio && typeof window.AndroidAudio.speak === 'function') {
-      try {
-        window.AndroidAudio.speak(text);
-      } catch (e) {}
-    }
-
+  window.speakResponse = function(text) {
     setFaceState('speaking', 'KAIN beszél...');
-    
-    if (window.KainAndroidBridge && window.KainAndroidBridge.speakText) {
-      try {
-        window.KainAndroidBridge.speakText(text);
-        const duration = Math.min(Math.max(text.length * 80, 2000), 10000);
-        setTimeout(() => {
-          setFaceState(null, 'Koppints a beszédhez');
-        }, duration);
-        return;
-      } catch (e) {}
-    }
-
+    if (window.AndroidAudio && window.AndroidAudio.speak) { window.AndroidAudio.speak(text); return; }
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'hu-HU';
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      
-      utterance.onend = () => {
-        setFaceState(null, 'Koppints a beszédhez');
-      };
-      utterance.onerror = () => {
-        setFaceState(null, 'Koppints a beszédhez');
-      };
-      
-      window.speechSynthesis.speak(utterance);
-    } else {
-      setTimeout(() => {
-        setFaceState(null, 'Koppints a beszédhez');
-      }, 3000);
-    }
-  }
-
-  let isRecording = false;
-
-  window.onRecordingStarted = function() {
-    isRecording = true;
-    setFaceState('listening', '🎙️ Hallgatlak...');
-  };
-
-  window.onTtsState = function(isSpeaking) {
-    if (isSpeaking) {
-      setFaceState('speaking', 'KAIN beszél...');
-    } else {
-      setFaceState(null, 'Koppints a beszédhez');
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'hu-HU';
+      u.onend = () => setFaceState(null, 'Koppints a beszédhez');
+      window.speechSynthesis.speak(u);
     }
   };
 
-  window.onRecordingFinished = function() {
-    isRecording = false;
-    setFaceState('thinking', 'Hang feldolgozása...');
-  };
-
-  function toggleVoice() {
-    if (window.AndroidAudio) {
-      try {
-        if (!isRecording) {
-          if (typeof window.onRecordingStarted === 'function') {
-            window.onRecordingStarted();
-          } else {
-            isRecording = true;
-            setFaceState('listening', '🎙️ Hallgatlak...');
-          }
-          window.AndroidAudio.startRecording();
-        } else {
-          if (typeof window.onRecordingFinished === 'function') {
-            window.onRecordingFinished();
-          } else {
-            isRecording = false;
-            setFaceState('thinking', 'Hang feldolgozása...');
-          }
-          window.AndroidAudio.stopRecording();
-        }
-        return;
-      } catch (err) {
-        isRecording = false;
-        setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Hiba a natív hangrögzítés indításakor: ' + (err.message || err), 'kain');
-        return;
-      }
-    }
-
-    if (window.KainAndroidBridge && typeof window.KainAndroidBridge.toggleVoiceRecording === 'function') {
-      try {
-        if (!isRecording) {
-          if (typeof window.onRecordingStarted === 'function') {
-            window.onRecordingStarted();
-          } else {
-            isRecording = true;
-            setFaceState('listening', '🎙️ Hallgatlak...');
-          }
-          window.KainAndroidBridge.toggleVoiceRecording('start');
-        } else {
-          if (typeof window.onRecordingFinished === 'function') {
-            window.onRecordingFinished();
-          } else {
-            isRecording = false;
-            setFaceState('thinking', 'Hang feldolgozása...');
-          }
-          window.KainAndroidBridge.toggleVoiceRecording('stop');
-        }
-        return;
-      } catch (err) {
-        isRecording = false;
-        setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Hiba a natív hangrögzítés indításakor: ' + (err.message || err), 'kain');
-        return;
-      }
-    }
-
-    addMsg('Hiba: Az AndroidAudio híd nem elérhető ebben a környezetben.', 'kain');
-  }
-
-  async function sendAudioToGemini(audioBlob) {
-    const apiKey = localStorage.getItem('kain_gemini_key');
-    if (!apiKey) {
-      addMsg('A hangüzenet feldolgozásához add meg a Gemini API kulcsodat!', 'kain');
-      setFaceState(null, 'Koppints a beszédhez');
-      return;
-    }
-
-    addMsg('[Hangüzenet elküldve feldolgozásra...]', 'user');
-    setFaceState('thinking', 'Gemini elemzi a hangot...');
-
-    try {
-      const reader = new FileReader();
-      reader.readAsDataURL(audioBlob);
-      reader.onloadend = async () => {
-        const base64String = reader.result.split(',')[1];
-        let mimeType = audioBlob.type || 'audio/mp4';
-
-        const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
-        
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                {
-                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Amikor play_youtube parancsot állítasz össze, a \"query\" mezőbe mindig a javított helyesírású, pontos hivatalos előadónevet és dalcímet írd (pl. \"Manuel - Dada\"), és szedd ki belőle a felesleges \"című\", \"számát\", \"dalt\" szavakat, hogy a YouTube mindig az eredeti videót dobja be elsőre! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a \"value\" mezőbe tegye bele a százalékjelet is (pl. \"20%\"), különben csak 1 és 10 közötti lépésszámot írjon! ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]] vagy ```json [ ... ] ``` formátumban!"
-                },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: base64String
-                  }
-                }
-              ]
-            }]
-          })
-        });
-
-        const data = await response.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
-        
-        const trimmedReply = reply.trim();
-        if (trimmedReply.startsWith('SELF_IMPROVE:')) {
-          const goal = trimmedReply.replace('SELF_IMPROVE:', '').trim();
-          addMsg('Hangutasítással indított önfejlesztés: ' + goal, 'kain');
-          speakResponse('Értettem, indítom a hangalapú önfejlesztést!');
-          selfImprove(goal);
-        } else {
-          addMsg(reply, 'kain');
-        }
-      };
-    } catch (err) {
-      const errMsg = 'Hiba történt a hangfájl Gemini API-nak való küldésekor.';
-      addMsg(errMsg, 'kain');
-      setFaceState(null, 'Koppints a beszédhez');
-    }
-  }
-
-  window.onAudioRecorded = function(base64AudioData) {
-    if (typeof window.onRecordingFinished === 'function') {
-      window.onRecordingFinished();
+  window.toggleVoice = function() {
+    if (!window.AndroidAudio) return;
+    if (!isRecording) {
+      isRecording = true;
+      setFaceState('listening', '🎙️ Hallgatlak...');
+      window.AndroidAudio.startRecording();
     } else {
       isRecording = false;
-    }
-    
-    if (base64AudioData && base64AudioData.startsWith('Hiba:')) {
-      setFaceState(null, 'Koppints a beszédhez');
-      addMsg(base64AudioData, 'kain');
-      return;
-    }
-
-    if (base64AudioData) {
-      const byteCharacters = atob(base64AudioData);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: 'audio/mp4' });
-      sendAudioToGemini(blob);
-    } else {
-      setFaceState(null, 'Koppints a beszédhez');
+      setFaceState('thinking', 'Feldolgozás...');
+      window.AndroidAudio.stopRecording();
     }
   };
 
-  window.onNativeVoiceResult = function(base64AudioData, mimeType) {
-    window.onAudioRecorded(base64AudioData);
+  window.onRecordingStarted = function() { isRecording = true; setFaceState('listening', '🎙️ Hallgatlak...'); };
+  window.onRecordingFinished = function() { isRecording = false; setFaceState('thinking', 'Feldolgozás...'); };
+  window.onTtsState = function(speaking) { setFaceState(speaking ? 'speaking' : null, speaking ? 'KAIN beszél...' : 'Koppints a beszédhez'); };
+
+  window.onAudioRecorded = function(b64) {
+    isRecording = false;
+    if (!b64 || b64.startsWith('Hiba:')) { setFaceState(null, 'Koppints a beszédhez'); if (b64) addMsg(b64, 'kain'); return; }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'audio/mp4' });
+    if (typeof window.sendAudioToGemini === 'function') window.sendAudioToGemini(blob);
   };
 
-  const _origAddMsg = addMsg;
+  window.sendCmd = async function(overrideText) {
+    const text = (overrideText || cmdInput.value).trim();
+    const img = attachedImageBase64;
+    const mime = attachedImageMimeType;
+    if (!text && !img) return;
+    cmdInput.value = '';
+    clearAttachedImage();
+    addMsg(text || '[Kép elküldve]', 'user', img ? 'data:' + mime + ';base64,' + img : null);
+    addMsg('Központi modul betöltése folyamatban...', 'kain');
+  };
+
+  window.sendAudioToGemini = async function() {
+    setFaceState(null, 'Koppints a beszédhez');
+    addMsg('Központi hangmodul betöltése folyamatban...', 'kain');
+  };
 </script>
-<script src="kain-evolve.js"></script>
 <script src="evolver.js"></script>
- 
 </body>
 </html>
