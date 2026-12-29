@@ -4,6 +4,9 @@
   let currentAudioCtx = null;
   let currentSource = null;
 
+  const _origAndroidSpeak = (window.AndroidAudio && window.AndroidAudio.speak) ? window.AndroidAudio.speak.bind(window.AndroidAudio) : null;
+  const _origBridgeSpeak = (window.KainAndroidBridge && window.KainAndroidBridge.speakText) ? window.KainAndroidBridge.speakText.bind(window.KainAndroidBridge) : null;
+
   function stopNeuralSpeech() {
     window._kainIsSpeaking = false;
     try { if (currentSource) { currentSource.stop(); currentSource = null; } } catch (e) {}
@@ -12,7 +15,7 @@
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
-  function playPcm24k(base64Pcm, onDone) {
+  function playPcm24k(base64Pcm) {
     try {
       stopNeuralSpeech();
       window._kainIsSpeaking = true;
@@ -20,9 +23,8 @@
       if (typeof window.onTtsState === 'function') window.onTtsState(true);
 
       const bin = atob(base64Pcm);
-      const len = bin.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const samples = new Int16Array(bytes.buffer);
 
       const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
@@ -39,7 +41,6 @@
         window._kainIsSpeaking = false;
         if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
         if (typeof window.onTtsState === 'function') window.onTtsState(false);
-        if (onDone) onDone();
       };
       src.start(0);
       return true;
@@ -48,11 +49,30 @@
       return false;
     }
   }
-  async function speakNeural(text, fallbackFn) {
+
+  function fallbackLocalSpeak(clean) {
+    if (_origAndroidSpeak) { _origAndroidSpeak(clean); return; }
+    if (_origBridgeSpeak) { _origBridgeSpeak(clean); return; }
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'hu-HU';
+      u.onend = () => { if (typeof window.onTtsState === 'function') window.onTtsState(false); };
+      window.speechSynthesis.speak(u);
+    }
+  }
+
+  let lastSpokenText = '';
+  let lastSpokenTime = 0;
+
+  async function speakNeural(text) {
     const clean = String(text || '').replace(/\[STEPS:[\s\S]*?\]/g, '').replace(/[*_#`]/g, '').trim();
     if (!clean) return;
+    if (clean === lastSpokenText && Date.now() - lastSpokenTime < 2500) return;
+    lastSpokenText = clean;
+    lastSpokenTime = Date.now();
+
     const apiKey = localStorage.getItem('kain_gemini_key');
-    if (!apiKey) return fallbackFn(clean);
+    if (!apiKey) return fallbackLocalSpeak(clean);
 
     stopNeuralSpeech();
     if (typeof setFaceState === 'function') setFaceState('thinking', 'Hang előkészítése...');
@@ -70,49 +90,23 @@
         const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const d = await r.json();
         const part = d?.candidates?.[0]?.content?.parts?.find(p => p.inlineData && p.inlineData.data);
-        if (r.ok && part) {
-          const mime = (part.inlineData.mimeType || '').toLowerCase();
-          if (mime.includes('pcm') || mime.includes('l16') || !mime.includes('wav')) {
-            if (playPcm24k(part.inlineData.data)) return;
-          }
-          const audio = new Audio('data:' + (part.inlineData.mimeType || 'audio/wav') + ';base64,' + part.inlineData.data);
-          window._kainIsSpeaking = true;
-          if (typeof setFaceState === 'function') setFaceState('speaking', 'KAIN beszél...');
-          if (typeof window.onTtsState === 'function') window.onTtsState(true);
-          audio.onended = () => {
-            window._kainIsSpeaking = false;
-            if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
-            if (typeof window.onTtsState === 'function') window.onTtsState(false);
-          };
-          await audio.play();
-          return;
-        }
+        if (r.ok && part && playPcm24k(part.inlineData.data)) return;
       } catch (e) {}
     }
 
-    // Csendes visszaváltás a helyi hangra, ha a neurális szerver épp foglalt
-    if (typeof fallbackFn === 'function') fallbackFn(clean);
+    fallbackLocalSpeak(clean);
   }
 
-  function hookNeuralVoice() {
-    if (typeof window.speakResponse === 'function' && !window.speakResponse._neuralHooked) {
-      const origSpeak = window.speakResponse;
-      const wrapped = function(text) {
-        speakNeural(text, origSpeak);
-      };
-      wrapped._neuralHooked = true;
-      window.speakResponse = wrapped;
-    }
-  }
+  // A régi Android TTS hidak átirányítása az új neurális hangra (így sosem szólal meg egyszerre a kettő!)
+  if (window.AndroidAudio) window.AndroidAudio.speak = speakNeural;
+  if (window.KainAndroidBridge) window.KainAndroidBridge.speakText = speakNeural;
+  window.speakResponse = speakNeural;
 
-  // Ha beszéd közben rákoppintasz az arcra, azonnal elhallgat (barge-in)
   const faceEl = document.getElementById('digitalFace');
   if (faceEl && !faceEl._bargeHooked) {
     faceEl.addEventListener('click', () => { if (window._kainIsSpeaking) stopNeuralSpeech(); }, true);
     faceEl._bargeHooked = true;
   }
 
-  hookNeuralVoice();
-  setInterval(hookNeuralVoice, 1200);
   window.KAIN_MODULES['neural_voice_tts'] = { stop: stopNeuralSpeech };
 })();
