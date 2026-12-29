@@ -1,7 +1,7 @@
 (function() {
   let isRecording = false;
   let loopActive = false;
-  let loopTimer = null;
+  let lastAutoStart = 0;
 
   function setMicUI(state, text) {
     if (typeof setFaceState === 'function') setFaceState(state, text);
@@ -18,13 +18,9 @@
   };
 
   function handleMicTap(e) {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
+    if (e) { e.preventDefault(); e.stopPropagation(); }
     if (window._kainIsSpeaking) {
       if (typeof window.stopKainSpeech === 'function') window.stopKainSpeech();
-      if (loopActive) window.KainVoiceLoop.next();
       return;
     }
     if (!window.AndroidAudio) return;
@@ -51,7 +47,6 @@
     if (!b64 || b64.startsWith('Hiba:')) {
       setMicUI(null, 'Koppints a beszédhez');
       if (b64 && !loopActive && typeof addMsg === 'function') addMsg(b64, 'kain');
-      if (loopActive) window.KainVoiceLoop.next();
       return;
     }
     const bin = atob(b64);
@@ -63,31 +58,27 @@
     }
   };
 
+  // Folyamatos beszélgetés figyelő: amint KAIN elhallgatott és kész a válasz, újranyitja a mikrofont
+  setInterval(() => {
+    if (!loopActive || isRecording || window._kainIsSpeaking) return;
+    const f = document.getElementById('digitalFace');
+    if (f && (f.classList.contains('speaking') || f.classList.contains('thinking') || f.classList.contains('listening'))) return;
+    if (Date.now() - lastAutoStart < 1500) return;
+
+    if (window.AndroidAudio && window.AndroidAudio.startRecording) {
+      lastAutoStart = Date.now();
+      isRecording = true;
+      setMicUI('listening', '🎙️ Folyamatos mód...');
+      window.AndroidAudio.startRecording();
+    }
+  }, 400);
+
   window.KainVoiceLoop = {
     isActive: () => loopActive,
-    start() {
-      loopActive = true;
-      this.next();
-    },
-    next() {
-      if (!loopActive) return;
-      clearTimeout(loopTimer);
-      loopTimer = setTimeout(() => {
-        if (!loopActive) return;
-        // Ha még beszél vagy feldolgoz, várunk 400 ms-ot és újra ellenőrzünk!
-        if (window._kainIsSpeaking || isRecording) {
-          return this.next();
-        }
-        if (window.AndroidAudio && window.AndroidAudio.startRecording) {
-          isRecording = true;
-          setMicUI('listening', '🎙️ Folyamatos mód...');
-          window.AndroidAudio.startRecording();
-        }
-      }, 400);
-    },
+    start() { loopActive = true; lastAutoStart = 0; },
+    next() { lastAutoStart = 0; },
     stop() {
       loopActive = false;
-      clearTimeout(loopTimer);
       if (isRecording && window.AndroidAudio && window.AndroidAudio.stopRecording) {
         isRecording = false;
         window.AndroidAudio.stopRecording();
