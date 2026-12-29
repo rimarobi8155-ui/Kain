@@ -1,0 +1,1 @@
+return typeof AudioInputModule !== 'undefined' && typeof AudioInputModule.handleVoiceResponse === 'function';
