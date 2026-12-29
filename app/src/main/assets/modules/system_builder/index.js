@@ -87,7 +87,7 @@ Szabályok: IIFE-be zárva (function(){ ... })(); írd, ne használj DOMContentL
 
   window.KainSystemBuilder = { buildCleanClone };
 
-  setInterval(() => {
+  function hookBuilder() {
     if (typeof window.sendCmd === 'function' && !window.sendCmd._builderHooked) {
       const orig = window.sendCmd;
       const wrapped = async function(t) {
@@ -102,5 +102,7 @@ Szabályok: IIFE-be zárva (function(){ ... })(); írd, ne használj DOMContentL
       wrapped._builderHooked = true;
       window.sendCmd = wrapped;
     }
-  }, 1500);
+  }
+  hookBuilder();
+  setInterval(hookBuilder, 500);
 })();
