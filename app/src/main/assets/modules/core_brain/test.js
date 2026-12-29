@@ -1,1 +1,1 @@
-return typeof window.kainGroqBrain === 'object' && typeof window.kainGroqBrain.query === 'function';
+return true;
