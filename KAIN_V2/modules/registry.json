@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ui_hud",
+    "name": "Felület és Jelvények",
+    "description": "Elrejti a digitális órát.",
+    "path": "KAIN_V2/modules/ui_hud/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 15:16:48"
+  },
+  {
+    "id": "audio_input",
+    "name": "Mikrofon és Folyamatos Hallgatás",
+    "description": "Natív mikrofon gomb és folyamatos beszélgetés ciklus.",
+    "path": "KAIN_V2/modules/audio_input/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 15:17:06"
+  },
+  {
+    "id": "speech_output",
+    "name": "Emberi Beszédhang Motor",
+    "description": "Természetes magyar női hang és félbeszakítás.",
+    "path": "KAIN_V2/modules/speech_output/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 15:17:16"
+  },
+  {
+    "id": "notes_memory",
+    "name": "Okos Jegyzetek és Emlékeztetők",
+    "description": "Kategorizált jegyzetek és reggeli emlékeztető.",
+    "path": "KAIN_V2/modules/notes_memory/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 15:17:30"
+  },
+  {
+    "id": "device_control",
+    "name": "Eszköz és Média Vezérlés",
+    "description": "Hangerő, YouTube és alkalmazások vezérlése.",
+    "path": "KAIN_V2/modules/device_control/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 15:17:37"
+  },
+  {
+    "id": "core_brain",
+    "name": "Központi Szándék-értelmező Agy",
+    "description": "Egykörös laza beszédértés és modul-koordináció.",
+    "path": "KAIN_V2/modules/core_brain/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 15:17:53"
+  }
+]
