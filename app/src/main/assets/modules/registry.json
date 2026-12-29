@@ -16,5 +16,14 @@
     "testPath": "app/src/main/assets/modules/voice_engine/test.js",
     "active": true,
     "updated": "2026. 12. 29. 14:18:02"
+  },
+  {
+    "id": "smart_notes",
+    "name": "Intelligens Jegyzetek",
+    "description": "Jegyzetek kezelése a KainMemory-ban kategóriával és céldátummal, window.KainNotes API biztosítása, valamint napi reggeli emlékeztető olvasás 6 és 11 óra között.",
+    "path": "app/src/main/assets/modules/smart_notes/index.js",
+    "testPath": "app/src/main/assets/modules/smart_notes/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 14:19:55"
   }
 ]
