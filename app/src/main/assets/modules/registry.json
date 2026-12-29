@@ -2,45 +2,43 @@
   {
     "id": "ui_hud",
     "name": "Felület és Jelvények",
-    "description": "Elrejti a digitális órát és kezeli a felső jelvényeket.",
+    "description": "Elrejti a digitális órát.",
     "path": "app/src/main/assets/modules/ui_hud/index.js",
-    "testPath": "app/src/main/assets/modules/ui_hud/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 14:25:00"
+    "active": true
   },
   {
-    "id": "voice_engine",
-    "name": "Hang és Folyamatos Beszélgetés",
-    "description": "Természetes magyar női hang és folyamatos beszélgetés ciklus.",
-    "path": "app/src/main/assets/modules/voice_engine/index.js",
-    "testPath": "app/src/main/assets/modules/voice_engine/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 14:25:00"
+    "id": "audio_input",
+    "name": "Mikrofon és Folyamatos Hallgatás",
+    "description": "Mikrofon és folyamatos beszélgetés.",
+    "path": "app/src/main/assets/modules/audio_input/index.js",
+    "active": true
   },
   {
-    "id": "smart_notes",
-    "name": "Okos Jegyzetelő és Emlékeztető",
-    "description": "Kategorizált jegyzetek és automatikus reggeli emlékeztető.",
-    "path": "app/src/main/assets/modules/smart_notes/index.js",
-    "testPath": "app/src/main/assets/modules/smart_notes/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 14:25:00"
+    "id": "speech_output",
+    "name": "Beszédhang Motor",
+    "description": "Természetes női hang és animáció.",
+    "path": "app/src/main/assets/modules/speech_output/index.js",
+    "active": true
   },
   {
-    "id": "intent_brain",
-    "name": "Központi Szándék-értelmező Agy",
-    "description": "Egykörös laza beszédértés, visszakérdezés és modul-összekapcsolás.",
-    "path": "app/src/main/assets/modules/intent_brain/index.js",
-    "active": true,
-    "updated": "2026. 12. 29. 14:25:00"
+    "id": "notes_memory",
+    "name": "Okos Jegyzetek",
+    "description": "Kategorizált jegyzetek és emlékeztető.",
+    "path": "app/src/main/assets/modules/notes_memory/index.js",
+    "active": true
   },
   {
-    "id": "system_builder",
-    "name": "Rendszerépítő és V2 Élesítő",
-    "description": "Felépíti KAIN másolatát a KAIN_V2 mappába, és kezeli a V2 verzió élesítését a window.sendCmd kapcsolaton keresztül.",
-    "path": "app/src/main/assets/modules/system_builder/index.js",
-    "testPath": "app/src/main/assets/modules/system_builder/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 15:58:03"
+    "id": "device_control",
+    "name": "Eszköz Vezérlés",
+    "description": "Hangerő és média vezérlés.",
+    "path": "app/src/main/assets/modules/device_control/index.js",
+    "active": true
+  },
+  {
+    "id": "core_brain",
+    "name": "Központi Agy",
+    "description": "Egykörös beszédértés és koordináció.",
+    "path": "app/src/main/assets/modules/core_brain/index.js",
+    "active": true
   }
 ]
