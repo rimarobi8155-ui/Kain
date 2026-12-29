@@ -8,12 +8,12 @@
   },
   {
     "id": "audio_input",
-    "name": "Audio Bemenet Modul",
-    "description": "Folyamatos beszélgetési mód (KainVoiceLoop) mikrofon újranyitás üres válasz esetén 1.5mp múlva, és ragadt thinking állapot oldása 3mp után.",
+    "name": "Audio Beviteli Modul",
+    "description": "Folyamatos beszélgetési mód kezelése, mikrofon állapot fenntartása parancsok után is",
     "path": "app/src/main/assets/modules/audio_input/index.js",
     "testPath": "app/src/main/assets/modules/audio_input/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 17:56:37"
+    "updated": "2026. 12. 29. 18:23:33"
   },
   {
     "id": "speech_output",
