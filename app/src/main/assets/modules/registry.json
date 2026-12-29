@@ -9,12 +9,20 @@
     "updated": "2026. 12. 29. 7:11:28"
   },
   {
+    "id": "natural_voice_loop",
+    "name": "Természetes Magyar Hang és Folyamatos Beszélgetés",
+    "description": "Javítja a magyar női hangot és csendérzékelős folyamatos beszélgetést biztosít.",
+    "path": "app/src/main/assets/modules/natural_voice_loop/index.js",
+    "active": true,
+    "updated": "2026. 12. 29. 10:10:00"
+  },
+  {
     "id": "central_intent_parser",
     "name": "Központi Szándék-értelmező és Okos Asszisztens",
     "description": "Egykörös laza beszédértés, visszakérdezés, kategorizált jegyzetelés és reggeli emlékeztető.",
     "path": "app/src/main/assets/modules/central_intent_parser/index.js",
     "testPath": "app/src/main/assets/modules/central_intent_parser/test.js",
     "active": true,
-    "updated": "2026. 12. 29. 9:52:00"
+    "updated": "2026. 12. 29. 10:10:00"
   }
 ]
