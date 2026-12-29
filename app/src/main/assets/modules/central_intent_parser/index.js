@@ -21,20 +21,20 @@ FELADAT: Értelmezd a bemenetet (szöveg vagy hang), és válaszolj KIZÁRÓLAG 
 {"transcript":"mit mondott a felhasználó","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM","reply":"rövid magyar válasz","song":"előadó - dalcím","devGoal":"fejlesztési cél","steps":[]}
 
 SZABÁLYOK:
-1. Ha zenét kér (pl. "rakj be Manuelt", "dobj be K.Kevint"), DE nem mondta meg hol (YouTube vagy tablet/helyi), az intent="MUSIC_ASK", a reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", töltsd ki a "song"-ot, és ha hangerőt is kért, tedd a "steps"-be (pl. [{"action":"volume_down","value":"2"}])!
+1. Ha zenét kér (pl. "rakj be Manuelt", "dobj be K.Kevint"), DE nem mondta meg hol (YouTube vagy tablet/helyi), intent="MUSIC_ASK", reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", töltsd ki a "song"-ot, és ha hangerőt is kért, tedd a "steps"-be (pl. [{"action":"volume_down","value":"2"}])!
 2. Ha korábban MUSIC_ASK volt függőben:
-   - Ha most azt mondja "YouTube" / "YouTube-on": intent="MUSIC_YT", reply="Indítom a YouTube-on.", steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]
+   - Ha most azt mondja "YouTube": intent="MUSIC_YT", reply="Indítom a YouTube-on.", steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]
    - Ha most azt mondja "tablet" / "helyi" / "saját": intent="MUSIC_LOCAL", reply="Nyitom a tablet zenelejátszóját.", steps=[{"action":"open_app","app":"music"}]
-3. Ha lazán fejlesztést kér (pl. "csinálj magadnak egy olyan programot, ami..."), intent="DEV_ASK", reply="Ezt új modulként fejlesszem le magamnak?", devGoal=a kért funkció.
-4. Ha korábban DEV_ASK volt függőben és most igent mond ("igen", "mehet", "indítsd"), intent="DEV_CONFIRM", reply="Indítom a modul tervezését."
-5. Ha összetett telefonvezérlést kér (hangerő, app), töltsd ki a "steps"-et (volume_down/volume_up mindig első, play_youtube utolsó)!`;
+3. Ha lazán fejlesztést kér (pl. "csinálj magadnak egy olyan funkciót, ami...", "tanulj meg..."), intent="DEV_ASK", reply="Ezt új modulként fejlesszem le magamnak?", devGoal=a kért funkció pontos leírása.
+4. Ha korábban DEV_ASK volt függőben és most igent mond ("igen", "mehet", "indítsd"), intent="DEV_CONFIRM", reply="Indítom a modul tervezését."`;
+
     try {
       const parts = [{ text: prompt + (userText ? '\nÜzenet: ' + userText : '') }];
       if (audioBlob) {
         const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(audioBlob); });
         parts.push({ inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } });
       }
-      const r = await fetch(GEM_URL + encodeURIComponent(apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }] }) });
+      const r = await fetch(GEM_URL + encodeURIComponent(apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 } }) });
       const d = await r.json();
       if (d.error) throw new Error(d.error.message);
       const raw = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(json)?\s*/i, '').replace(/```\s*$/i, '').trim();
@@ -51,8 +51,11 @@ SZABÁLYOK:
         if (Array.isArray(ctx.lastSteps) && ctx.lastSteps.length) extraSteps = [...ctx.lastSteps, ...extraSteps];
         ctx.pending = null;
         ctx.lastSteps = [];
-      } else if (res.intent === 'DEV_ASK') {
-        ctx.pending = { type: 'DEV', goal: res.devGoal };
+      } else if (res.intent === 'DEV_ASK' && res.devGoal) {
+        ctx.pending = null;
+        saveCtx(ctx);
+        if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
+        if (window.KainEvolver) return window.KainEvolver.askConfirmation(res.devGoal);
       } else if (res.intent === 'DEV_CONFIRM' && ctx.pending && ctx.pending.type === 'DEV') {
         const g = ctx.pending.goal;
         ctx.pending = null;
