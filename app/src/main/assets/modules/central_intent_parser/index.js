@@ -1,5 +1,6 @@
 (function() {
-  const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash'];
+    const MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+  
   const CTX_KEY = 'kain_intent_ctx_v2';
   const NOTES_KEY = 'kain_smart_notes_v3';
   const REMIND_KEY = 'kain_morning_reminded_v3';
