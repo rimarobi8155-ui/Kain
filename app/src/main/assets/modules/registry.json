@@ -9,24 +9,6 @@
     "updated": "2026. 12. 29. 7:11:28"
   },
   {
-    "id": "intent_parser_module",
-    "name": "Központi Szándék-értelmező",
-    "description": "Megérti a laza beszédet, és visszakérdez zeneindításnál vagy fejlesztésnél, ha nem biztos a célban.",
-    "path": "app/src/main/assets/modules/intent_parser_module/index.js",
-    "testPath": "app/src/main/assets/modules/intent_parser_module/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 9:13:54"
-  },
-  {
-    "id": "self_improvement_analyzer",
-    "name": "Önelemző és Fejlesztő Modul",
-    "description": "Elemzi a KAIN képességeit és tulajdonságait a hangüzenetben kapott önfejlesztési parancs alapján, majd javaslatokat tesz a fejlődésre.",
-    "path": "app/src/main/assets/modules/self_improvement_analyzer/index.js",
-    "testPath": "app/src/main/assets/modules/self_improvement_analyzer/test.js",
-    "active": true,
-    "updated": "2026. 12. 29. 9:16:40"
-  },
-  {
     "id": "central_intent_parser",
     "name": "Központi Szándék-értelmező",
     "description": "Megérti a laza beszédet, és visszakérdez zeneindításnál vagy fejlesztésnél, ha nem biztos a célban.",
