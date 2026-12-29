@@ -8,10 +8,12 @@
   },
   {
     "id": "audio_input",
-    "name": "Mikrofon és Folyamatos Hallgatás",
-    "description": "Mikrofon és folyamatos beszélgetés.",
+    "name": "Audio Bemenet Modul",
+    "description": "Folyamatos beszélgetési mód (KainVoiceLoop) mikrofon újranyitás üres válasz esetén 1.5mp múlva, és ragadt thinking állapot oldása 3mp után.",
     "path": "app/src/main/assets/modules/audio_input/index.js",
-    "active": true
+    "testPath": "app/src/main/assets/modules/audio_input/test.js",
+    "active": true,
+    "updated": "2026. 12. 29. 17:56:37"
   },
   {
     "id": "speech_output",
