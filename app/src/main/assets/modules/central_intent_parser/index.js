@@ -1,5 +1,5 @@
 (function() {
-  const GEM_URL = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/');
+  const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash'];
   const CTX_KEY = 'kain_intent_ctx_v2';
   const NOTES_KEY = 'kain_smart_notes_v3';
   const REMIND_KEY = 'kain_morning_reminded_v3';
@@ -15,6 +15,20 @@
   }
   function saveCtx(c) {
     try { localStorage.setItem(CTX_KEY, JSON.stringify(c)); } catch (e) {}
+  }
+
+  async function callGeminiWithFallback(apiKey, bodyObj) {
+    let lastErr = 'Szerver túlterhelt';
+    for (const model of MODELS) {
+      try {
+        const url = ['https:/', 'generativelanguage' + '.googleapis.com', `v1beta/models/${model}:generateContent?key=`].join('/') + encodeURIComponent(apiKey);
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj) });
+        const d = await r.json();
+        if (r.ok && d?.candidates?.[0]?.content?.parts?.[0]?.text) return d;
+        lastErr = d?.error?.message || ('HTTP ' + r.status);
+      } catch (e) { lastErr = e.message; }
+    }
+    throw new Error(lastErr);
   }
 
   function checkMorning() {
@@ -40,20 +54,13 @@
     const notes = getNotes();
     const today = new Date().toISOString().slice(0, 10);
 
-    const prompt = `Te KAIN, egy természetes magyar Android asszisztens vagy. Mai dátum: ${today}.
-Függőben lévő visszakérdezés: ${JSON.stringify(ctx.pending)}. Utolsó zene: "${ctx.lastSong || ''}".
-Mentett jegyzetek (${notes.length} db): ${JSON.stringify(notes.slice(-15))}.
-
-FELADAT: Értelmezd a bemenetet (szöveg vagy hang), és válaszolj KIZÁRÓLAG egy érvényes JSON objektummal:
-{"transcript":"mit mondott a felhasználó","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid magyar válasz","song":"előadó - dalcím","devGoal":"fejlesztési cél","noteContent":"jegyzet szövege","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":"YYYY-MM-DD vagy null","delKeyword":"törlendő szó","steps":[]}
-
-SZABÁLYOK:
-1. FOLYAMATOS BESZÉLGETÉS: Ha azt mondja "most beszélgessünk", "beszélgessünk folyamatosan", "hallgass folyamatosan", intent="VOICE_LOOP_START", reply="Rendben, átváltottam folyamatos beszélgetésre, hallgatlak!" Ha azt mondja "ennyi volt", "állj le a hallgatózással", "elég volt a beszélgetésből", intent="VOICE_LOOP_STOP", reply="Rendben, kiléptem a folyamatos beszélgetésből."
-2. ZENE: Ha zenét kér, de nem mondta hol (YouTube vagy tablet), intent="MUSIC_ASK", reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", song=dal, hangerő steps-be. Ha MUSIC_ASK volt függőben és YouTube-ot mond: intent="MUSIC_YT", steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. Ha tabletet mond: intent="MUSIC_LOCAL", steps=[{"action":"open_app","app":"music"}].
-3. FEJLESZTÉS: Ha lazán új funkciót/programot kér magának, intent="DEV_ASK", reply="Ezt új modulként fejlesszem le magamnak?", devGoal=funkció. Ha DEV_ASK volt függőben és igent mond: intent="DEV_CONFIRM".
-4. JEGYZET MENTÉS: Ha lazán megjegyzendő dolgot mond, intent="NOTE_ADD", töltsd ki a noteContent, noteCat és noteDate mezőket, a reply legyen rövid visszaigazolás kategóriával!
-5. JEGYZET OLVASÁS: Ha kéri a jegyzeteit, intent="NOTE_READ", és a "reply"-ban válaszolj a fenti listából!
-6. JEGYZET TÖRLÉS: Ha egy konkrét jegyzetet töröltet/kipipál, intent="NOTE_DEL", delKeyword=kulcsszó. Ha az összeset törölteti: intent="NOTE_CLEAR".`;
+    const prompt = `KAIN magyar Android asszisztens. Dátum: ${today}. Függő: ${JSON.stringify(ctx.pending)}. Utolsó zene: "${ctx.lastSong || ''}". Jegyzetek: ${JSON.stringify(notes.slice(-12))}.
+Válaszolj KIZÁRÓLAG JSON-ban: {"transcript":"","intent":"CHAT|MUSIC_ASK|MUSIC_YT|MUSIC_LOCAL|DEV_ASK|DEV_CONFIRM|NOTE_ADD|NOTE_READ|NOTE_DEL|NOTE_CLEAR|VOICE_LOOP_START|VOICE_LOOP_STOP","reply":"rövid magyar válasz","song":"","devGoal":"","noteContent":"","noteCat":"Bevásárlás|Ügyintézés|Emlékeztető|Általános","noteDate":null,"delKeyword":"","steps":[]}
+Szabályok:
+1. "most beszélgessünk" -> VOICE_LOOP_START, reply="Rendben, átváltottam folyamatos beszélgetésre, hallgatlak!". "ennyi volt" / "állj le" -> VOICE_LOOP_STOP, reply="Kiléptem a folyamatos beszélgetésből."
+2. Zene forrás nélkül -> MUSIC_ASK, reply="A tablet saját zenetárából indítsam, vagy keressem meg a YouTube-on?", song=dal, hangerő steps-be. Ha MUSIC_ASK függőben és YouTube -> MUSIC_YT, steps=[{"action":"play_youtube","query":"${ctx.lastSong || 'zene'}"}]. Ha tablet -> MUSIC_LOCAL, steps=[{"action":"open_app","app":"music"}].
+3. Laza fejlesztés kérés -> DEV_ASK, reply="Ezt új modulként fejlesszem le magamnak?", devGoal=cél. Ha DEV_ASK függőben és igen -> DEV_CONFIRM.
+4. Jegyzet: mentés -> NOTE_ADD; olvasás -> NOTE_READ (4 db felett csak kategóriánkénti darabszám); egyedi törlés -> NOTE_DEL; összes törlés -> NOTE_CLEAR.`;
 
     try {
       const parts = [{ text: prompt + (userText ? '\nÜzenet: ' + userText : '') }];
@@ -61,9 +68,7 @@ SZABÁLYOK:
         const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(audioBlob); });
         parts.push({ inline_data: { mime_type: audioBlob.type || 'audio/mp4', data: b64 } });
       }
-      const r = await fetch(GEM_URL + encodeURIComponent(apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 } }) });
-      const d = await r.json();
-      if (d.error) throw new Error(d.error.message);
+      const d = await callGeminiWithFallback(apiKey, { contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1024 } });
       const raw = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(json)?\s*/i, '').replace(/```\s*$/i, '').trim();
       const res = JSON.parse(raw);
 
@@ -114,7 +119,7 @@ SZABÁLYOK:
       if (extraSteps.length > 0) reply += ` [STEPS: ${JSON.stringify(extraSteps)}]`;
       if (typeof addMsg === 'function') addMsg(reply, 'kain');
     } catch (e) {
-      if (typeof addMsg === 'function') addMsg('Hiba: ' + e.message, 'kain');
+      if (typeof addMsg === 'function') addMsg('Épp túlterhelt a vonal, mondd újra kérlek!', 'kain');
     } finally {
       if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez');
     }
