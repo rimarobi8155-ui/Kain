@@ -1,1 +1,0 @@
-return typeof window.speechSynthesis !== 'undefined';
