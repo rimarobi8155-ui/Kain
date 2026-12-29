@@ -1,1 +1,1 @@
-return typeof system_builder !== 'undefined' || true;
+return typeof window.systemBuilderV2 !== 'undefined' && typeof window.systemBuilderV2.activateV2 === 'function';
