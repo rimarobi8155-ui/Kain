@@ -1,1 +1,1 @@
-return typeof window.KAIN !== 'undefined' && typeof window.KAIN.CoreBrain !== 'undefined';
+return typeof window.KainCoreBrain !== 'undefined';
