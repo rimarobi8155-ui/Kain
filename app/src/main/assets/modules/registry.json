@@ -1,11 +1,11 @@
 [
   {
     "id": "ui_hud",
-    "name": "UI HUD Modul",
-    "description": "Elrejti a digitális órát és létrehozza a Groq kulcs mentő gombot.",
+    "name": "HUD Felhasználói Felület",
+    "description": "Törli a jobb felső sárga gombot, elrejti a digitális órát, és a Groq kulcs gombot (.chip) az alsó .actions-row sorba helyezi a GitHub Token mellé.",
     "path": "app/src/main/assets/modules/ui_hud/index.js",
     "testPath": "app/src/main/assets/modules/ui_hud/test.js",
     "active": true,
-    "updated": "2026. 12. 30. 9:23:35"
+    "updated": "2026. 12. 30. 9:28:11"
   }
 ]
