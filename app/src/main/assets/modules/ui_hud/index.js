@@ -1,22 +1,28 @@
 (function() {
-  const style = document.createElement('style');
-  style.textContent = '#digital-clock, .digital-clock { display: none !important; } .kain-groq-btn { position: fixed; top: 10px; right: 10px; z-index: 9999; background: #f39c12; color: #fff; border: none; padding: 8px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; }';
-  document.head.appendChild(style);
-  
-  let btn = document.getElementById('kain-groq-btn');
-  if (!btn) {
-    btn = document.createElement('button');
-    btn.id = 'kain-groq-btn';
-    btn.className = 'kain-groq-btn';
-    btn.innerHTML = '⚡ Groq kulcs';
-    btn.onclick = function() {
-      const key = prompt('Illeszd be a gsk_...V5jz kulcsodat:');
-      if (key) {
-        localStorage.setItem('kain_groq_key', key);
-        alert('Kulcs mentve! Ha elkészült, indítsd újra az appot.');
-        location.reload();
-      }
+  const yellowBtn = document.querySelector('.top-right-yellow-btn, #yellow-btn, header .btn-warning, .hud-top-right button');
+  if (yellowBtn) yellowBtn.remove();
+
+  const digitalClock = document.querySelector('#digitalClock');
+  if (digitalClock) digitalClock.style.display = 'none';
+
+  let groqChip = document.querySelector('.chip[data-groq], .chip');
+  if (!groqChip) {
+    groqChip = document.createElement('button');
+    groqChip.className = 'chip';
+    groqChip.innerHTML = '⚡ Groq kulcs';
+    groqChip.onclick = () => {
+      const key = prompt('Add meg a Groq API kulcsot:');
+      if (key) localStorage.setItem('groq_key', key);
     };
-    document.body.appendChild(btn);
+  }
+
+  const actionsRow = document.querySelector('.actions-row');
+  if (actionsRow) {
+    const ghToken = actionsRow.querySelector('.github-token, [data-github-token], button:contains("GitHub")');
+    if (ghToken) {
+      actionsRow.insertBefore(groqChip, ghToken.nextSibling);
+    } else {
+      actionsRow.appendChild(groqChip);
+    }
   }
 })();
