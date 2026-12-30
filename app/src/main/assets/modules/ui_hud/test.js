@@ -1,1 +1,1 @@
-return document.querySelector('#digitalClock')?.style.display === 'none';
+return document.querySelector('.actions-row') !== null;
