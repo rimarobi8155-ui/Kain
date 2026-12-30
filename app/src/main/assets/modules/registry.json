@@ -10,11 +10,11 @@
   },
   {
     "id": "core_brain",
-    "name": "KAIN Core Brain",
-    "description": "Elsődleges Groq API integráció (whisper-large-v3-turbo, llama-3.3-70b-versatile) magyar parancsértelmezéshez, hangvezérléshez, jegyzetekhez, YouTube-hoz és KainVoiceLoop-hoz, Gemini fallback támogatással.",
+    "name": "Core Brain - Groq és Gemini integráció",
+    "description": "Elsődleges Groq API integráció a hangvezérléshez és parancsértelmezéshez, Gemini fallback támogatással.",
     "path": "app/src/main/assets/modules/core_brain/index.js",
     "testPath": "app/src/main/assets/modules/core_brain/test.js",
     "active": true,
-    "updated": "2026. 12. 30. 9:33:11"
+    "updated": "2026. 12. 30. 10:01:24"
   }
 ]
