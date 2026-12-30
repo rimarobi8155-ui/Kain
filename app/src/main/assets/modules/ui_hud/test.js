@@ -1,1 +1,1 @@
-return document.getElementById('kain-groq-btn') !== null;
+return document.querySelector('#digitalClock')?.style.display === 'none';
