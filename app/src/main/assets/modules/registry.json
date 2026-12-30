@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "ui_hud",
+    "name": "UI HUD Modul",
+    "description": "Elrejti a digitális órát és létrehozza a Groq kulcs mentő gombot.",
+    "path": "app/src/main/assets/modules/ui_hud/index.js",
+    "testPath": "app/src/main/assets/modules/ui_hud/test.js",
+    "active": true,
+    "updated": "2026. 12. 30. 9:23:35"
+  }
+]
