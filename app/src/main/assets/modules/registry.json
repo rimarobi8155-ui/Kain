@@ -1,11 +1,11 @@
 [
   {
     "id": "ui_hud",
-    "name": "HUD Felhasználói Felület",
-    "description": "Törli a jobb felső sárga gombot, elrejti a digitális órát, és a Groq kulcs gombot (.chip) az alsó .actions-row sorba helyezi a GitHub Token mellé.",
+    "name": "UI HUD Groq Kulcs Integráció",
+    "description": "Törli a sárga gombot, elrejti az órát, és hozzáadja a Groq kulcs beállító chipet az actions-row sorhoz.",
     "path": "app/src/main/assets/modules/ui_hud/index.js",
     "testPath": "app/src/main/assets/modules/ui_hud/test.js",
     "active": true,
-    "updated": "2026. 12. 30. 9:28:11"
+    "updated": "2026. 12. 30. 9:30:21"
   }
 ]
