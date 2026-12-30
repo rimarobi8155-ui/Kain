@@ -1,23 +1,22 @@
 (function() {
-  const clk = document.getElementById('digitalClock');
-  if (clk) clk.style.display = 'none';
-
-  window.setGroqKey = function() {
-    const cur = localStorage.getItem('kain_groq_key') || '';
-    const k = prompt('Add meg a Groq API kulcsodat (gsk_...):', cur);
-    if (k !== null) {
-      localStorage.setItem('kain_groq_key', k.trim());
-      if (typeof addMsg === 'function') addMsg('Villámgyors Groq API kulcs elmentve!', 'kain');
-    }
-  };
-
-  const row = document.querySelector('.actions-row');
-  if (row && !document.getElementById('groqKeyChip')) {
-    const chip = document.createElement('div');
-    chip.id = 'groqKeyChip';
-    chip.className = 'chip';
-    chip.textContent = '⚡ Groq kulcs';
-    chip.onclick = window.setGroqKey;
-    row.appendChild(chip);
+  const style = document.createElement('style');
+  style.textContent = '#digital-clock, .digital-clock { display: none !important; } .kain-groq-btn { position: fixed; top: 10px; right: 10px; z-index: 9999; background: #f39c12; color: #fff; border: none; padding: 8px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; }';
+  document.head.appendChild(style);
+  
+  let btn = document.getElementById('kain-groq-btn');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'kain-groq-btn';
+    btn.className = 'kain-groq-btn';
+    btn.innerHTML = '⚡ Groq kulcs';
+    btn.onclick = function() {
+      const key = prompt('Illeszd be a gsk_...V5jz kulcsodat:');
+      if (key) {
+        localStorage.setItem('kain_groq_key', key);
+        alert('Kulcs mentve! Ha elkészült, indítsd újra az appot.');
+        location.reload();
+      }
+    };
+    document.body.appendChild(btn);
   }
 })();
