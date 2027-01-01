@@ -118,7 +118,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.18</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.19</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -210,7 +210,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.18)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.19)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -353,7 +353,9 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.18';
+  var APP_VERSION = '2.0.19';
+  var diagTurnId = 0;
+  var currentTurnId = 0;
   var BRAIN_COOLDOWN_KEY = 'kain_brain_cooldown_v1';
   var lastRecActivityTs = Date.now();
   var STT_COOLDOWN_KEY = 'kain_stt_cooldown_v1';
@@ -410,7 +412,7 @@
       return;
     }
     var last = diagEvents.length ? diagEvents[diagEvents.length - 1] : null;
-    sumEl.textContent = 'Események: ' + diagEvents.length + '/60' + (last ? ' · utolsó: ' + last.tag + ' (' + last.ts.slice(11, 19) + ')' : ' · még üres');
+    sumEl.textContent = 'Események: ' + diagEvents.length + '/150' + (last ? ' · utolsó: ' + last.tag + ' (' + last.ts.slice(11, 19) + ')' : ' · még üres');
   }
 
   window.KainDiag = {
@@ -424,7 +426,7 @@
           data: sanitizeDiagData(data || {})
         };
         diagEvents.push(entry);
-        if (diagEvents.length > 60) diagEvents = diagEvents.slice(-60);
+        if (diagEvents.length > 150) diagEvents = diagEvents.slice(-150);
         saveJson(DIAG_KEY, diagEvents);
         updateDiagSummary();
       } catch (e) {}
@@ -485,12 +487,12 @@
     },
     getReport: function() {
       return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         appVersion: APP_VERSION,
         branch: 'Clean-base',
         generatedAt: new Date().toISOString(),
         snapshot: this.snapshot(),
-        events: diagEvents.slice(-60)
+        events: diagEvents.slice(-150)
       };
     },
     clear: function() {
@@ -850,18 +852,38 @@
         if (frame) frame.style.display = 'none';
 
         try {
-          var url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=1&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(ytKey);
-          var res = await fetch(url);
-          var data = await res.json();
-          if (mySeq !== state.seq || !state.open) return;
-          if (!res.ok) {
-            throw new Error((data && data.error && data.error.message) || ('YouTube HTTP ' + res.status));
+          async function ytSearch(queryStr, maxRes) {
+            var u = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=' + maxRes + '&q=' + encodeURIComponent(queryStr) + '&key=' + encodeURIComponent(ytKey);
+            var r = await fetch(u);
+            var d = await r.json();
+            if (!r.ok) {
+              throw new Error((d && d.error && d.error.message) || ('YouTube HTTP ' + r.status));
+            }
+            return d && Array.isArray(d.items) ? d.items : [];
           }
-          var item = data && Array.isArray(data.items) && data.items[0];
+          var items = await ytSearch(q, 3);
+          var retriedQuery = '';
+          if (!items.length) {
+            var cleanedQ = q
+              .replace(/\b(c[ií]m[uű]|sz[aá]m[aá]?t?|dal[aá]?t?|zen[eé]t?|vide[oó]t?|you\s*tube\s*-?on|youtubon|ind[ií]tsd|kapcsold|be|egy|az|a)\b/gi, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (cleanedQ && cleanedQ.toLowerCase() !== q.toLowerCase()) {
+              retriedQuery = cleanedQ;
+              items = await ytSearch(cleanedQ, 3);
+            }
+          }
+          if (mySeq !== state.seq || !state.open) return;
+          var item = items[0];
           var vid = item && item.id && item.id.videoId;
           if (!vid) {
             showFallback('Nem találtam beágyazható videót ehhez: „' + q + '”.');
-            window.KainDiag.log('yt_player_empty', { queryLen: q.length });
+            window.KainDiag.log('yt_player_empty', {
+              turnId: currentTurnId,
+              query: q.slice(0, 60),
+              retriedQuery: retriedQuery.slice(0, 60),
+              resultCount: 0
+            });
             return;
           }
           state.videoId = vid;
@@ -869,12 +891,22 @@
           state.playing = true;
           syncUi();
           showFrame(vid);
-          window.KainDiag.log('yt_player_open', { found: true, fullscreen: state.fullscreen, proxy: useAndroidYtProxy() });
+          window.KainDiag.log('yt_player_open', {
+            turnId: currentTurnId,
+            found: true,
+            query: q.slice(0, 60),
+            retriedQuery: retriedQuery.slice(0, 60),
+            resultCount: items.length,
+            videoId: vid,
+            pickedTitle: state.title.slice(0, 60),
+            fullscreen: state.fullscreen,
+            proxy: useAndroidYtProxy()
+          });
         } catch (e) {
           if (mySeq !== state.seq || !state.open) return;
           var errMsg = String((e && e.message) || e);
           showFallback('YouTube keresési hiba: ' + errMsg);
-          window.KainDiag.log('yt_player_err', { msg: errMsg });
+          window.KainDiag.log('yt_player_err', { turnId: currentTurnId, query: q.slice(0, 60), msg: errMsg });
         }
       },
       setFullscreen: function(flag) {
@@ -1101,7 +1133,7 @@
     var model = 'gemini-3.5-flash-lite';
     var fmt = detectAudioFormat(cleanB64);
     var geminiMime = fmt.geminiMime || fmt.mime;
-    var prompt = 'Írd le pontosan magyarul, amit ezen a hangfelvételen mondanak. Ez egy KAIN nevű magyar hangasszisztens mikrofonja. Gyakori parancsok (CSAK akkor írd le, ha tényleg hasonlót hallasz, ne találd ki!): „KAIN”, „állandó mód be”, „állandó mód ki”, „állandó beszéd be”, „állandó beszéd ki”, „zárd be a YouTube-ot”, „teljes kép”, „kis ablak”, „vedd feljebb a hangerőt”, „vedd lejjebb a hangerőt”, „hangosabban”, „halkabban”, „kapcsold be YouTube-on…”. Csak az elhangzott szöveget add vissza, magyarázat és idézőjel nélkül. Ha nincs érthető beszéd, adj vissza üres választ.';
+    var prompt = 'Írd le pontosan magyarul, amit ezen a hangfelvételen mondanak. Ez egy KAIN nevű magyar hangasszisztens mikrofonja. Gyakori parancsok (CSAK akkor írd le, ha tényleg hasonlót hallasz, ne találd ki!): „KAIN”, „állandó mód be”, „állandó mód ki”, „állandó beszéd be”, „állandó beszéd ki”, „zárd be a YouTube-ot”, „teljes kép”, „teljes képernyőre”, „nagyítsd ki”, „kis ablak”, „vedd feljebb a hangerőt”, „vedd lejjebb a hangerőt”, „hangerő max”, „hangosabban”, „halkabban”, „kapcsold be YouTube-on…”. Csak az elhangzott szöveget add vissza, magyarázat és idézőjel nélkül. Ha nincs érthető beszéd, adj vissza üres választ.';
     try {
       var iRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions?key=' + encodeURIComponent(geminiKey), {
         method: 'POST',
@@ -1154,10 +1186,14 @@
     return obj && typeof obj === 'object' ? obj : {};
   }
 
-  function isSttCooling(modelName) {
+  function getSttCooldownRemainingSec(modelName) {
     var map = getSttCooldowns();
     var until = Number(map[modelName] || 0);
-    return until > Date.now();
+    return until > Date.now() ? Math.ceil((until - Date.now()) / 1000) : 0;
+  }
+
+  function isSttCooling(modelName) {
+    return getSttCooldownRemainingSec(modelName) > 0;
   }
 
   function markSttCooldown(modelName, errMsg) {
@@ -1198,6 +1234,23 @@
     return false;
   }
 
+  window.onPcmCaptureDiag = function(info) {
+    try {
+      currentTurnId = ++diagTurnId;
+      var d = info || {};
+      d.turnId = currentTurnId;
+      window.KainDiag.log('pcm_capture', d);
+    } catch (e) {}
+  };
+
+  window.onActionDiag = function(info) {
+    try {
+      var d = info || {};
+      d.turnId = currentTurnId;
+      window.KainDiag.log('action_exec', d);
+    } catch (e) {}
+  };
+
   window.onAudioRecorded = async function(base64OrErr) {
     if (recStartTimer) { clearTimeout(recStartTimer); recStartTimer = null; }
     isRecording = false;
@@ -1206,6 +1259,7 @@
     ampFill.style.transform = 'scaleX(0)';
     if (!base64OrErr || String(base64OrErr).indexOf('Hiba:') === 0) {
       window.KainDiag.log('audio_empty_or_err', {
+        turnId: currentTurnId,
         err: base64OrErr ? String(base64OrErr).slice(0, 120) : 'empty'
       });
       window.setFaceState(null, idleFaceText());
@@ -1225,6 +1279,7 @@
     var cleanB64 = String(base64OrErr)
       .replace(/^data:audio\/[^;]+;base64,/, '')
       .replace(/\s+/g, '');
+    var sttStartMs = Date.now();
     try {
       var txt = '';
       var usedProvider = 'none';
@@ -1236,8 +1291,9 @@
         ];
         for (var gi = 0; gi < groqCandidates.length; gi++) {
           var cand = groqCandidates[gi];
-          if (isSttCooling(cand.model)) {
-            window.KainDiag.log('stt_cooldown_skip', { provider: cand.label });
+          var remSec = getSttCooldownRemainingSec(cand.model);
+          if (remSec > 0) {
+            window.KainDiag.log('stt_cooldown_skip', { turnId: currentTurnId, provider: cand.label, remSec: remSec });
             continue;
           }
           try {
@@ -1248,19 +1304,23 @@
           } catch (ge) {
             lastErr = ge;
             markSttCooldown(cand.model, ge && ge.message);
-            window.KainDiag.log('stt_fail', { provider: cand.label, msg: ge && ge.message });
+            window.KainDiag.log('stt_fail', { turnId: currentTurnId, provider: cand.label, latencyMs: Date.now() - sttStartMs, msg: ge && ge.message });
           }
         }
       }
       if (!txt && (lastErr || usedProvider === 'none' || !groqKey) && geminiKey) {
+        sttStartMs = Date.now();
         txt = await transcribeWithGemini(cleanB64, geminiKey);
         usedProvider = 'gemini-audio';
         lastErr = null;
       }
       if (lastErr) throw lastErr;
+      var sttLatencyMs = Date.now() - sttStartMs;
       if (isNoiseTranscript(txt)) {
         window.KainDiag.log('stt_skipped_noise', {
+          turnId: currentTurnId,
           provider: usedProvider,
+          latencyMs: sttLatencyMs,
           audioLen: cleanB64.length,
           textLen: txt ? txt.length : 0
         });
@@ -1270,7 +1330,9 @@
       }
       lastRecActivityTs = Date.now();
       window.KainDiag.log('stt_ok', {
+        turnId: currentTurnId,
         provider: usedProvider,
+        latencyMs: sttLatencyMs,
         audioLen: cleanB64.length,
         textLen: txt.length,
         textPreview: safeDiagPreview(txt)
@@ -1280,18 +1342,15 @@
         (typeof window.KainPlayer.isPlaying === 'function' ? window.KainPlayer.isPlaying() : window.KainPlayer.isOpen())
       );
       if (jarvisMode && playerActuallyPlaying) {
-        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|z[aá]r[dt]?[,\s]+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|halkabb(?:ra|an)?|halk[ií]ts(?:d)?|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|feljebb|fejbe|le|fel)|[aá]ll[ií]tsd\s+\d{1,3}|^(?:sz[uü]net|folytasd|tov[aá]bb|pause|play|[aá]ll[ií]tsd\s+meg)$)/i.test(txt);
+        var directPlayerCmd = /(teljes\s+k[eé]p(?:erny[oő])?|teljes\s+kijelz[oő]|nagy\s+k[eé]p|tedd\s+(?:ki\s+)?nagyba|rakd\s+(?:ki\s+)?nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd(?:\s+(?:fel|ki|meg))?|maximaliz[aá]l\w*|max\s+m[eé]ret|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|z[aá]r[dt]?[,\s]+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|hanger[oő]\s+(?:max|maximum|min|minimum|nulla)|halkabb(?:ra|an)?|halk[ií]ts(?:d)?|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|feljebb|fejbe|le|fel)|(?:plusz|m[eé]g|m[ií]nusz)\s*\d{1,3}|[aá]ll[ií]tsd\s+\d{1,3}|^(?:sz[uü]net|folytasd|tov[aá]bb|pause|play|[aá]ll[ií]tsd\s+meg)$)/i.test(txt);
         if (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt)) {
+          window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'wake_strip', textPreview: safeDiagPreview(txt) });
           window.KainVoiceIO.handleTranscript(txt);
         } else if (directPlayerCmd) {
-          window.KainDiag.log('stt_direct_player_cmd', { provider: usedProvider, textLen: txt.length });
+          window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'direct_player', textPreview: safeDiagPreview(txt) });
           window.sendCmd(txt);
         } else {
-          window.KainDiag.log('stt_gated_music', {
-            provider: usedProvider,
-            textLen: txt.length,
-            textPreview: safeDiagPreview(txt)
-          });
+          window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'gated_music', textPreview: safeDiagPreview(txt) });
           holdJarvis(1200);
           window.setFaceState(null, 'Zene megy · Mondd: „KAIN” / „kicsinyítsd” / „bezár”');
         }
@@ -1835,36 +1894,54 @@
       var d = new Date();
       return 'Ma ' + d.toLocaleDateString('hu-HU') + ', ' + days[d.getDay()] + ' van.';
     }
-    if (/(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd\s+(?:fel|ki)|youtube\s+nagyba)/i.test(low)) {
+    if (/(teljes\s+k[eé]p(?:erny[oő])?|teljes\s+kijelz[oő]|nagy\s+k[eé]p|tedd\s+(?:ki\s+)?nagyba|rakd\s+(?:ki\s+)?nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd(?:\s+(?:fel|ki|meg))?|maximaliz[aá]l\w*|max\s+m[eé]ret|youtube\s+nagyba)/i.test(low)) {
       if (!window.KainPlayer || !window.KainPlayer.isOpen()) return 'Előbb indíts el egy videót a YouTube-on.';
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'youtube_fullscreen' });
       return 'Kitettem teljes kijelzőre. [STEPS: [{"action":"youtube_fullscreen"}]]';
     }
     if (/(kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|tedd\s+vissza\s+kicsibe|kis\s+m[eé]ret)/i.test(low)) {
       if (!window.KainPlayer || !window.KainPlayer.isOpen()) return 'Most nem fut a YouTube lejátszó.';
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'youtube_minimize' });
       return 'Visszavettem negyed kijelzőre. [STEPS: [{"action":"youtube_minimize"}]]';
     }
     if (/(z[aá]r(?:d|t|ja)?\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t))/i.test(low)) {
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'close_youtube' });
       return 'Be is zártam a YouTube-ot. [STEPS: [{"action":"close_youtube"}]]';
     }
     if (window.KainPlayer && window.KainPlayer.isOpen() && /^(szünet|állítsd\s+meg|folytasd|indítsd\s+tovább|tovább)$/i.test(low)) {
       return 'Rendben. [STEPS: [{"action":"media_pause"}]]';
     }
+    if (/(hanger[oő]\s+(?:max|maximum)|max(?:imum|ra)?\s+(?:a\s+)?hanger[oő]|teljes\s+hanger[oő])/i.test(low)) {
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'vol_max' });
+      return 'Hangerő 100 százalékon. [STEPS: [{"action":"set_volume","value":"100%"}]]';
+    }
+    if (/(hanger[oő]\s+(?:min|minimum|nulla)|n[eé]m[ií]ts\w*)/i.test(low)) {
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'vol_min' });
+      return 'Hangerő 0 százalékon. [STEPS: [{"action":"set_volume","value":"0%"}]]';
+    }
     var pctMatch = low.match(/(?:állítsd|vedd|tedd|hangerő)(?:\s+(?:már|le|fel|a|az))*\s*(?:hangerőt?\s*)?(?:(?:le|fel)\s+)?(\d{1,3})\s*(?:%|százalék)?(?:\s*[-]?\s*(?:ra|re))?\b/i);
-    var relUp = /(hanger[oő]\s+fel|vedd\s+(?:m[aá]r\s+)?(?:feljebb|fejbe|fel)|feljebb\s+a\s+hanger[oő]|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?)/i.test(low);
-    var relDown = /(hanger[oő]\s+le|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|le)|lejjebb\s+a\s+hanger[oő]|halkabb(?:ra|an)?|halk[ií]ts(?:d)?)/i.test(low);
+    var isPlusDelta = /\b(?:plusz|m[eé]g)\s*(\d{1,3})\s*(?:%|sz[aá]zal[eé]k)?/i.test(low);
+    var isMinusDelta = /\b(?:m[ií]nusz)\s*(\d{1,3})\s*(?:%|sz[aá]zal[eé]k)?/i.test(low);
+    var relUp = isPlusDelta || /(hanger[oő]\s+fel|vedd\s+(?:m[aá]r\s+)?(?:feljebb|fejbe|fel)|feljebb\s+a\s+hanger[oő]|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?)/i.test(low);
+    var relDown = isMinusDelta || /(hanger[oő]\s+le|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|le)|lejjebb\s+a\s+hanger[oő]|halkabb(?:ra|an)?|halk[ií]ts(?:d)?)/i.test(low);
     var hasSuffix = /\d{1,3}\s*(?:%|százalék)?\s*[-]?\s*(?:ra|re)\b/i.test(low);
     var directSet = /^(?:hangerő|állítsd\s+(?:a\s+)?hangerőt|tedd\s+(?:a\s+)?hangerőt|állítsd)\s+\d{1,3}/i.test(low);
     if (pctMatch && pctMatch[1] && (hasSuffix || directSet || (!relUp && !relDown))) {
       var pct = Math.min(100, Math.max(0, parseInt(pctMatch[1], 10)));
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'set_volume', value: pct + '%' });
       return 'Hangerő ' + pct + ' százalékon. [STEPS: [{"action":"set_volume","value":"' + pct + '%"}]]';
     }
     if (relUp) {
       var up = low.match(/(\d{1,3})\s*(?:%|százalék)?/);
-      return 'Feljebb vettem. [STEPS: [{"action":"volume_up","value":"' + (up ? up[1] + '%' : '25%') + '"}]]';
+      var upVal = up ? up[1] + '%' : '30%';
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'volume_up', value: upVal });
+      return 'Feljebb vettem. [STEPS: [{"action":"volume_up","value":"' + upVal + '"}]]';
     }
     if (relDown) {
       var dn = low.match(/(\d{1,3})\s*(?:%|százalék)?/);
-      return 'Lejjebb vettem. [STEPS: [{"action":"volume_down","value":"' + (dn ? dn[1] + '%' : '25%') + '"}]]';
+      var dnVal = dn ? dn[1] + '%' : '30%';
+      window.KainDiag.log('local_handled', { turnId: currentTurnId, rule: 'volume_down', value: dnVal });
+      return 'Lejjebb vettem. [STEPS: [{"action":"volume_down","value":"' + dnVal + '"}]]';
     }
     return window.KainNotes.handleCommand(rawText);
   }
@@ -1972,11 +2049,14 @@
     }
 
     window.setFaceState('thinking', 'Gondolkodom...');
+    var brainStartMs = Date.now();
     try {
       var enriched = (!imgB64 && window.KainNotes) ? window.KainNotes.buildContext(cleanUserText) : cleanUserText;
       var answer = '';
       var brainProvider = 'none';
-      var groqBrainCooling = Number(localStorage.getItem(BRAIN_COOLDOWN_KEY) || 0) > Date.now();
+      var brainCoolUntil = Number(localStorage.getItem(BRAIN_COOLDOWN_KEY) || 0);
+      var groqBrainCooling = brainCoolUntil > Date.now();
+      var brainCoolRemSec = groqBrainCooling ? Math.ceil((brainCoolUntil - Date.now()) / 1000) : 0;
       if (!imgB64 && localStorage.getItem('kain_groq_key') && !groqBrainCooling) {
         try {
           answer = await askGroq(enriched);
@@ -1992,7 +2072,7 @@
             }
             try { localStorage.setItem(BRAIN_COOLDOWN_KEY, String(Date.now() + waitMs)); } catch (ce) {}
           }
-          window.KainDiag.log('brain_fallback', { from: 'groq', msg: gErrMsg });
+          window.KainDiag.log('brain_fallback', { turnId: currentTurnId, from: 'groq', msg: gErrMsg });
           answer = await askGemini(enriched, null, null);
           brainProvider = 'gemini';
         }
@@ -2000,7 +2080,14 @@
         answer = await askGemini(enriched, imgB64, imgMime);
         brainProvider = 'gemini';
       }
-      window.KainDiag.log('brain_ok', { provider: brainProvider, hasImage: Boolean(imgB64) });
+      window.KainDiag.log('brain_ok', {
+        turnId: currentTurnId,
+        provider: brainProvider,
+        latencyMs: Date.now() - brainStartMs,
+        groqCoolRemSec: brainCoolRemSec,
+        hasImage: Boolean(imgB64),
+        replyPreview: safeDiagPreview(answer)
+      });
       chatHistory.push({ role: 'user', content: cleanUserText });
       chatHistory.push({ role: 'kain', content: answer });
       if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);

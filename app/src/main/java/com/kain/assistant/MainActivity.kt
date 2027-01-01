@@ -744,22 +744,35 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 handler.postDelayed({ processStep(index + 1) }, 250L)
                             }
                             "set_volume" -> {
+                                val before = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val target = resolveTargetStep(valueStr)
-                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                val fixed = audioManager.isVolumeFixed
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+                                val after = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val safeVal = valueStr.replace('\'', ' ')
+                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'set_volume',value:'$safeVal',volBefore:$before,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
                                 handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "volume_up" -> {
-                                val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val before = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val delta = resolveDeltaSteps(valueStr)
-                                val target = (current + delta).coerceIn(0, maxVolume)
-                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                val target = (before + delta).coerceIn(0, maxVolume)
+                                val fixed = audioManager.isVolumeFixed
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+                                val after = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val safeVal = valueStr.replace('\'', ' ')
+                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'volume_up',value:'$safeVal',volBefore:$before,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
                                 handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "volume_down" -> {
-                                val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val before = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val delta = resolveDeltaSteps(valueStr)
-                                val target = (current - delta).coerceIn(0, maxVolume)
-                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                val target = (before - delta).coerceIn(0, maxVolume)
+                                val fixed = audioManager.isVolumeFixed
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+                                val after = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val safeVal = valueStr.replace('\'', ' ')
+                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'volume_down',value:'$safeVal',volBefore:$before,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
                                 handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "open_package" -> {
@@ -854,9 +867,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         )
         if (minBuf <= 0) return false
 
+        var usedSource = "VOICE_RECOGNITION"
         val rec = createConfiguredAudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, minBuf)
-            ?: createConfiguredAudioRecord(MediaRecorder.AudioSource.MIC, minBuf)
-            ?: return false
+            ?: run {
+                usedSource = "MIC"
+                createConfiguredAudioRecord(MediaRecorder.AudioSource.MIC, minBuf)
+            } ?: return false
 
         attachAudioEffects(rec.audioSessionId)
         try {
@@ -888,6 +904,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             var localSpeechHits = 0
             var localSilenceStart = 0L
             var lastMeterTs = 0L
+            var peakRms = 0f
+            var sumRms = 0.0
+            var frameCount = 0
+            var maxSpeechHits = 0
+            var lastThreshold = PCM_BASE_SPEECH_RMS
+            var stopReason = "abort"
+            val aecActive = echoCanceler != null
 
             try {
                 while (pcmCaptureActive.get() && !activityDestroyed) {
@@ -923,6 +946,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     }
 
                     val speechThreshold = max(PCM_BASE_SPEECH_RMS, noiseFloor * 2.65f)
+                    lastThreshold = speechThreshold
+                    if (rms > peakRms) peakRms = rms
+                    sumRms += rms.toDouble()
+                    frameCount++
                     val isVoiceFrame = rms > speechThreshold
                     val frameBytes = frameBuf.array()
 
@@ -934,6 +961,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
                     if (isVoiceFrame) {
                         localSpeechHits++
+                        if (localSpeechHits > maxSpeechHits) maxSpeechHits = localSpeechHits
                         if (localSpeechHits >= MIN_SPEECH_HITS) {
                             if (!localHasSpoken) {
                                 localHasSpoken = true
@@ -953,6 +981,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             if (localSilenceStart == 0L) {
                                 localSilenceStart = now
                             } else if (now - localSilenceStart >= SILENCE_CUT_MS) {
+                                stopReason = "silence"
                                 break
                             }
                         }
@@ -962,11 +991,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             preRoll.removeFirst()
                         }
                         if (jarvisMode && elapsed >= IDLE_RESTART_MS) {
+                            stopReason = "idle"
                             break
                         }
                     }
 
                     if (elapsed >= MAX_RECORD_MS) {
+                        stopReason = "max"
                         break
                     }
                 }
@@ -988,9 +1019,20 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     isRecording = false
                     hasSpoken = localHasSpoken
                     if (activityDestroyed || !stillExpected) return@post
+                    val durMs = (System.currentTimeMillis() - recordingStartTime).coerceAtLeast(0L)
+                    val avgRms = if (frameCount > 0) (sumRms / frameCount).roundToInt() else 0
+                    val peakInt = peakRms.roundToInt()
+                    val floorInt = noiseFloor.roundToInt()
+                    val thrInt = lastThreshold.roundToInt()
+                    val am = getSystemService(AUDIO_SERVICE) as AudioManager
+                    val volNow = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    val volMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                    val finalStop = if (forceSend) "force" else stopReason
                     if (shouldSend && (forceSend && pcmBytes.size > 3200 || pcmBytes.size > 8000)) {
                         val wavBytes = encodeWavBytes(pcmBytes)
+                        val wavSize = wavBytes.size
                         val base64 = Base64.encodeToString(wavBytes, Base64.NO_WRAP)
+                        notifyJs("if(window.onPcmCaptureDiag) window.onPcmCaptureDiag({durationMs:$durMs,wavBytes:$wavSize,peakRms:$peakInt,avgRms:$avgRms,noiseFloor:$floorInt,threshold:$thrInt,speechHits:$maxSpeechHits,stopReason:'$finalStop',source:'$usedSource',aecActive:$aecActive,hasSpoken:$localHasSpoken,volNow:$volNow,volMax:$volMax});")
                         notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded('$base64'); }")
                         if (canContinueJarvis()) {
                             scheduleJarvisListen(JARVIS_AFTER_SEND_MS)
