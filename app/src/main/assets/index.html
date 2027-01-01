@@ -118,7 +118,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.16</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.17</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -210,7 +210,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.16)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.17)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -313,7 +313,8 @@
     '- YouTube bezárása: [STEPS: [{"action":"close_youtube"}]]',
     '- Hangerő konkrét százalékra: [STEPS: [{"action":"set_volume","value":"20%"}]]',
     '- Hangerő fel/le: [STEPS: [{"action":"volume_up","value":"25%"}]] vagy [STEPS: [{"action":"volume_down","value":"25%"}]]',
-    '- Zene szünet/folytatás: [STEPS: [{"action":"media_pause"}]]'
+    '- Zene szünet/folytatás: [STEPS: [{"action":"media_pause"}]]',
+    '- Állandó mód / folyamatos figyelés be vagy ki: [STEPS: [{"action":"set_jarvis_mode","value":"on"}]] vagy [STEPS: [{"action":"set_jarvis_mode","value":"off"}]]'
   ].join('\n');
 
   var PROTECTED_MODS = { core_brain: true, voice_io: true, guardian_shield: true };
@@ -352,7 +353,7 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.16';
+  var APP_VERSION = '2.0.17';
   var BRAIN_COOLDOWN_KEY = 'kain_brain_cooldown_v1';
   var lastRecActivityTs = Date.now();
   var STT_COOLDOWN_KEY = 'kain_stt_cooldown_v1';
@@ -796,9 +797,11 @@
     }
 
     function showFallback(msg) {
+      state.playing = false;
       if (frame) { frame.style.display = 'none'; frame.src = 'about:blank'; }
       if (fbText) fbText.textContent = msg;
       if (fbBox) fbBox.classList.add('active');
+      syncUi();
     }
 
     function useAndroidYtProxy() {
@@ -823,6 +826,7 @@
 
     window.KainPlayer = {
       isOpen: function() { return state.open; },
+      isPlaying: function() { return Boolean(state.open && state.videoId && state.playing); },
       isFullscreen: function() { return state.fullscreen; },
       open: async function(query) {
         var q = String(query || '').trim() || 'Zene';
@@ -831,7 +835,7 @@
         state.query = q;
         state.title = q;
         state.videoId = '';
-        state.playing = true;
+        state.playing = false;
         syncUi();
 
         var ytKey = (localStorage.getItem('kain_yt_key') || '').trim();
@@ -934,6 +938,12 @@
       } else if (st.action === 'close_youtube') {
         window.KainPlayer.close();
         nativeSteps.push(st);
+      } else if (st.action === 'set_jarvis_mode') {
+        var vMode = String(st.value || '').toLowerCase();
+        var wantOn = !(vMode === 'off' || vMode === 'false' || vMode === '0' || vMode === 'ki');
+        if (window.KainVoiceIO && typeof window.KainVoiceIO.setJarvis === 'function') {
+          window.KainVoiceIO.setJarvis(wantOn);
+        }
       } else if (st.action === 'media_pause' && window.KainPlayer.isOpen()) {
         window.KainPlayer.togglePlay();
       } else {
@@ -1164,6 +1174,21 @@
     saveJson(STT_COOLDOWN_KEY, map);
   }
 
+  function safeDiagPreview(raw) {
+    var s = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    if (/(AIza[0-9A-Za-z_-]{10,}|gsk_[0-9A-Za-z_-]{10,}|ghp_[0-9A-Za-z_-]{10,}|github_pat_[0-9A-Za-z_-]{10,})/i.test(s)) {
+      return '[redacted]';
+    }
+    return s.slice(0, 60);
+  }
+
+  function holdJarvis(ms) {
+    if (jarvisMode && window.AndroidAudio && typeof window.AndroidAudio.holdJarvisListen === 'function') {
+      try { window.AndroidAudio.holdJarvisListen(ms); } catch (e) {}
+    }
+  }
+
   function isNoiseTranscript(raw) {
     var s = String(raw || '').trim();
     if (!s) return true;
@@ -1196,6 +1221,7 @@
       return;
     }
     window.setFaceState('thinking', 'Hang felismerése...');
+    holdJarvis(9000);
     var cleanB64 = String(base64OrErr)
       .replace(/^data:audio\/[^;]+;base64,/, '')
       .replace(/\s+/g, '');
@@ -1238,6 +1264,7 @@
           audioLen: cleanB64.length,
           textLen: txt ? txt.length : 0
         });
+        holdJarvis(1200);
         window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Nem hallottam érthető beszédet');
         return;
       }
@@ -1245,10 +1272,15 @@
       window.KainDiag.log('stt_ok', {
         provider: usedProvider,
         audioLen: cleanB64.length,
-        textLen: txt.length
+        textLen: txt.length,
+        textPreview: safeDiagPreview(txt)
       });
-      if (jarvisMode && window.KainPlayer && window.KainPlayer.isOpen()) {
-        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki|állítsd\s+le\s+a\s+(?:youtube|zenét)|[aá]lland[oó]\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|halkabb(?:ra|an)?|halkíts(?:d)?|hangosabb(?:ra|an)?|hangosíts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:már\s+)?(?:le|fel)|állítsd\s+\d{1,3}|^(?:szünet|folytasd|tovább|pause|play|állítsd\s+meg)$)/i.test(txt);
+      var playerActuallyPlaying = Boolean(
+        window.KainPlayer &&
+        (typeof window.KainPlayer.isPlaying === 'function' ? window.KainPlayer.isPlaying() : window.KainPlayer.isOpen())
+      );
+      if (jarvisMode && playerActuallyPlaying) {
+        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki|állítsd\s+le\s+a\s+(?:youtube|zenét)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|halkabb(?:ra|an)?|halkíts(?:d)?|hangosabb(?:ra|an)?|hangosíts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:már\s+)?(?:le|fel)|állítsd\s+\d{1,3}|^(?:szünet|folytasd|tovább|pause|play|állítsd\s+meg)$)/i.test(txt);
         if (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt)) {
           window.KainVoiceIO.handleTranscript(txt);
         } else if (directPlayerCmd) {
@@ -1257,8 +1289,10 @@
         } else {
           window.KainDiag.log('stt_gated_music', {
             provider: usedProvider,
-            textLen: txt.length
+            textLen: txt.length,
+            textPreview: safeDiagPreview(txt)
           });
+          holdJarvis(1200);
           window.setFaceState(null, 'Zene megy · Mondd: „KAIN” / „kicsinyítsd” / „bezár”');
         }
         return;
@@ -1268,6 +1302,7 @@
       }
       window.sendCmd(txt);
     } catch (e) {
+      holdJarvis(1500);
       window.setFaceState(null, idleFaceText());
       var msg = String((e && e.message) || e);
       window.KainDiag.log('stt_err', { audioLen: cleanB64.length, msg: msg });
@@ -1776,14 +1811,18 @@
   };
 
   function handleLocal(rawText) {
-    var low = String(rawText || '').toLowerCase().replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
-    var continuousNounRe = /(?:(?:kain|káin|kén|kéjn|kajn|kein|kém)\s*(?:m[oó]d(?:ot)?|mode|mod)|[aá]lland[oó]\s*(?:m[oó]d(?:ot)?|besz[eé]d(?:et)?|figyel[eé]s(?:t)?|hallgat[aá]s(?:t)?)|folyamatos\s*(?:m[oó]d(?:ot)?|besz[eé]d(?:et)?|figyel[eé]s(?:t)?|hallgat[aá]s(?:t)?))/i;
+    var low = String(rawText || '');
+    if (typeof low.normalize === 'function') low = low.normalize('NFC');
+    low = low.toLowerCase().replace(/[\u00A0\u2013\u2014\-:;,.\u2026!?„"»«()]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var continuousNounRe = /(?:(?:kain|káin|kén|kéjn|kajn|kein|kém|cain|cane)\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d(?:et|be|ben|del)?|figyel[eé]s(?:t|be|ben)?|hallgat[aá]s(?:t|ba|ban)?)|folyamatos\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d(?:et|be|ben|del)?|figyel[eé]s(?:t|be|ben)?|hallgat[aá]s(?:t|ba|ban)?))/i;
     if (continuousNounRe.test(low)) {
-      if (/(?:\bki\b|kikapcsol\w*|le[aá]ll[ií]t\w*|[aá]ll[ií]tsd\s+le|deaktiv[aá]l\w*|kapcsold\s+ki|\bstop\b|hagyd\s+abba|v[eé]ge)/i.test(low)) {
+      if (/(?:\bki\b|kikapcsol\w*|le[aá]ll[ií]t\w*|[aá]ll[ií]tsd\s+le|deaktiv[aá]l\w*|kapcsold\s+(?:ki|le)|vedd\s+ki|z[aá]rd\s+be|sz[uü]neteltet\w*|\bstop\b|hagyd\s+abba|v[eé]ge|ne\s+figyelj|\ble\b)/i.test(low)) {
+        window.KainDiag.log('local_handled', { rule: 'jarvis_off' });
         window.KainVoiceIO.setJarvis(false);
         return 'Állandó beszéd kikapcsolva.';
       }
-      if (/(?:\bbe\b|bekapcsol\w*|akt[ií]v\w*|aktiv[aá]l\w*|ind[ií]t\w*|kapcsold\s+be)/i.test(low) || /^(?:[aá]lland[oó]\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|folyamatos\s*figyel[eé]s|kain\s*m[oó]d)$/i.test(low)) {
+      if (/(?:\bbe\b|\bb[eé]\b|bekapcsol\w*|akt[ií]v\w*|aktiv[aá]l\w*|ind[ií]t\w*|kapcsold\s+(?:be|vissza)|l[eé]pj\s+be|tedd\s+be|m[oó]dba\b)/i.test(low) || /^(?:(?:kain|káin)\s+)?(?:[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d|m[oó]t|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s|hallgat[aá]s)|kain\s*m[oó]d)$/i.test(low)) {
+        window.KainDiag.log('local_handled', { rule: 'jarvis_on' });
         window.KainVoiceIO.setJarvis(true);
         return 'Állandó beszéd bekapcsolva. Ha zene megy, csak szólj, hogy „állj”, lehalkítom és figyelek.';
       }
@@ -1972,6 +2011,7 @@
       window.addMsg('Agy hiba: ' + err.message, 'kain');
     } finally {
       window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Koppints a beszédhez');
+      holdJarvis(1800);
     }
   }
 

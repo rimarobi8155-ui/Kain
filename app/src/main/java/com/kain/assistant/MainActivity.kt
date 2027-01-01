@@ -655,6 +655,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             }
         }
 
+        @JavascriptInterface
+        fun holdJarvisListen(delayMs: Long) {
+            runOnUiThread {
+                if (!jarvisMode || isRecording || ttsSpeaking || activityDestroyed) return@runOnUiThread
+                val clamped = delayMs.coerceIn(900L, 12000L)
+                scheduleJarvisListen(clamped)
+            }
+        }
+
         // Manual fallback strictly for the optional "Külső" button inside the embedded YouTube player.
         @JavascriptInterface
         fun openExternalYouTube(songQuery: String) {
