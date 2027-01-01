@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "appVersion": "2.0.16",
+  "appVersion": "2.0.17",
   "branch": "Clean-base",
-  "generatedAt": "2027-01-01T20:34:14.514Z",
+  "generatedAt": "2027-01-01T20:54:24.135Z",
   "snapshot": {
-    "appVersion": "2.0.16",
-    "capturedAt": "2027-01-01T20:34:14.515Z",
+    "appVersion": "2.0.17",
+    "capturedAt": "2027-01-01T20:54:24.136Z",
     "userAgent": "Mozilla/5.0 (Linux; Android 17; TB321FU Build/CQ2A.260712.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Safari/537.36",
     "screen": "1024x640",
     "localStorageOk": true,
@@ -45,58 +45,24 @@
   },
   "events": [
     {
-      "ts": "2027-01-01T20:32:15.165Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 5,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:15.881Z",
-      "tag": "brain_ok",
-      "data": {
-        "provider": "gemini",
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:24.181Z",
-      "tag": "mic_start_req",
-      "data": {}
-    },
-    {
-      "ts": "2027-01-01T20:32:24.207Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:27.063Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-turbo"
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:27.064Z",
+      "ts": "2027-01-01T20:52:03.323Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-v3"
       }
     },
     {
-      "ts": "2027-01-01T20:32:29.404Z",
+      "ts": "2027-01-01T20:52:07.332Z",
       "tag": "stt_ok",
       "data": {
         "provider": "gemini-audio",
-        "audioLen": 101096,
-        "textLen": 16
+        "audioLen": 103824,
+        "textLen": 16,
+        "textPreview": "Aladár Honti ki?"
       }
     },
     {
-      "ts": "2027-01-01T20:32:29.405Z",
+      "ts": "2027-01-01T20:52:07.333Z",
       "tag": "cmd_sent",
       "data": {
         "length": 16,
@@ -104,7 +70,7 @@
       }
     },
     {
-      "ts": "2027-01-01T20:32:31.755Z",
+      "ts": "2027-01-01T20:52:10.608Z",
       "tag": "brain_ok",
       "data": {
         "provider": "gemini",
@@ -112,163 +78,54 @@
       }
     },
     {
-      "ts": "2027-01-01T20:32:43.274Z",
-      "tag": "mic_start_req",
-      "data": {}
-    },
-    {
-      "ts": "2027-01-01T20:32:43.297Z",
-      "tag": "rec_started",
+      "ts": "2027-01-01T20:52:23.650Z",
+      "tag": "mic_watchdog_kick",
       "data": {
-        "jarvisMode": false
+        "wakeRunning": true,
+        "playerOpen": false
       }
     },
     {
-      "ts": "2027-01-01T20:32:46.351Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-turbo"
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:46.352Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-v3"
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:47.625Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "gemini-audio",
-        "audioLen": 103824,
-        "textLen": 22
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:47.626Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 22,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:48.957Z",
-      "tag": "brain_ok",
-      "data": {
-        "provider": "gemini",
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:32:57.936Z",
-      "tag": "mic_start_req",
-      "data": {}
-    },
-    {
-      "ts": "2027-01-01T20:32:57.964Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:01.145Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-turbo"
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:01.145Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-v3"
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:04.123Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "gemini-audio",
-        "audioLen": 109288,
-        "textLen": 35
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:04.124Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 35,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:04.830Z",
-      "tag": "brain_ok",
-      "data": {
-        "provider": "gemini",
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:14.855Z",
-      "tag": "jarvis_set",
-      "data": {
-        "enabled": true,
-        "nativeMethodPresent": true,
-        "groqKeySet": true
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:15.345Z",
+      "ts": "2027-01-01T20:52:24.141Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T20:33:19.484Z",
+      "ts": "2027-01-01T20:52:30.257Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-turbo"
       }
     },
     {
-      "ts": "2027-01-01T20:33:19.484Z",
+      "ts": "2027-01-01T20:52:30.258Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-v3"
       }
     },
     {
-      "ts": "2027-01-01T20:33:23.980Z",
+      "ts": "2027-01-01T20:52:33.444Z",
       "tag": "stt_ok",
       "data": {
         "provider": "gemini-audio",
-        "audioLen": 131132,
-        "textLen": 24
+        "audioLen": 117480,
+        "textLen": 21,
+        "textPreview": "Álomdohány szétég ki."
       }
     },
     {
-      "ts": "2027-01-01T20:33:23.981Z",
+      "ts": "2027-01-01T20:52:33.445Z",
       "tag": "cmd_sent",
       "data": {
-        "length": 24,
+        "length": 21,
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-01T20:33:24.721Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:25.516Z",
+      "ts": "2027-01-01T20:52:36.105Z",
       "tag": "brain_ok",
       "data": {
         "provider": "gemini",
@@ -276,7 +133,54 @@
       }
     },
     {
-      "ts": "2027-01-01T20:33:25.518Z",
+      "ts": "2027-01-01T20:52:42.516Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T20:52:50.875Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:52:50.875Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:52:54.954Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 158440,
+        "textLen": 46,
+        "textPreview": "kapcsold be YouTube-on manuál rada című számát"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:52:54.956Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 46,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-01T20:52:57.200Z",
+      "tag": "brain_ok",
+      "data": {
+        "provider": "gemini",
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-01T20:52:57.203Z",
       "tag": "run_steps",
       "data": {
         "actions": [
@@ -287,209 +191,339 @@
       }
     },
     {
-      "ts": "2027-01-01T20:33:25.964Z",
-      "tag": "yt_player_empty",
+      "ts": "2027-01-01T20:52:57.618Z",
+      "tag": "yt_player_open",
       "data": {
-        "queryLen": 6
+        "found": true,
+        "fullscreen": false,
+        "proxy": true
       }
     },
     {
-      "ts": "2027-01-01T20:33:32.119Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-turbo"
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:32.120Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-v3"
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:34.017Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "gemini-audio",
-        "audioLen": 87440,
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:34.018Z",
-      "tag": "stt_gated_music",
-      "data": {
-        "provider": "gemini-audio",
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T20:33:37.359Z",
+      "ts": "2027-01-01T20:53:00.247Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T20:33:41.815Z",
+      "ts": "2027-01-01T20:53:07.319Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-turbo"
       }
     },
     {
-      "ts": "2027-01-01T20:33:41.816Z",
+      "ts": "2027-01-01T20:53:07.319Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-v3"
       }
     },
     {
-      "ts": "2027-01-01T20:33:43.541Z",
+      "ts": "2027-01-01T20:53:10.721Z",
       "tag": "stt_ok",
       "data": {
         "provider": "gemini-audio",
-        "audioLen": 98364,
-        "textLen": 22
+        "audioLen": 122940,
+        "textLen": 22,
+        "textPreview": "Vedd fejbe a hangerőt."
       }
     },
     {
-      "ts": "2027-01-01T20:33:43.541Z",
+      "ts": "2027-01-01T20:53:10.726Z",
       "tag": "stt_gated_music",
       "data": {
         "provider": "gemini-audio",
-        "textLen": 22
+        "textLen": 22,
+        "textPreview": "Vedd fejbe a hangerőt."
       }
     },
     {
-      "ts": "2027-01-01T20:33:47.053Z",
+      "ts": "2027-01-01T20:53:11.971Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T20:33:52.909Z",
+      "ts": "2027-01-01T20:53:19.751Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-turbo"
       }
     },
     {
-      "ts": "2027-01-01T20:33:52.910Z",
+      "ts": "2027-01-01T20:53:19.751Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-v3"
       }
     },
     {
-      "ts": "2027-01-01T20:33:54.471Z",
+      "ts": "2027-01-01T20:53:24.235Z",
       "tag": "stt_ok",
       "data": {
         "provider": "gemini-audio",
-        "audioLen": 112016,
-        "textLen": 18
+        "audioLen": 166632,
+        "textLen": 24,
+        "textPreview": "Vedd lejjebb a hangerőt!"
       }
     },
     {
-      "ts": "2027-01-01T20:33:54.472Z",
-      "tag": "stt_gated_music",
+      "ts": "2027-01-01T20:53:24.236Z",
+      "tag": "stt_direct_player_cmd",
       "data": {
         "provider": "gemini-audio",
-        "textLen": 18
+        "textLen": 24
       }
     },
     {
-      "ts": "2027-01-01T20:33:58.150Z",
+      "ts": "2027-01-01T20:53:24.236Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 24,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:24.239Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "volume_down"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:26.892Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T20:34:01.203Z",
+      "ts": "2027-01-01T20:53:31.930Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-turbo"
       }
     },
     {
-      "ts": "2027-01-01T20:34:01.204Z",
+      "ts": "2027-01-01T20:53:31.930Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-v3"
       }
     },
     {
-      "ts": "2027-01-01T20:34:02.278Z",
+      "ts": "2027-01-01T20:53:33.245Z",
       "tag": "stt_ok",
       "data": {
         "provider": "gemini-audio",
-        "audioLen": 92904,
-        "textLen": 18
+        "audioLen": 161168,
+        "textLen": 19,
+        "textPreview": "vedd fel a hangerőt"
       }
     },
     {
-      "ts": "2027-01-01T20:34:02.278Z",
-      "tag": "stt_gated_music",
+      "ts": "2027-01-01T20:53:33.246Z",
+      "tag": "stt_direct_player_cmd",
       "data": {
         "provider": "gemini-audio",
-        "textLen": 18
+        "textLen": 19
       }
     },
     {
-      "ts": "2027-01-01T20:34:06.440Z",
+      "ts": "2027-01-01T20:53:33.246Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 19,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:33.249Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "volume_up"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:35.845Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T20:34:08.720Z",
+      "ts": "2027-01-01T20:53:43.388Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-turbo"
       }
     },
     {
-      "ts": "2027-01-01T20:34:08.720Z",
+      "ts": "2027-01-01T20:53:43.388Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-v3"
       }
     },
     {
-      "ts": "2027-01-01T20:34:09.652Z",
+      "ts": "2027-01-01T20:53:47.173Z",
       "tag": "stt_ok",
       "data": {
         "provider": "gemini-audio",
-        "audioLen": 92904,
-        "textLen": 17
+        "audioLen": 142056,
+        "textLen": 22,
+        "textPreview": "zárt, be a YouTube-ot."
       }
     },
     {
-      "ts": "2027-01-01T20:34:09.653Z",
+      "ts": "2027-01-01T20:53:47.177Z",
       "tag": "stt_gated_music",
       "data": {
         "provider": "gemini-audio",
-        "textLen": 17
+        "textLen": 22,
+        "textPreview": "zárt, be a YouTube-ot."
       }
     },
     {
-      "ts": "2027-01-01T20:34:10.585Z",
-      "tag": "mic_start_req",
-      "data": {}
-    },
-    {
-      "ts": "2027-01-01T20:34:10.613Z",
+      "ts": "2027-01-01T20:53:48.419Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T20:34:12.292Z",
+      "ts": "2027-01-01T20:53:54.475Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:54.475Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:57.140Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 125672,
+        "textLen": 20,
+        "textPreview": "zárt be a YouTube-ot"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:57.141Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 20,
+        "textPreview": "zárt be a YouTube-ot"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:53:58.381Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:03.360Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:03.361Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:06.219Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 95632,
+        "textLen": 20,
+        "textPreview": "Zár be a YouTube-ot."
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:06.220Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 20,
+        "textPreview": "Zár be a YouTube-ot."
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:07.454Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:14.674Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:14.674Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:18.715Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 84712,
+        "textLen": 11,
+        "textPreview": "Hungarocell"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:18.716Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 11,
+        "textPreview": "Hungarocell"
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:19.958Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T20:54:22.972Z",
       "tag": "yt_player_close",
       "data": {}
     }
