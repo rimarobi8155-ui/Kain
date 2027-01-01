@@ -118,7 +118,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.13</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.14</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -210,7 +210,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.13)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.14)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -352,7 +352,7 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.13';
+  var APP_VERSION = '2.0.14';
   var lastRecActivityTs = Date.now();
   var STT_COOLDOWN_KEY = 'kain_stt_cooldown_v1';
   var HIST_KEY = 'kain_mem_core_brain';
@@ -1207,7 +1207,7 @@
         textLen: txt.length
       });
       if (jarvisMode && window.KainPlayer && window.KainPlayer.isOpen()) {
-        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki|állítsd\s+le\s+a\s+(?:youtube|zenét)|halkabb(?:ra|an)?|halkíts(?:d)?|hangosabb(?:ra|an)?|hangosíts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:már\s+)?(?:le|fel)|állítsd\s+\d{1,3}|^(?:szünet|folytasd|tovább|pause|play|állítsd\s+meg)$)/i.test(txt);
+        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki|állítsd\s+le\s+a\s+(?:youtube|zenét)|[aá]lland[oó]\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|halkabb(?:ra|an)?|halkíts(?:d)?|hangosabb(?:ra|an)?|hangosíts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:már\s+)?(?:le|fel)|állítsd\s+\d{1,3}|^(?:szünet|folytasd|tovább|pause|play|állítsd\s+meg)$)/i.test(txt);
         if (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt)) {
           window.KainVoiceIO.handleTranscript(txt);
         } else if (directPlayerCmd) {
@@ -1737,13 +1737,16 @@
 
   function handleLocal(rawText) {
     var low = String(rawText || '').toLowerCase().replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if (/((kain|káin|kén|kéjn|kajn|kein)\s*(mód|mode|mod)|állandó\s*beszéd|folyamatos\s*(?:figyelés|beszéd))\s*(be|bekapcsol|aktív|indít)/i.test(low)) {
-      window.KainVoiceIO.setJarvis(true);
-      return 'Állandó beszéd bekapcsolva. Ha zene megy, csak szólj, hogy „állj”, lehalkítom és figyelek.';
-    }
-    if (/((kain|káin|kén|kéjn|kajn|kein)\s*(mód|mode|mod)|állandó\s*beszéd|folyamatos\s*(?:figyelés|beszéd))\s*(ki|kikapcsol|leállít|stop)/i.test(low)) {
-      window.KainVoiceIO.setJarvis(false);
-      return 'Állandó beszéd kikapcsolva.';
+    var continuousNounRe = /(?:(?:kain|káin|kén|kéjn|kajn|kein|kém)\s*(?:m[oó]d(?:ot)?|mode|mod)|[aá]lland[oó]\s*(?:m[oó]d(?:ot)?|besz[eé]d(?:et)?|figyel[eé]s(?:t)?|hallgat[aá]s(?:t)?)|folyamatos\s*(?:m[oó]d(?:ot)?|besz[eé]d(?:et)?|figyel[eé]s(?:t)?|hallgat[aá]s(?:t)?))/i;
+    if (continuousNounRe.test(low)) {
+      if (/(?:\bki\b|kikapcsol\w*|le[aá]ll[ií]t\w*|[aá]ll[ií]tsd\s+le|deaktiv[aá]l\w*|kapcsold\s+ki|\bstop\b|hagyd\s+abba|v[eé]ge)/i.test(low)) {
+        window.KainVoiceIO.setJarvis(false);
+        return 'Állandó beszéd kikapcsolva.';
+      }
+      if (/(?:\bbe\b|bekapcsol\w*|akt[ií]v\w*|aktiv[aá]l\w*|ind[ií]t\w*|kapcsold\s+be)/i.test(low) || /^(?:[aá]lland[oó]\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|folyamatos\s*figyel[eé]s|kain\s*m[oó]d)$/i.test(low)) {
+        window.KainVoiceIO.setJarvis(true);
+        return 'Állandó beszéd bekapcsolva. Ha zene megy, csak szólj, hogy „állj”, lehalkítom és figyelek.';
+      }
     }
     if (/(mennyi\s+az\s+idő|hány\s+óra)/i.test(low)) {
       return 'Most ' + new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' }) + ' van.';
