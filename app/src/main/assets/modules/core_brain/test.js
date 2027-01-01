@@ -1,1 +1,0 @@
-return typeof window.KainCoreBrain !== 'undefined';

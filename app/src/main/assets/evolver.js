@@ -1,235 +1,405 @@
 (function() {
-  const REPO_API = ['https:/', 'api.github' + '.com', 'repos/rimarobi8155-ui/Kain'].join('/');
+  const REPO_API = 'https://api.github.com/repos/rimarobi8155-ui/Kain';
   const GH_API = REPO_API + '/contents';
-  const GEM_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  const GEM_MODELS = ['gemini-3.5-flash-lite'];
   const MOD_BASE = 'app/src/main/assets/modules';
   const INDEX_PATH = 'app/src/main/assets/index.html';
+  const PROTECTED = { core_brain: true, voice_io: true, guardian_shield: true };
+  const SNAPSHOT_KEY = 'kain_last_module_snapshot_v1';
 
-  function getWorkBranch() {
-    return localStorage.getItem('kain_work_branch') || 'main';
+  function diagLog(tag, data) {
+    try {
+      if (window.KainDiag && typeof window.KainDiag.log === 'function') {
+        window.KainDiag.log(tag, data || {});
+      }
+    } catch (e) {}
   }
 
-  async function callGemini(apiKey, parts, isJson = false) {
+  function say(msg) {
+    if (typeof window.addMsg === 'function') window.addMsg(msg, 'kain');
+  }
+
+  function getWorkBranch() {
+    const raw = (localStorage.getItem('kain_work_branch') || 'Clean-base').trim();
+    return raw.toLowerCase() === 'clean-base' ? 'Clean-base' : raw;
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function callGemini(apiKey, promptText, isJson) {
     let lastErr = 'Gemini szerver hiba';
-    for (const model of GEM_MODELS) {
+    for (let i = 0; i < GEM_MODELS.length; i++) {
+      const model = GEM_MODELS[i];
+      // Interactions API first
       try {
-        const url = ['https:/', 'generativelanguage' + '.googleapis.com', `v1beta/models/${model}:generateContent?key=`].join('/') + encodeURIComponent(apiKey);
-        const genCfg = { maxOutputTokens: 32768 };
+        const iBody = { model: model, input: promptText, store: false };
+        if (isJson) iBody.response_format = { type: 'text', mime_type: 'application/json' };
+        const iRes = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/interactions?key=' + encodeURIComponent(apiKey),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(iBody)
+          }
+        );
+        const iData = await iRes.json();
+        let iText = iData && iData.output_text;
+        if (!iText && iData && Array.isArray(iData.steps)) {
+          for (let s = iData.steps.length - 1; s >= 0; s--) {
+            const st = iData.steps[s];
+            if (st && st.type === 'model_output' && Array.isArray(st.content)) {
+              const joined = st.content
+                .filter(function(c) { return c && c.type === 'text' && c.text; })
+                .map(function(c) { return c.text; })
+                .join('');
+              if (joined) { iText = joined; break; }
+            }
+          }
+        }
+        if (iRes.ok && typeof iText === 'string' && iText.trim()) return iText.trim();
+        lastErr = (iData && iData.error && iData.error.message) || ('Gemini HTTP ' + iRes.status);
+      } catch (e) {
+        lastErr = e.message;
+      }
+
+      // REST generateContent fallback
+      try {
+        const genCfg = { maxOutputTokens: 16384 };
         if (isJson) genCfg.responseMimeType = 'application/json';
-        if (model === 'gemini-2.5-flash') genCfg.thinkingConfig = { thinkingBudget: 0 };
-        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }], generationConfig: genCfg }) });
+        const r = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }], generationConfig: genCfg })
+          }
+        );
         const d = await r.json();
-        const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (r.ok && txt) return txt;
-        lastErr = d?.error?.message || ('HTTP ' + r.status);
-      } catch (e) { lastErr = e.message; }
+        const txt = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
+        if (r.ok && txt) return txt.trim();
+        lastErr = (d && d.error && d.error.message) || ('Gemini HTTP ' + r.status);
+      } catch (e) {
+        lastErr = e.message;
+      }
     }
     throw new Error(lastErr);
   }
 
-  async function ghGet(path, token, branch = getWorkBranch()) {
-    const r = await fetch(`${GH_API}/${path}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+  async function ghGet(path, token, branch) {
+    const targetBranch = branch || getWorkBranch();
+    const r = await fetch(GH_API + '/' + path + '?ref=' + encodeURIComponent(targetBranch) + '&t=' + Date.now(), {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.v3+json' },
+      cache: 'no-store'
+    });
     if (!r.ok) return null;
     const d = await r.json();
-    return { sha: d.sha, text: decodeURIComponent(escape(atob(d.content.replace(/\s/g, '')))) };
+    return { sha: d.sha, text: base64ToUtf8(d.content) };
   }
 
-  async function ghPut(path, content, message, token, sha = null, branch = getWorkBranch()) {
-    const body = { message, content: btoa(unescape(encodeURIComponent(content))), branch };
+  async function ghPut(path, content, message, token, sha, branch) {
+    const targetBranch = branch || getWorkBranch();
+    const body = { message: message, content: utf8ToBase64(content), branch: targetBranch };
     if (sha) body.sha = sha;
-    const r = await fetch(`${GH_API}/${path}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('GitHub mentési hiba: ' + path);
+    const r = await fetch(GH_API + '/' + path, {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        Accept: 'application/vnd.github.v3+json'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) {
+      let msg = 'GitHub HTTP ' + r.status;
+      try {
+        const d = await r.json();
+        if (d && d.message) msg = d.message;
+      } catch (e) {}
+      throw new Error('GitHub mentési hiba (' + path + '): ' + msg);
+    }
     return await r.json();
   }
 
   async function bootModules() {
-    const ghToken = localStorage.getItem('kain_gh_token');
+    const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
     if (!ghToken) return;
     const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, getWorkBranch());
     if (!regFile) return;
     let registry = [];
     try { registry = JSON.parse(regFile.text); } catch (e) { return; }
+    if (!Array.isArray(registry) || !registry.length) return;
     window.KainModules = {};
-    for (const mod of registry) {
-      if (!mod.active) continue;
+    for (let i = 0; i < registry.length; i++) {
+      const mod = registry[i];
+      if (!mod || !mod.active || !mod.id || !mod.path) continue;
       try {
         const modFile = await ghGet(mod.path, ghToken, getWorkBranch());
         if (!modFile) continue;
         const memKey = 'kain_mem_' + mod.id;
         const modMemory = {
-          get: () => { try { return JSON.parse(localStorage.getItem(memKey) || '{}'); } catch (e) { return {}; } },
-          set: (val) => localStorage.setItem(memKey, JSON.stringify(val))
+          get: function() { try { return JSON.parse(localStorage.getItem(memKey) || '{}'); } catch (e) { return {}; } },
+          set: function(val) { try { localStorage.setItem(memKey, JSON.stringify(val)); } catch (e) {} }
         };
         new Function('KainMemory', modFile.text)(modMemory);
-        window.KainModules[mod.id] = { status: 'OK', name: mod.name };
-      } catch (err) { window.KainModules[mod.id] = { status: 'ERROR', error: err.message }; }
+        window.KainModules[mod.id] = { status: 'OK', name: mod.name || mod.id };
+      } catch (err) {
+        window.KainModules[mod.id] = { status: 'ERROR', error: err.message };
+        diagLog('module_boot_err', { id: mod.id, msg: err.message });
+      }
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootModules);
-  else bootModules();
+
   window.KainEvolver = {
     pendingGoal: null,
 
     async createCleanClone() {
-      const ghToken = localStorage.getItem('kain_gh_token');
-      if (!ghToken) return addMsg('Add meg a GitHub tokent!', 'kain');
-      addMsg('Tiszta műhely-másolat (clean-base) létrehozása...', 'kain');
+      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      if (!ghToken) return say('Add meg a GitHub tokent a Modulok fülön!');
+      say('Tiszta műhely-ág (Clean-base) szinkronizálása...');
       try {
-        const refRes = await fetch(`${REPO_API}/git/ref/heads/main?t=${Date.now()}`, { headers: { Authorization: 'Bearer ' + ghToken } });
+        const refRes = await fetch(REPO_API + '/git/ref/heads/main?t=' + Date.now(), {
+          headers: { Authorization: 'Bearer ' + ghToken, Accept: 'application/vnd.github.v3+json' }
+        });
         if (!refRes.ok) throw new Error('Nem sikerült elérni a main ágat.');
         const refData = await refRes.json();
         const mainSha = refData.object.sha;
 
-        const createRes = await fetch(`${REPO_API}/git/refs`, {
+        const createRes = await fetch(REPO_API + '/git/refs', {
           method: 'POST',
-          headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ref: 'refs/heads/clean-base', sha: mainSha })
+          headers: {
+            Authorization: 'Bearer ' + ghToken,
+            'Content-Type': 'application/json',
+            Accept: 'application/vnd.github.v3+json'
+          },
+          body: JSON.stringify({ ref: 'refs/heads/Clean-base', sha: mainSha })
         });
         if (!createRes.ok) {
-          const patchRes = await fetch(`${REPO_API}/git/refs/heads/clean-base`, {
+          const patchRes = await fetch(REPO_API + '/git/refs/heads/Clean-base', {
             method: 'PATCH',
-            headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
+            headers: {
+              Authorization: 'Bearer ' + ghToken,
+              'Content-Type': 'application/json',
+              Accept: 'application/vnd.github.v3+json'
+            },
             body: JSON.stringify({ sha: mainSha, force: true })
           });
-          if (!patchRes.ok) throw new Error('Nem sikerült létrehozni a clean-base másolatot.');
+          if (!patchRes.ok) throw new Error('Nem sikerült frissíteni a Clean-base ágat.');
         }
-        localStorage.setItem('kain_work_branch', 'clean-base');
-        addMsg('Kész! Elkészítettem a külön „clean-base” másolatot. Mostantól minden tisztítás és építés ezen a másolaton fut, az éles rendszer biztonságban van!', 'kain');
-      } catch (e) { addMsg('Másolat hiba: ' + e.message, 'kain'); }
+        localStorage.setItem('kain_work_branch', 'Clean-base');
+        diagLog('evolver_clone_ok', { branch: 'Clean-base' });
+        say('Kész! A Clean-base munkaág szinkronizálva. A main ág érintetlen.');
+      } catch (e) {
+        diagLog('evolver_clone_err', { msg: e.message });
+        say('Másolat hiba: ' + e.message);
+      }
     },
 
     async promoteCloneToMain() {
-      const ghToken = localStorage.getItem('kain_gh_token');
-      if (!ghToken) return addMsg('Add meg a GitHub tokent!', 'kain');
-      addMsg('Tiszta másolat átklónozása élesre (main)...', 'kain');
+      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      if (!ghToken) return say('Add meg a GitHub tokent a Modulok fülön!');
+      say('Clean-base ág élesítése (main)...');
       try {
-        const refRes = await fetch(`${REPO_API}/git/ref/heads/clean-base?t=${Date.now()}`, { headers: { Authorization: 'Bearer ' + ghToken } });
-        if (!refRes.ok) throw new Error('Nincs még clean-base másolat!');
+        const refRes = await fetch(REPO_API + '/git/ref/heads/Clean-base?t=' + Date.now(), {
+          headers: { Authorization: 'Bearer ' + ghToken, Accept: 'application/vnd.github.v3+json' }
+        });
+        if (!refRes.ok) throw new Error('Nem található a Clean-base ág.');
         const refData = await refRes.json();
         const cleanSha = refData.object.sha;
 
-        const patchRes = await fetch(`${REPO_API}/git/refs/heads/main`, {
+        const patchRes = await fetch(REPO_API + '/git/refs/heads/main', {
           method: 'PATCH',
-          headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
+          headers: {
+            Authorization: 'Bearer ' + ghToken,
+            'Content-Type': 'application/json',
+            Accept: 'application/vnd.github.v3+json'
+          },
           body: JSON.stringify({ sha: cleanSha, force: true })
         });
         if (!patchRes.ok) throw new Error('Nem sikerült frissíteni a main ágat.');
-        localStorage.setItem('kain_work_branch', 'main');
-        addMsg('Kész! A tiszta, rendezett rendszer sikeresen átklónozva élesre (main), és elindult az új APK építése!', 'kain');
-      } catch (e) { addMsg('Klónozási hiba: ' + e.message, 'kain'); }
+        localStorage.setItem('kain_work_branch', 'Clean-base');
+        diagLog('evolver_promote_ok', {});
+        say('Kész! A Clean-base ág átkerült a main ágra, elindult az APK build.');
+      } catch (e) {
+        diagLog('evolver_promote_err', { msg: e.message });
+        say('Élesítési hiba: ' + e.message);
+      }
+    },
+
+    async rollbackLastModule() {
+      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      if (!ghToken) return say('Add meg a GitHub tokent a visszaállításhoz!');
+      let snap = null;
+      try { snap = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null'); } catch (e) {}
+      if (!snap || !snap.id || !snap.path) {
+        return say('Nincs mentett előző modulállapot — használd alább a korábbi index.html verziókat.');
+      }
+      if (PROTECTED[snap.id]) return say('Védett alapmodul nem állítható vissza innen.');
+      const branch = snap.branch || getWorkBranch();
+      try {
+        if (snap.previousCode && !snap.wasNew) {
+          const cur = await ghGet(snap.path, ghToken, branch);
+          await ghPut(snap.path, snap.previousCode, 'KAIN modul visszaállítás: ' + snap.id, ghToken, cur ? cur.sha : null, branch);
+        } else if (snap.wasNew) {
+          const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, branch);
+          if (regFile) {
+            const parsed = JSON.parse(regFile.text);
+            if (Array.isArray(parsed)) {
+              const next = parsed.filter(function(m) { return m.id !== snap.id; });
+              await ghPut(MOD_BASE + '/registry.json', JSON.stringify(next, null, 2), 'KAIN visszaállítás (eltávolítva): ' + snap.id, ghToken, regFile.sha, branch);
+            }
+          }
+        }
+        localStorage.removeItem(SNAPSHOT_KEY);
+        diagLog('evolver_rollback_ok', { id: snap.id });
+        say('Sikeresen visszaállítottam a(z) „' + snap.id + '” modult.');
+      } catch (e) {
+        diagLog('evolver_rollback_err', { msg: e.message });
+        say('Modul visszaállítási hiba: ' + e.message);
+      }
     },
 
     async cleanIndexHtml(goal) {
-      const gKey = localStorage.getItem('kain_gemini_key');
-      const ghToken = localStorage.getItem('kain_gh_token');
-      if (!gKey || !ghToken) return addMsg('Hiányzik a Gemini kulcs vagy GitHub token!', 'kain');
+      const gKey = (localStorage.getItem('kain_gemini_key') || '').trim();
+      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      if (!gKey || !ghToken) return say('Hiányzik a Gemini kulcs vagy GitHub token!');
       const branch = getWorkBranch();
-      addMsg(`Alapfelület (index.html) maradéktalan tisztítása (${branch}): ${goal}`, 'kain');
-      if (typeof setFaceState === 'function') setFaceState('thinking', 'Alapváz tisztítása...');
+      say('Alapfelület (index.html) tisztítása (' + branch + '): ' + goal);
+      if (typeof window.setFaceState === 'function') window.setFaceState('thinking', 'Alapváz tisztítása...');
       try {
         const idxFile = await ghGet(INDEX_PATH, ghToken, branch);
         if (!idxFile) throw new Error('Nem található az index.html');
-        const prompt = `Módosítsd ezt az index.html fájlt úgy, hogy maradéktalanul teljesítse ezt a célt: "${goal}".
-SZIGORÚ SZABÁLYOK:
-1. SOHA ne használj display:none elrejtést — amit el kell távolítani (pl. óra, régi beégetett hangrögzítő/beszéd/AI logika), azt MARADÉKTALANUL TÖRÖLD KI a HTML, CSS és JS részből is!
-2. Tartsd meg a tiszta vizuális keretet (fejléc, #chat, #digitalFace, #faceStatusText, .actions-row, #cmdInput, képfeltöltés), a setFaceState, addMsg, refreshBridge, openAccSettings, setApiKey, setGhToken függvényeket, valamint a végén a <script src="evolver.js"></script> betöltést!
-3. Csak a tiszta, teljes HTML kódot add vissza markdown jelölők nélkül.`;
-        let newHtml = await callGemini(gKey, [{ text: `${prompt}\n\n${idxFile.text}` }], false);
-        newHtml = newHtml.replace(/^```(html)?\s*/i, '').replace(/\s*```$/i, '').trim();
-        if (!newHtml.includes('</html>')) throw new Error('Érvénytelen HTML válasz.');
-        await ghPut(INDEX_PATH, newHtml, 'KAIN alapváz tisztítás: ' + goal, ghToken, idxFile.sha, branch);
-        addMsg(`Kész! Az index.html maradéktalanul megtisztítva a(z) ${branch} másolaton!`, 'kain');
-      } catch (e) { addMsg('Tisztítási hiba: ' + e.message, 'kain'); }
-      finally { if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez'); }
-    askConfirmation(goal) {
-      const g = (goal || '').trim();
-      if (!g) return addMsg('Nem adtál meg feladatot.', 'kain');
-      this.pendingGoal = g;
-      addMsg(`Fejlesztési terv (${getWorkBranch()}): „${g}”. Elindítsam? (Igen / Mégse)`, 'kain');
+        const prompt = [
+          'Módosítsd ezt az index.html fájlt úgy, hogy tisztán teljesítse ezt a célt: "' + goal + '".',
+          'SZABÁLYOK:',
+          '1. Tartsd meg az összes alapvető hidat (AndroidAudio, KainAndroidBridge, KainNotes, KainDiag, KainVoiceIO) és a végén a <script src="evolver.js"></script> betöltést.',
+          '2. Ne használj display:none elrejtést törlés helyett.',
+          '3. Csak a teljes, érvényes HTML kódot add vissza markdown jelölők nélkül.',
+          '',
+          idxFile.text
+        ].join('\n');
+        let newHtml = await callGemini(gKey, prompt, false);
+        newHtml = newHtml.replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        if (newHtml.indexOf('</html>') === -1) throw new Error('Érvénytelen HTML válasz.');
+        await ghPut(INDEX_PATH, newHtml, 'KAIN alapváz frissítés: ' + goal, ghToken, idxFile.sha, branch);
+        say('Kész! Az index.html frissült a(z) ' + branch + ' ágon.');
+      } catch (e) {
+        say('Tisztítási hiba: ' + e.message);
+      } finally {
+        if (typeof window.setFaceState === 'function') window.setFaceState(null, 'Koppints a beszédhez');
+      }
     },
 
-    async execute(goal, isConfirmed = false) {
+    askConfirmation(goal) {
+      const g = String(goal || '').trim();
+      if (!g) return say('Nem adtál meg feladatot.');
+      this.pendingGoal = g;
+      say('Fejlesztési terv (' + getWorkBranch() + '): „' + g + '”. Elindítsam? (Igen / Mégse)');
+    },
+
+    async execute(goal, isConfirmed) {
       if (!isConfirmed) return this.askConfirmation(goal);
       this.pendingGoal = null;
-      const low = goal.toLowerCase();
-      if (low.includes('index.html') || low.includes('alapváz') || low.includes('távolítsd el') || low.includes('töröld ki')) {
-        return this.cleanIndexHtml(goal);
+      const g = String(goal || '').trim();
+      const low = g.toLowerCase();
+      if (low.indexOf('index.html') !== -1 || low.indexOf('alapváz') !== -1) {
+        return this.cleanIndexHtml(g);
       }
 
-      const gKey = localStorage.getItem('kain_gemini_key');
-      const ghToken = localStorage.getItem('kain_gh_token');
-      if (!gKey || !ghToken) return addMsg('Hiányzik a Gemini kulcs vagy GitHub token!', 'kain');
+      const gKey = (localStorage.getItem('kain_gemini_key') || '').trim();
+      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      if (!gKey || !ghToken) return say('Hiányzik a Gemini kulcs vagy GitHub token!');
       const branch = getWorkBranch();
-      addMsg(`Építőkocka készítése (${branch}): ${goal}`, 'kain');
-      if (typeof setFaceState === 'function') setFaceState('thinking', 'Építőkocka építése...');
+      say('Új modul készítése (' + branch + '): ' + g);
+      if (typeof window.setFaceState === 'function') window.setFaceState('thinking', 'Modul építése...');
       try {
         const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, branch);
         let registry = [];
-        if (regFile) { try { registry = JSON.parse(regFile.text); } catch (e) { registry = []; } }
-        const existingList = registry.map(m => `${m.id}: ${m.description}`).join('\n') || 'még nincs';
-        const archPrompt = `Te KAIN moduláris építésze vagy. Cél: "${goal}". Meglévő építőkockák:\n${existingList}\nSZABÁLYOK: Ha a cél meglévő modul témája, használd annak ID-ját! Tiszta, önálló, hibamentes JS kódot írj! NE használj DOMContentLoaded eseményt! Válaszolj KIZÁRÓLAG JSON objektummal: {"id":"modul_id","name":"Magyar név","desc":"Rövid leírás","code":"tiszta JS kód"}`;
-        const rawJson = await callGemini(gKey, [{ text: archPrompt }], true);
-        const parsed = JSON.parse(rawJson.replace(/^```(json)?\s*/i, '').replace(/```\s*$/i, '').trim());
-        const modId = (parsed.id || '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
-        const modName = parsed.name || 'Építőkocka';
-        const modDesc = parsed.desc || goal;
-        const modCode = (parsed.code || '').trim();
-        if (!modId || !modCode) throw new Error('Hiányos modulválasz.');
+        if (regFile) {
+          try { registry = JSON.parse(regFile.text); } catch (e) { registry = []; }
+        }
+        const existingList = registry.map(function(m) { return m.id + ': ' + m.description; }).join('\n') || 'még nincs';
+        const archPrompt = [
+          'Te KAIN moduláris építésze vagy. Cél: "' + g + '".',
+          'Meglévő modulok:\n' + existingList,
+          'SZABÁLYOK:',
+          '1. Soha ne használd a core_brain, voice_io vagy guardian_shield azonosítókat.',
+          '2. Tiszta, önálló, hibamentes JS kódot írj DOMContentLoaded nélkül.',
+          '3. Válaszolj kizárólag JSON objektummal: {"id":"modul_id","name":"Magyar név","desc":"Rövid leírás","code":"tiszta JS kód"}'
+        ].join('\n');
+        const rawJson = await callGemini(gKey, archPrompt, true);
+        const parsed = JSON.parse(rawJson.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim());
+        const modId = String(parsed.id || '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+        const modName = String(parsed.name || 'Bővítő modul').trim();
+        const modDesc = String(parsed.desc || g).trim();
+        const modCode = String(parsed.code || '').trim();
+        if (!modId || PROTECTED[modId] || modCode.length < 20) {
+          throw new Error('Védett vagy hiányos modulválasz.');
+        }
 
+        // Syntax check before saving
         new Function('KainMemory', modCode);
-        const modPath = `${MOD_BASE}/${modId}/index.js`;
+        const modPath = MOD_BASE + '/' + modId + '/index.js';
         const prevMod = await ghGet(modPath, ghToken, branch);
-        await ghPut(modPath, modCode, `KAIN építőkocka (${modId}): ${modName}`, ghToken, prevMod ? prevMod.sha : null, branch);
 
-        const idx = registry.findIndex(m => m.id === modId);
-        const entry = { id: modId, name: modName, description: modDesc, path: modPath, active: true, updated: new Date().toLocaleString('hu-HU') };
-        if (idx >= 0) registry[idx] = entry; else registry.push(entry);
-        await ghPut(MOD_BASE + '/registry.json', JSON.stringify(registry, null, 2), `KAIN jegyzék: ${modId}`, ghToken, regFile ? regFile.sha : null, branch);
-        addMsg(`Kész! A(z) „${modName}” építőkocka a helyére került (${branch}). Indítsd újra az appot!`, 'kain');
-      } catch (e) { addMsg('Fejlesztés leállítva: ' + e.message, 'kain'); }
-      finally { if (typeof setFaceState === 'function') setFaceState(null, 'Koppints a beszédhez'); }
+        try {
+          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+            id: modId,
+            path: modPath,
+            branch: branch,
+            previousCode: prevMod ? prevMod.text : null,
+            wasNew: !prevMod
+          }));
+        } catch (e) {}
+
+        await ghPut(modPath, modCode, 'KAIN modul (' + modId + '): ' + modName, ghToken, prevMod ? prevMod.sha : null, branch);
+        const idx = registry.findIndex(function(m) { return m.id === modId; });
+        const entry = {
+          id: modId,
+          name: modName,
+          description: modDesc,
+          path: modPath,
+          active: true,
+          updated: new Date().toLocaleString('hu-HU')
+        };
+        if (idx >= 0) registry[idx] = entry;
+        else registry.push(entry);
+        await ghPut(MOD_BASE + '/registry.json', JSON.stringify(registry, null, 2), 'KAIN jegyzék: ' + modId, ghToken, regFile ? regFile.sha : null, branch);
+        diagLog('evolver_module_ok', { id: modId });
+        say('Kész! A(z) „' + modName + '” modul mentve (' + branch + '). Indítsd újra az appot!');
+      } catch (e) {
+        diagLog('evolver_module_err', { msg: e.message });
+        say('Fejlesztés leállítva: ' + e.message);
+      } finally {
+        if (typeof window.setFaceState === 'function') window.setFaceState(null, 'Koppints a beszédhez');
+      }
     }
   };
 
-  window.selfImprove = async function(goal) {
-    const g = (goal || '').toLowerCase().trim();
-    if (g.includes('másolat') || g.includes('klón készít')) return window.KainEvolver.createCleanClone();
-    if (g.includes('élesre') || g.includes('klónozd át')) return window.KainEvolver.promoteCloneToMain();
+  window.selfImprove = function(goal) {
+    const g = String(goal || '').toLowerCase().trim();
+    if (g.indexOf('másolat') !== -1 || g.indexOf('klón készít') !== -1) return window.KainEvolver.createCleanClone();
+    if (g.indexOf('élesre') !== -1 || g.indexOf('klónozd át') !== -1) return window.KainEvolver.promoteCloneToMain();
     if (window.KainEvolver.pendingGoal) {
       if (/\b(igen|indítsd|indítsa|jóváhagy|mehet)\b/.test(g)) return window.KainEvolver.execute(window.KainEvolver.pendingGoal, true);
-      if (/\b(nem|mégse|töröld|állj)\b/.test(g)) { window.KainEvolver.pendingGoal = null; return addMsg('Elvetve.', 'kain'); }
+      if (/\b(nem|mégse|töröld|állj)\b/.test(g)) { window.KainEvolver.pendingGoal = null; return say('Elvetve.'); }
     }
     window.KainEvolver.askConfirmation(goal);
   };
 
-  function protectHooks() {
-    if (typeof window.sendCmd === 'function' && !window.sendCmd._kainProtected) {
-      const _origSendCmd = window.sendCmd;
-      const wrappedCmd = async function(overrideText) {
-        const raw = (overrideText || (document.getElementById('cmdInput') && document.getElementById('cmdInput').value) || '').trim();
-        const low = raw.toLowerCase();
-        if (window.KainEvolver.pendingGoal) {
-          const r = low.replace(/^(önállóan\s+)?fejleszd\s+magad:?\s*/i, '').replace(/[.!?]+$/, '').trim();
-          if (/\b(igen|indítsd|indítsa|jóváhagy|mehet|nem|mégse|töröld|állj)\b/.test(r)) {
-            if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
-            if (typeof addMsg === 'function') addMsg(raw, 'user');
-            return window.selfImprove(r);
-          }
-        }
-        if (/^(önállóan\s+)?fejleszd\s+magad:/i.test(raw)) {
-          if (document.getElementById('cmdInput')) document.getElementById('cmdInput').value = '';
-          if (typeof addMsg === 'function') addMsg(raw, 'user');
-          return window.selfImprove(raw.replace(/^(önállóan\s+)?fejleszd\s+magad:/i, '').trim() || raw);
-        }
-        return _origSendCmd(overrideText);
-      };
-      wrappedCmd._kainProtected = true;
-      window.sendCmd = wrappedCmd;
-    }
-  }
-
-  protectHooks();
-  window.addEventListener('load', protectHooks);
-  setInterval(protectHooks, 1500);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootModules);
+  else bootModules();
+  diagLog('evolver_ready', { branch: getWorkBranch() });
 })();
-    },

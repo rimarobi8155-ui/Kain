@@ -1,10 +1,17 @@
 package com.kain.assistant
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -14,37 +21,107 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.kain.assistant.core.AutomationCommand
+import com.kain.assistant.core.GlobalBridgeAction
 import com.kain.assistant.core.KainAccessibilityService
+import com.kain.assistant.core.KainWakeService
 import com.kain.assistant.core.KainWebBridge
-import java.io.File
-import java.util.Locale
-import java.net.HttpURLConnection
-import java.net.URL
 import org.json.JSONArray
-import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.ArrayDeque
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
+    private companion object {
+        const val SPEECH_AMP_THRESHOLD = 1450
+        const val PCM_SAMPLE_RATE = 16000
+        const val PCM_FRAME_SAMPLES = 1024 // ~64 ms per frame at 16 kHz
+        const val PCM_PRE_ROLL_FRAMES = 5  // ~320 ms pre-roll so first syllable is never clipped
+        const val PCM_BASE_SPEECH_RMS = 520f
+        const val PCM_HPF_ALPHA = 0.958f   // ~110 Hz 1-pole high-pass at 16 kHz
+        const val PCM_NS_SOFT_FLOOR = 0.48f // moderate attenuation (preserves quiet consonants)
+        const val MIN_SPEECH_HITS = 2
+        const val POLL_MS = 100L
+        const val SILENCE_CUT_MS = 850L
+        const val IDLE_RESTART_MS = 6000L
+        const val MAX_RECORD_MS = 12000L
+        const val JARVIS_RESUME_DELAY_MS = 1100L
+        const val JARVIS_AFTER_SEND_MS = 3800L
+        const val YOUTUBE_PKG = "com.google.android.youtube"
+        const val YT_PROXY_HOST = "kain-assistant.app"
+        val YT_ID_REGEX = Regex("^[A-Za-z0-9_-]{6,20}$")
+    }
+
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var mediaRecorder: MediaRecorder? = null
     private var audioFile: File? = null
+    private var audioRecord: AudioRecord? = null
+    private var captureThread: Thread? = null
+    private var echoCanceler: AcousticEchoCanceler? = null
+    private var noiseSuppressor: NoiseSuppressor? = null
+    private var gainControl: AutomaticGainControl? = null
+    private val pcmCaptureActive = AtomicBoolean(false)
+    private val pcmForceSend = AtomicBoolean(false)
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var ttsSpeaking = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var isRecording = false
     private var hasSpoken = false
+    private var speechHits = 0
+    private var recordingStartTime = 0L
     private var silenceStartTime = 0L
+    private var jarvisMode = false
+    private var activityVisible = false
+    private var activityDestroyed = false
+    private var pendingRecordAfterPermission = false
+    private var pendingJarvisAfterPermission = false
+
+    private val audioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val wantRecord = pendingRecordAfterPermission
+        val wantJarvis = pendingJarvisAfterPermission
+        pendingRecordAfterPermission = false
+        pendingJarvisAfterPermission = false
+        if (granted) {
+            if (wantJarvis) {
+                startWakeServiceIfAllowed()
+                scheduleJarvisListen(450L)
+            } else if (wantRecord) {
+                startRecordingInternal()
+            }
+        } else {
+            notifyJs("if(window.onAudioRecorded) window.onAudioRecorded('Hiba: Nincs mikrofon engedély.');")
+        }
+    }
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -72,6 +149,19 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
 
+        KainWakeService.onStopRequested = {
+            runOnUiThread {
+                jarvisMode = false
+                handler.removeCallbacks(jarvisRestartRunnable)
+                handler.removeCallbacks(silenceCheckRunnable)
+                if (isRecording) {
+                    isRecording = false
+                    stopRecorderSafely()
+                }
+                notifyJs("if(window.KainVoiceIO) window.KainVoiceIO.setJarvis(false);")
+            }
+        }
+
         tts = TextToSpeech(this, this)
 
         webView = WebView(this).apply {
@@ -80,13 +170,86 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
             settings.mediaPlaybackRequiresUserGesture = false
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): WebResourceResponse? {
+                    val uri = request?.url ?: return super.shouldInterceptRequest(view, request)
+                    if (uri.scheme == "https" && uri.host == YT_PROXY_HOST && uri.path == "/yt-embed") {
+                        val videoId = uri.getQueryParameter("v") ?: ""
+                        if (!YT_ID_REGEX.matches(videoId)) {
+                            return WebResourceResponse("text/plain", "UTF-8", 400, "Bad Request", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                        }
+                        val embedUrl = "https://www.youtube.com/embed/$videoId?autoplay=1&enablejsapi=1&rel=0&playsinline=1&fs=0&origin=https%3A%2F%2F$YT_PROXY_HOST"
+                        val html = buildString {
+                            append("<!DOCTYPE html><html lang='hu'><head><meta charset='UTF-8'>")
+                            append("<meta name='referrer' content='strict-origin-when-cross-origin'>")
+                            append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+                            append("<style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;background:#0A0D12;overflow:hidden;}</style></head><body>")
+                            append("<iframe id='yt' src='$embedUrl' allow='autoplay; encrypted-media; picture-in-picture' referrerpolicy='strict-origin-when-cross-origin'></iframe>")
+                            append("<script>window.addEventListener('message',function(e){var f=document.getElementById('yt');if(!f||!f.contentWindow)return;try{var d=typeof e.data==='string'?JSON.parse(e.data):e.data;if(d&&d.event==='command'){f.contentWindow.postMessage(JSON.stringify(d),'https://www.youtube.com');}}catch(err){}});</script>")
+                            append("</body></html>")
+                        }
+                        val headers = mapOf(
+                            "Referrer-Policy" to "strict-origin-when-cross-origin",
+                            "X-Content-Type-Options" to "nosniff",
+                            "Cache-Control" to "no-store"
+                        )
+                        return WebResourceResponse(
+                            "text/html",
+                            "UTF-8",
+                            200,
+                            "OK",
+                            headers,
+                            ByteArrayInputStream(html.toByteArray(Charsets.UTF_8))
+                        )
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): Boolean {
+                    val uri = request?.url ?: return false
+                    if (request.isForMainFrame && uri.scheme != "file" && uri.host != YT_PROXY_HOST) {
+                        notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('main_nav_blocked', '" + (uri.host ?: "unknown") + "');")
+                        return true
+                    }
+                    return false
+                }
+            }
 
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
                         request.grant(request.resources)
                     }
+                }
+
+                override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                    // Prevent embedded iframe fullscreen from trapping the user without KAIN controls.
+                    notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('iframe_fs_blocked', 'custom_view');")
+                    if (customView != null) {
+                        callback?.onCustomViewHidden()
+                        return
+                    }
+                    customView = view
+                    customViewCallback = callback
+                    try {
+                        callback?.onCustomViewHidden()
+                    } catch (_: Exception) {
+                    }
+                    customView = null
+                    customViewCallback = null
+                }
+
+                override fun onHideCustomView() {
+                    val parent = customView?.parent as? ViewGroup
+                    parent?.removeView(customView)
+                    customView = null
+                    customViewCallback = null
                 }
 
                 override fun onShowFileChooser(
@@ -120,6 +283,36 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         setContentView(webView)
     }
 
+    override fun onResume() {
+        super.onResume()
+        activityVisible = true
+        if (jarvisMode && !isRecording && !ttsSpeaking) {
+            startWakeServiceIfAllowed()
+            scheduleJarvisListen(JARVIS_RESUME_DELAY_MS)
+        }
+    }
+
+    override fun onPause() {
+        activityVisible = false
+        if (jarvisMode && !KainWakeService.isRunning) {
+            notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('mic_loop_pause_stop', 'wake_not_running');")
+            handler.removeCallbacks(jarvisRestartRunnable)
+            handler.removeCallbacks(silenceCheckRunnable)
+            if (isRecording) {
+                isRecording = false
+                stopRecorderSafely()
+            }
+        } else if (!jarvisMode) {
+            handler.removeCallbacks(jarvisRestartRunnable)
+            handler.removeCallbacks(silenceCheckRunnable)
+            if (isRecording) {
+                isRecording = false
+                stopRecorderSafely()
+            }
+        }
+        super.onPause()
+    }
+
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val res = tts?.setLanguage(Locale("hu", "HU"))
@@ -127,24 +320,85 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             tts?.setSpeechRate(1.05f)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
-                    runOnUiThread {
-                        webView.evaluateJavascript("if(window.onTtsState) onTtsState(true);", null)
-                    }
+                    ttsSpeaking = true
+                    handler.removeCallbacks(jarvisRestartRunnable)
+                    notifyJs("if(window.onTtsState) window.onTtsState(true);")
                 }
 
                 override fun onDone(utteranceId: String?) {
-                    runOnUiThread {
-                        webView.evaluateJavascript("if(window.onTtsState) onTtsState(false);", null)
+                    ttsSpeaking = false
+                    notifyJs("if(window.onTtsState) window.onTtsState(false);")
+                    if (canContinueJarvis() && !isRecording) {
+                        scheduleJarvisListen(JARVIS_RESUME_DELAY_MS)
                     }
                 }
 
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
-                    runOnUiThread {
-                        webView.evaluateJavascript("if(window.onTtsState) onTtsState(false);", null)
+                    ttsSpeaking = false
+                    notifyJs("if(window.onTtsState) window.onTtsState(false);")
+                    if (canContinueJarvis() && !isRecording) {
+                        scheduleJarvisListen(JARVIS_RESUME_DELAY_MS)
                     }
                 }
             })
+        }
+    }
+
+    private fun canContinueJarvis(): Boolean {
+        return jarvisMode && !activityDestroyed && (activityVisible || KainWakeService.isRunning)
+    }
+
+    private fun startWakeServiceIfAllowed() {
+        if (!hasRecordPermission() || KainWakeService.isRunning) return
+        try {
+            val intent = Intent(this, KainWakeService::class.java)
+            ContextCompat.startForegroundService(this, intent)
+        } catch (e: Exception) {
+            val msg = (e.message ?: "start_err").replace("'", "").replace("\n", " ")
+            notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('wake_svc_err', '$msg');")
+        }
+    }
+
+    private fun stopWakeService() {
+        try {
+            stopService(Intent(this, KainWakeService::class.java))
+        } catch (_: Exception) {
+        }
+    }
+
+    private val jarvisRestartRunnable = Runnable {
+        if (canContinueJarvis() && !isRecording && !ttsSpeaking) {
+            startRecordingInternal()
+        } else if (jarvisMode && !activityDestroyed) {
+            val reason = "vis=$activityVisible,wake=${KainWakeService.isRunning},rec=$isRecording,tts=$ttsSpeaking"
+            notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('mic_loop_skip', '$reason');")
+        }
+    }
+
+    private fun scheduleJarvisListen(delayMs: Long) {
+        handler.removeCallbacks(jarvisRestartRunnable)
+        if (canContinueJarvis()) {
+            handler.postDelayed(jarvisRestartRunnable, delayMs)
+        } else if (jarvisMode && !activityDestroyed) {
+            val reason = "vis=$activityVisible,wake=${KainWakeService.isRunning}"
+            notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('mic_sched_skip', '$reason');")
+        }
+    }
+
+    private fun hasRecordPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun notifyJs(script: String) {
+        if (activityDestroyed) return
+        runOnUiThread {
+            if (!activityDestroyed && ::webView.isInitialized) {
+                webView.evaluateJavascript(script, null)
+            }
         }
     }
 
@@ -152,96 +406,241 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         override fun run() {
             if (!isRecording || mediaRecorder == null) return
             try {
+                val now = System.currentTimeMillis()
+                val elapsed = now - recordingStartTime
                 val amp = mediaRecorder?.maxAmplitude ?: 0
-                webView.evaluateJavascript("if(window.onMicAmplitude) onMicAmplitude($amp);", null)
+                notifyJs("if(window.onMicAmplitude) window.onMicAmplitude($amp);")
 
-                if (amp > 1800) {
-                    hasSpoken = true
-                    silenceStartTime = 0L
-                } else if (hasSpoken) {
-                    if (silenceStartTime == 0L) {
-                        silenceStartTime = System.currentTimeMillis()
-                    } else if (System.currentTimeMillis() - silenceStartTime > 1500L) {
-                        finishAndSendRecording()
-                        return
+                if (amp > SPEECH_AMP_THRESHOLD) {
+                    speechHits++
+                    if (speechHits >= MIN_SPEECH_HITS) {
+                        hasSpoken = true
+                        silenceStartTime = 0L
+                    }
+                } else {
+                    if (!hasSpoken) speechHits = 0
+                    if (hasSpoken) {
+                        if (silenceStartTime == 0L) {
+                            silenceStartTime = now
+                        } else if (now - silenceStartTime >= SILENCE_CUT_MS) {
+                            finishAndSendRecording(forceSend = false)
+                            return
+                        }
                     }
                 }
-                handler.postDelayed(this, 150L)
-            } catch (_: Exception) {
+
+                if (elapsed >= MAX_RECORD_MS) {
+                    finishAndSendRecording(forceSend = false)
+                    return
+                }
+
+                if (jarvisMode && !hasSpoken && elapsed >= IDLE_RESTART_MS) {
+                    isRecording = false
+                    handler.removeCallbacks(this)
+                    stopRecorderSafely()
+                    scheduleJarvisListen(350L)
+                    return
+                }
+
+                handler.postDelayed(this, POLL_MS)
+            } catch (e: Exception) {
+                val msg = (e.message ?: "poll_err").replace("'", "").replace("\n", " ")
+                notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('mic_poll_err', '$msg');")
+                isRecording = false
+                stopRecorderSafely()
+                if (canContinueJarvis()) scheduleJarvisListen(1000L)
             }
         }
     }
 
-    private fun finishAndSendRecording() {
+    private fun createConfiguredRecorder(file: File, source: Int): MediaRecorder {
+        val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            MediaRecorder(this@MainActivity)
+        } else {
+            @Suppress("DEPRECATION")
+            MediaRecorder()
+        }
+        recorder.apply {
+            setAudioSource(source)
+            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            setAudioEncodingBitRate(128000)
+            setAudioSamplingRate(44100)
+            setOutputFile(file.absolutePath)
+            prepare()
+            start()
+        }
+        return recorder
+    }
+
+    private fun startRecordingInternal() {
+        runOnUiThread {
+            if (activityDestroyed || isRecording) return@runOnUiThread
+            if (!hasRecordPermission()) {
+                pendingRecordAfterPermission = true
+                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                return@runOnUiThread
+            }
+            handler.removeCallbacks(jarvisRestartRunnable)
+
+            fun tryStart(attempt: Int) {
+                try {
+                    if (ttsSpeaking) {
+                        tts?.stop()
+                        ttsSpeaking = false
+                    }
+                    stopRecorderSafely()
+                    val file = File(cacheDir, "kain_voice.m4a")
+                    if (file.exists()) file.delete()
+                    audioFile = file
+
+                    // Prefer zero-latency AudioRecord 16 kHz mono PCM with hardware AEC + moderate NS + AGC
+                    if (tryStartPcmCapture()) {
+                        return@tryStart
+                    }
+
+                    val recorder = try {
+                        createConfiguredRecorder(file, MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+                    } catch (_: Exception) {
+                        try {
+                            createConfiguredRecorder(file, MediaRecorder.AudioSource.VOICE_RECOGNITION)
+                        } catch (_: Exception) {
+                            createConfiguredRecorder(file, MediaRecorder.AudioSource.MIC)
+                        }
+                    }
+
+                    mediaRecorder = recorder
+                    isRecording = true
+                    hasSpoken = false
+                    speechHits = 0
+                    recordingStartTime = System.currentTimeMillis()
+                    silenceStartTime = 0L
+
+                    notifyJs("if(window.onRecordingStarted) window.onRecordingStarted();")
+                    handler.postDelayed(silenceCheckRunnable, 120L)
+                } catch (e: Exception) {
+                    isRecording = false
+                    stopRecorderSafely()
+                    if (attempt < 2) {
+                        handler.postDelayed({ tryStart(attempt + 1) }, 350L)
+                    } else {
+                        val msg = (e.message ?: "Ismeretlen hiba").replace("'", "").replace("\n", " ")
+                        notifyJs("if(window.onAudioRecorded) window.onAudioRecorded('Hiba: $msg');")
+                    }
+                }
+            }
+
+            tryStart(0)
+        }
+    }
+
+    private fun finishAndSendRecording(forceSend: Boolean) {
         if (!isRecording) return
+        if (pcmCaptureActive.get()) {
+            pcmForceSend.set(forceSend)
+            pcmCaptureActive.set(false)
+            return
+        }
+        val shouldSend = forceSend || hasSpoken
         isRecording = false
         handler.removeCallbacks(silenceCheckRunnable)
         stopRecorderSafely()
 
         val file = audioFile
-        if (file != null && file.exists() && file.length() > 0) {
+        if (shouldSend && file != null && file.exists() && file.length() > 1400L) {
             val bytes = file.readBytes()
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-
-            webView.evaluateJavascript(
-                "if (typeof onAudioRecorded === 'function') { onAudioRecorded('$base64'); }",
-                null
-            )
+            notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded('$base64'); }")
+            if (canContinueJarvis()) {
+                scheduleJarvisListen(JARVIS_AFTER_SEND_MS)
+            }
+        } else {
+            notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded(''); }")
+            if (canContinueJarvis() && !ttsSpeaking) {
+                scheduleJarvisListen(JARVIS_RESUME_DELAY_MS)
+            }
         }
     }
+
+    private fun pauseExternalMedia() {
+        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
+    }
+
+    private fun returnToKain() {
+        pauseExternalMedia()
+        try {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun performGoHome() {
+        pauseExternalMedia()
+        if (KainAccessibilityService.isConnected.value) {
+            val req = KainAccessibilityService.enqueueForApproval(
+                AutomationCommand.GlobalAction(GlobalBridgeAction.HOME),
+                "Vissza a kezdőképernyőre"
+            )
+            KainAccessibilityService.approveAndExecute(req.id) { _, _ -> }
+        } else {
+            try {
+                val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_HOME)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                startActivity(homeIntent)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     inner class AndroidAudioBridge {
         @JavascriptInterface
+        fun isWakeServiceRunning(): Boolean = KainWakeService.isRunning
+
+        @JavascriptInterface
+        fun hasYtEmbedProxy(): Boolean = true
+
+        @JavascriptInterface
         fun startRecording() {
-            runOnUiThread {
-                fun tryStartRecorder(attempt: Int) {
-                    try {
-                        tts?.stop()
-                        stopRecorderSafely()
-                        val file = File(cacheDir, "kain_voice.m4a")
-                        audioFile = file
-
-                        val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            MediaRecorder(this@MainActivity)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            MediaRecorder()
-                        }
-
-                        recorder.apply {
-                            setAudioSource(MediaRecorder.AudioSource.MIC)
-                            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                            setAudioEncodingBitRate(128000)
-                            setAudioSamplingRate(44100)
-                            setOutputFile(file.absolutePath)
-                            prepare()
-                            start()
-                        }
-                        mediaRecorder = recorder
-                        isRecording = true
-                        hasSpoken = false
-                        silenceStartTime = 0L
-
-                        webView.evaluateJavascript("if(window.onRecordingStarted) onRecordingStarted();", null)
-                        handler.postDelayed(silenceCheckRunnable, 200L)
-                    } catch (e: Exception) {
-                        isRecording = false
-                        if (attempt < 3) {
-                            handler.postDelayed({ tryStartRecorder(attempt + 1) }, 500L)
-                        } else {
-                            val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
-                            webView.evaluateJavascript("if(window.onAudioRecorded) onAudioRecorded('Hiba: $msg');", null)
-                        }
-                    }
-                }
-                tryStartRecorder(0)
-            }
+            startRecordingInternal()
         }
 
         @JavascriptInterface
         fun stopRecording() {
             runOnUiThread {
-                finishAndSendRecording()
+                finishAndSendRecording(forceSend = true)
+            }
+        }
+
+        @JavascriptInterface
+        fun setJarvisMode(enabled: Boolean, groqKey: String) {
+            runOnUiThread {
+                jarvisMode = enabled
+                handler.removeCallbacks(jarvisRestartRunnable)
+                if (enabled) {
+                    if (!hasRecordPermission()) {
+                        pendingJarvisAfterPermission = true
+                        audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        return@runOnUiThread
+                    }
+                    startWakeServiceIfAllowed()
+                    if ((activityVisible || KainWakeService.isRunning) && !isRecording && !ttsSpeaking) {
+                        scheduleJarvisListen(450L)
+                    }
+                } else {
+                    stopWakeService()
+                    if (isRecording) {
+                        isRecording = false
+                        handler.removeCallbacks(silenceCheckRunnable)
+                        stopRecorderSafely()
+                    }
+                }
             }
         }
 
@@ -249,13 +648,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         fun speak(text: String) {
             runOnUiThread {
                 if (ttsReady && text.isNotBlank()) {
-                    if (text.contains("PLAY_YT:", ignoreCase = true) || text.contains("indítja a youtube-ot", ignoreCase = true)) {
-                        val query = text.replace(Regex("(?i)PLAY_YT:|indítja a youtube-ot"), "").trim()
-                        playMusic(query)
+                    val cleanText = text.replace(Regex("[*#`_]"), "").trim()
+                    if (cleanText.isNotEmpty()) {
+                        tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "kain_tts")
                     }
-
-                    val cleanText = text.replace(Regex("[*#`_]"), "")
-                    tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "kain_tts")
                 }
             }
         }
@@ -263,48 +659,39 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun stopSpeaking() {
             runOnUiThread {
+                ttsSpeaking = false
                 tts?.stop()
             }
         }
 
+        // Manual fallback strictly for the optional "Külső" button inside the embedded YouTube player.
         @JavascriptInterface
-        fun handleVoiceCommand(command: String): String {
-            val lower = command.lowercase(Locale.ROOT)
-            return when {
-                lower.contains("nyit") -> "Alkalmazás nyitva"
-                else -> "Parancs feldolgozva"
-            }
-        }
+        fun openExternalYouTube(songQuery: String) {
+            runOnUiThread {
+                if (jarvisMode) startWakeServiceIfAllowed()
+                val trimmed = songQuery.trim()
+                val url = if (trimmed.isEmpty() || trimmed.equals("youtube", ignoreCase = true)) {
+                    "https://www.youtube.com"
+                } else {
+                    "https://www.youtube.com/results?search_query=${Uri.encode(trimmed)}"
+                }
 
-        @JavascriptInterface
-        fun openApp(appName: String) {
-            playMusic(appName)
-        }
+                val ytIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                    setPackage(YOUTUBE_PKG)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
 
-        @JavascriptInterface
-        fun playMusic(songQuery: String) {
-            val url = if (songQuery.trim().isEmpty() || songQuery.trim().equals("youtube", true)) {
-                "https://youtube.com"
-            } else {
-                "https://youtube.com" + Uri.encode(songQuery.trim())
-            }
-            val ytIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                setPackage("com.google.android.youtube")
-            }
-            try {
-                startActivity(ytIntent)
-            } catch (_: Exception) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            }
-            if (songQuery.trim().isNotEmpty() && !songQuery.trim().equals("youtube", true)) {
-                handler.postDelayed({
-                    val metrics = resources.displayMetrics
-                    val tapX = metrics.widthPixels * 0.35f
-                    val tapY = metrics.heightPixels * 0.48f
-                    val cmd = com.kain.assistant.core.AutomationCommand.Tap(tapX, tapY, 100L)
-                    val req = KainAccessibilityService.enqueueForApproval(cmd, "YouTube AutoPlay")
-                    KainAccessibilityService.approveAndExecute(req.id) { _, _ -> }
-                }, 4200L)
+                try {
+                    startActivity(ytIntent)
+                } catch (_: Exception) {
+                    val launchIntent = packageManager.getLaunchIntentForPackage(YOUTUBE_PKG)
+                    if (launchIntent != null) {
+                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launchIntent)
+                    } else {
+                        notifyJs("if(window.addMsg) window.addMsg('A YouTube alkalmazás nincs telepítve ezen az eszközön.', 'kain');")
+                    }
+                }
             }
         }
 
@@ -313,16 +700,26 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             try {
                 val jsonArray = JSONArray(jsonSteps)
                 val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+                val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
 
-                fun adjustVolumeSmooth(direction: Int, remaining: Int, onComplete: () -> Unit) {
-                    if (remaining <= 0) {
-                        onComplete()
-                        return
+                fun resolveTargetStep(valueStr: String): Int {
+                    val trimmed = valueStr.trim()
+                    return if (trimmed.endsWith("%")) {
+                        val pct = trimmed.removeSuffix("%").trim().toDoubleOrNull() ?: 0.0
+                        ((maxVolume * pct) / 100.0).roundToInt().coerceIn(0, maxVolume)
+                    } else {
+                        (trimmed.toIntOrNull() ?: 1).coerceIn(0, maxVolume)
                     }
-                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
-                    handler.postDelayed({
-                        adjustVolumeSmooth(direction, remaining - 1, onComplete)
-                    }, 120L)
+                }
+
+                fun resolveDeltaSteps(valueStr: String): Int {
+                    val trimmed = valueStr.trim()
+                    return if (trimmed.endsWith("%")) {
+                        val pct = trimmed.removeSuffix("%").trim().toDoubleOrNull() ?: 20.0
+                        ((maxVolume * pct) / 100.0).roundToInt().coerceAtLeast(1)
+                    } else {
+                        (trimmed.toIntOrNull() ?: 1).coerceAtLeast(1)
+                    }
                 }
 
                 fun processStep(index: Int) {
@@ -331,55 +728,57 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     val action = stepObj.optString("action")
                     val valueStr = stepObj.optString("value", "").trim()
 
-                    val repeatCount = if (valueStr.endsWith("%")) {
-                        val percentStr = valueStr.removeSuffix("%").trim()
-                        val percent = percentStr.toDoubleOrNull() ?: 0.0
-                        val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                        Math.round(maxVolume * percent / 100.0).toInt().coerceAtLeast(1)
-                    } else {
-                        valueStr.toIntOrNull() ?: 1
-                    }
-
                     runOnUiThread {
                         when (action) {
-                            "play_youtube" -> {
-                                val query = stepObj.optString("query", "")
-                                playMusic(query)
-                                handler.postDelayed({ processStep(index + 1) }, 500L)
+                            "close_youtube" -> {
+                                returnToKain()
+                                handler.postDelayed({ processStep(index + 1) }, 250L)
+                            }
+                            "go_home" -> {
+                                performGoHome()
+                                handler.postDelayed({ processStep(index + 1) }, 350L)
                             }
                             "media_pause" -> {
-                                val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-                                audioManager.dispatchMediaKeyEvent(event)
-                                val upEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-                                audioManager.dispatchMediaKeyEvent(upEvent)
-                                handler.postDelayed({ processStep(index + 1) }, 300L)
+                                audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                                audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                                handler.postDelayed({ processStep(index + 1) }, 250L)
+                            }
+                            "set_volume" -> {
+                                val target = resolveTargetStep(valueStr)
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "volume_up" -> {
-                                adjustVolumeSmooth(AudioManager.ADJUST_RAISE, repeatCount) {
-                                    handler.postDelayed({ processStep(index + 1) }, 200L)
-                                }
+                                val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val delta = resolveDeltaSteps(valueStr)
+                                val target = (current + delta).coerceIn(0, maxVolume)
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "volume_down" -> {
-                                adjustVolumeSmooth(AudioManager.ADJUST_LOWER, repeatCount) {
-                                    handler.postDelayed({ processStep(index + 1) }, 200L)
-                                }
+                                val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val delta = resolveDeltaSteps(valueStr)
+                                val target = (current - delta).coerceIn(0, maxVolume)
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "open_package" -> {
                                 val packageName = stepObj.optString("package", "")
                                 if (packageName.isNotBlank()) {
                                     val intent = packageManager.getLaunchIntentForPackage(packageName)
                                     if (intent != null) {
+                                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                         startActivity(intent)
                                     }
                                 }
-                                handler.postDelayed({ processStep(index + 1) }, 500L)
+                                handler.postDelayed({ processStep(index + 1) }, 400L)
                             }
                             "wait" -> {
-                                val waitTime = stepObj.optLong("ms", 0L)
+                                val waitTime = stepObj.optLong("ms", 0L).coerceIn(0L, 10000L)
                                 handler.postDelayed({ processStep(index + 1) }, waitTime)
                             }
                             else -> {
-                                handler.postDelayed({ processStep(index + 1) }, 200L)
+                                handler.postDelayed({ processStep(index + 1) }, 100L)
                             }
                         }
                     }
@@ -389,93 +788,274 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             } catch (_: Exception) {
             }
         }
-        @JavascriptInterface
-        fun selfImprove(goal: String, code: String, githubToken: String) {
-            Thread {
-                try {
-                    val apiUrl = when {
-                        goal.startsWith("XML:") -> "https://github.com"
-                        goal.startsWith("KOTLIN:") -> "https://github.com"
-                        else -> "https://github.com"
+    }
+
+    private fun createConfiguredAudioRecord(source: Int, minBuf: Int): AudioRecord? {
+        return try {
+            val bufSize = max(minBuf, PCM_FRAME_SAMPLES * 4)
+            val rec = AudioRecord(
+                source,
+                PCM_SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufSize
+            )
+            if (rec.state == AudioRecord.STATE_INITIALIZED) rec else {
+                rec.release()
+                null
+            }
+        } catch (_: SecurityException) {
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun attachAudioEffects(sessionId: Int) {
+        releaseAudioEffects()
+        try {
+            if (AcousticEchoCanceler.isAvailable()) {
+                echoCanceler = AcousticEchoCanceler.create(sessionId)?.apply { enabled = true }
+            }
+        } catch (_: Exception) {
+        }
+        try {
+            if (NoiseSuppressor.isAvailable()) {
+                noiseSuppressor = NoiseSuppressor.create(sessionId)?.apply { enabled = true }
+            }
+        } catch (_: Exception) {
+        }
+        try {
+            if (AutomaticGainControl.isAvailable()) {
+                gainControl = AutomaticGainControl.create(sessionId)?.apply { enabled = true }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseAudioEffects() {
+        try { echoCanceler?.release() } catch (_: Exception) {}
+        try { noiseSuppressor?.release() } catch (_: Exception) {}
+        try { gainControl?.release() } catch (_: Exception) {}
+        echoCanceler = null
+        noiseSuppressor = null
+        gainControl = null
+    }
+
+    private fun encodeWavBytes(pcmBytes: ByteArray): ByteArray {
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        val totalDataLen = pcmBytes.size + 36
+        val byteRate = PCM_SAMPLE_RATE * 2
+        header.put("RIFF".toByteArray(Charsets.US_ASCII))
+        header.putInt(totalDataLen)
+        header.put("WAVE".toByteArray(Charsets.US_ASCII))
+        header.put("fmt ".toByteArray(Charsets.US_ASCII))
+        header.putInt(16)
+        header.putShort(1.toShort()) // PCM
+        header.putShort(1.toShort()) // mono
+        header.putInt(PCM_SAMPLE_RATE)
+        header.putInt(byteRate)
+        header.putShort(2.toShort()) // block align
+        header.putShort(16.toShort()) // bits per sample
+        header.put("data".toByteArray(Charsets.US_ASCII))
+        header.putInt(pcmBytes.size)
+        return header.array() + pcmBytes
+    }
+
+    private fun tryStartPcmCapture(): Boolean {
+        val minBuf = AudioRecord.getMinBufferSize(
+            PCM_SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        if (minBuf <= 0) return false
+
+        val rec = createConfiguredAudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, minBuf)
+            ?: createConfiguredAudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, minBuf)
+            ?: createConfiguredAudioRecord(MediaRecorder.AudioSource.MIC, minBuf)
+            ?: return false
+
+        attachAudioEffects(rec.audioSessionId)
+        try {
+            rec.startRecording()
+        } catch (_: Exception) {
+            releaseAudioEffects()
+            try { rec.release() } catch (_: Exception) {}
+            return false
+        }
+
+        audioRecord = rec
+        isRecording = true
+        hasSpoken = false
+        speechHits = 0
+        recordingStartTime = System.currentTimeMillis()
+        silenceStartTime = 0L
+        pcmForceSend.set(false)
+        pcmCaptureActive.set(true)
+        notifyJs("if(window.onRecordingStarted) window.onRecordingStarted();")
+
+        captureThread = Thread {
+            val rawFrame = ShortArray(PCM_FRAME_SAMPLES)
+            val preRoll = ArrayDeque<ByteArray>(PCM_PRE_ROLL_FRAMES + 1)
+            val out = ByteArrayOutputStream()
+            var hpfPrevIn = 0f
+            var hpfPrevOut = 0f
+            var noiseFloor = 220f
+            var softGain = 1f
+            var localHasSpoken = false
+            var localSpeechHits = 0
+            var localSilenceStart = 0L
+            var lastMeterTs = 0L
+
+            try {
+                while (pcmCaptureActive.get() && !activityDestroyed) {
+                    val read = rec.read(rawFrame, 0, rawFrame.size)
+                    if (read <= 0) continue
+
+                    val now = System.currentTimeMillis()
+                    val elapsed = now - recordingStartTime
+
+                    // 1-pole high-pass (~110 Hz) to cut bass/music rumble before RMS & encoding
+                    var sumSq = 0.0
+                    val filtered = FloatArray(read)
+                    for (i in 0 until read) {
+                        val x = rawFrame[i].toFloat()
+                        val y = PCM_HPF_ALPHA * (hpfPrevOut + x - hpfPrevIn)
+                        hpfPrevIn = x
+                        hpfPrevOut = y
+                        filtered[i] = y
+                        sumSq += (y * y).toDouble()
+                    }
+                    val rms = sqrt(sumSq / read.toDouble()).toFloat()
+
+                    // Adaptive music/background floor: drop quickly when quieter, rise slowly on steady music
+                    if (!localHasSpoken) {
+                        noiseFloor = if (rms < noiseFloor) {
+                            noiseFloor * 0.80f + rms * 0.20f
+                        } else {
+                            noiseFloor * 0.96f + rms * 0.04f
+                        }
+                    } else if (rms < noiseFloor * 1.15f) {
+                        noiseFloor = noiseFloor * 0.92f + rms * 0.08f
                     }
 
-                    val url = URL(apiUrl)
-                    val connection = url.openConnection() as HttpURLConnection
-                    connection.requestMethod = "GET"
-                    connection.setRequestProperty("Authorization", "Bearer $githubToken")
-                    connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+                    val speechThreshold = max(PCM_BASE_SPEECH_RMS, noiseFloor * 2.35f)
+                    val isVoiceFrame = rms > speechThreshold
 
-                    val responseCode = connection.responseCode
-                    if (responseCode == 200) {
-                        val response = connection.inputStream.bufferedReader().use { it.readText() }
-                        val jsonObj = JSONObject(response)
-                        val sha = jsonObj.getString("sha")
-                        val contentEncoded = jsonObj.getString("content")
-                        val decodedBytes = Base64.decode(contentEncoded.replace("\n", ""), Base64.DEFAULT)
-                        var fileContent = String(decodedBytes, Charsets.UTF_8)
+                    // Moderate soft-knee noise attenuation (keeps quiet Hungarian consonants intact)
+                    val targetGain = if (isVoiceFrame || rms > noiseFloor * 1.45f) 1.0f else PCM_NS_SOFT_FLOOR
+                    softGain = softGain * 0.65f + targetGain * 0.35f
 
-                        if (code.isNotBlank()) {
-                            fileContent = code
+                    val frameBuf = ByteBuffer.allocate(read * 2).order(ByteOrder.LITTLE_ENDIAN)
+                    for (i in 0 until read) {
+                        val sample = (filtered[i] * softGain).roundToInt().coerceIn(-32768, 32767)
+                        frameBuf.putShort(sample.toShort())
+                    }
+                    val frameBytes = frameBuf.array()
+
+                    if (now - lastMeterTs >= 90L) {
+                        lastMeterTs = now
+                        val visualAmp = max(0f, rms - noiseFloor * 0.65f).roundToInt() * 3
+                        notifyJs("if(window.onMicAmplitude) window.onMicAmplitude($visualAmp);")
+                    }
+
+                    if (isVoiceFrame) {
+                        localSpeechHits++
+                        if (localSpeechHits >= MIN_SPEECH_HITS) {
+                            if (!localHasSpoken) {
+                                localHasSpoken = true
+                                while (preRoll.isNotEmpty()) {
+                                    out.write(preRoll.removeFirst())
+                                }
+                            }
+                            localSilenceStart = 0L
                         }
+                    } else if (!localHasSpoken) {
+                        localSpeechHits = 0
+                    }
 
-                        if (goal.startsWith("XML:") && !fileContent.contains("</manifest>")) {
-                            throw Exception("Hiányzik a </manifest> lezáró tag!")
-                        }
-
-                        if (goal.startsWith("XML:") && (goal.contains("queries", ignoreCase = true) || goal.contains("youtube", ignoreCase = true))) {
-                            if (!fileContent.contains("<queries>")) {
-                                val queriesBlock = """
-                                    <queries>
-                                        <intent>
-                                            <action android:name="android.intent.action.VIEW" />
-                                            <data android:scheme="https" />
-                                        </intent>
-                                        <package android:name="com.google.android.youtube" />
-                                    </queries>
-                                """.trimIndent()
-                                fileContent = fileContent.replace("</manifest>", "$queriesBlock\n</manifest>")
+                    if (localHasSpoken) {
+                        out.write(frameBytes)
+                        if (!isVoiceFrame) {
+                            if (localSilenceStart == 0L) {
+                                localSilenceStart = now
+                            } else if (now - localSilenceStart >= SILENCE_CUT_MS) {
+                                break
                             }
                         }
-
-                        val encodedNewContent = Base64.encodeToString(fileContent.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-
-                        val putConnection = url.openConnection() as HttpURLConnection
-                        putConnection.requestMethod = "PUT"
-                        putConnection.setRequestProperty("Authorization", "Bearer $githubToken")
-                        putConnection.setRequestProperty("Content-Type", "application/json")
-                        putConnection.setRequestProperty("Accept", "application/vnd.github.v3+json")
-                        putConnection.doOutput = true
-
-                        val putBody = JSONObject().apply {
-                            put("message", "Self-improve update based on goal: $goal")
-                            put("content", encodedNewContent)
-                            put("sha", sha)
-                        }
-
-                        putConnection.outputStream.use { os ->
-                            os.write(putBody.toString().toByteArray(Charsets.UTF_8))
-                        }
-
-                        val putResponseCode = putConnection.responseCode
-                        if (putResponseCode !in 200..299) {
-                            throw Exception("GitHub mentési hiba: HTTP $putResponseCode")
-                        }
                     } else {
-                        throw Exception("GitHub letöltési hiba: HTTP $responseCode")
+                        preRoll.addLast(frameBytes)
+                        while (preRoll.size > PCM_PRE_ROLL_FRAMES) {
+                            preRoll.removeFirst()
+                        }
+                        if (jarvisMode && elapsed >= IDLE_RESTART_MS) {
+                            break
+                        }
                     }
-                } catch (e: Exception) {
-                    val msg = e.message?.replace("'", "") ?: "Ismeretlen hiba"
-                    handler.post {
-                        webView.evaluateJavascript("alert('SelfImprove hiba: $msg');", null)
+
+                    if (elapsed >= MAX_RECORD_MS) {
+                        break
                     }
                 }
-            }.start()
+            } catch (_: Exception) {
+            } finally {
+                val forceSend = pcmForceSend.getAndSet(false)
+                val shouldSend = forceSend || localHasSpoken
+                if (forceSend && !localHasSpoken) {
+                    while (preRoll.isNotEmpty()) {
+                        out.write(preRoll.removeFirst())
+                    }
+                }
+                val pcmBytes = out.toByteArray()
+                pcmCaptureActive.set(false)
+                stopAudioRecordOnly()
+
+                handler.post {
+                    val stillExpected = isRecording
+                    isRecording = false
+                    hasSpoken = localHasSpoken
+                    if (activityDestroyed || !stillExpected) return@post
+                    if (shouldSend && pcmBytes.size > 3200) {
+                        val wavBytes = encodeWavBytes(pcmBytes)
+                        val base64 = Base64.encodeToString(wavBytes, Base64.NO_WRAP)
+                        notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded('$base64'); }")
+                        if (canContinueJarvis()) {
+                            scheduleJarvisListen(JARVIS_AFTER_SEND_MS)
+                        }
+                    } else {
+                        notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded(''); }")
+                        if (canContinueJarvis() && !ttsSpeaking) {
+                            scheduleJarvisListen(JARVIS_RESUME_DELAY_MS)
+                        }
+                    }
+                }
+            }
+        }.apply {
+            name = "KainPcmCapture"
+            isDaemon = true
+            start()
+        }
+        return true
+    }
+
+    private fun stopAudioRecordOnly() {
+        releaseAudioEffects()
+        val rec = audioRecord
+        audioRecord = null
+        if (rec != null) {
+            try { rec.stop() } catch (_: Exception) {}
+            try { rec.release() } catch (_: Exception) {}
         }
     }
 
     private fun stopRecorderSafely() {
+        pcmCaptureActive.set(false)
+        stopAudioRecordOnly()
         try {
             mediaRecorder?.stop()
+        } catch (_: Exception) {
+        }
+        try {
             mediaRecorder?.release()
         } catch (_: Exception) {
         }
@@ -483,6 +1063,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        activityDestroyed = true
+        activityVisible = false
+        KainWakeService.onStopRequested = null
+        stopWakeService()
+        handler.removeCallbacksAndMessages(null)
         tts?.stop()
         tts?.shutdown()
         stopRecorderSafely()

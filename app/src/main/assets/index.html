@@ -1,843 +1,1968 @@
 <!DOCTYPE html>
 <html lang="hu">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KAIN AI</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>KAIN Core</title>
 <style>
+  :root {
+    --bg: #0A0D12;
+    --surface: #131822;
+    --border: #1E293B;
+    --primary: #38BDF8;
+    --ok: #34D399;
+    --danger: #F43F5E;
+    --text: #F8FAFC;
+    --text-soft: #E2E8F0;
+    --muted: #94A3B8;
+    --dim: #64748B;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-  body { background: #0A0D12; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: env(safe-area-inset-top, 20px) 14px calc(env(safe-area-inset-bottom, 28px) + 70px); overflow: hidden; }
-  .header { display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+  html, body { background: var(--bg); color: var(--text); height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .header { height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .brand { font-size: 16px; font-weight: 700; letter-spacing: 2px; color: var(--primary); white-space: nowrap; }
   .header-right { display: flex; align-items: center; gap: 8px; }
-  .title { font-size: 18px; font-weight: 700; letter-spacing: 2px; color: #38BDF8; }
-  .status { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #94A3B8; }
-  .status.ok { color: #34D399; border-color: #065F46; }
-  .clear-btn { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #F43F5E; cursor: pointer; display: none; }
-  .clear-btn:hover { background: #1E293B; }
-  
-  /* Digitális óra stílus a jobb sarokhoz */
-  .digital-clock { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 99px; background: #131822; border: 1px solid #1E293B; color: #38BDF8; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
-  
-  .chat { flex: 1; overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; max-height: 15vh; padding-right: 4px; }
-  .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-break: break-word; }
-  .msg.kain { background: #131822; border: 1px solid #1E293B; align-self: flex-start; color: #E2E8F0; }
-  .msg.user { background: #0284C7; align-self: flex-end; color: #FFF; }
-  .msg-img { max-width: 150px; max-height: 150px; border-radius: 8px; margin-top: 6px; display: block; object-fit: cover; }
-  
-  .center-face-container {
-    flex: 1.2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    width: 100%;
-    margin: 4px 0;
+  .status-txt { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .status-txt.ok { color: var(--ok); }
+  .btn-clear { font-size: 11px; font-weight: 600; padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--danger); cursor: pointer; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .tab { flex: 1; padding: 10px 4px; text-align: center; font-size: 12px; font-weight: 500; color: var(--muted); background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .panel { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .panel.active { display: flex; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; }
+  /* Face Stage */
+  .face-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .digital-face { width: 148px; height: 148px; position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; mix-blend-mode: screen; animation: head-idle 4s ease-in-out infinite; filter: drop-shadow(0 0 16px rgba(34,211,238,0.58)); }
+  .digital-face img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; filter: contrast(1.4) brightness(0.92); mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%); }
+  .eyelid { position: absolute; top: 48.5%; width: 10%; height: 8%; background: rgba(10,13,18,0.96); filter: blur(3px); border-radius: 50%; z-index: 5; pointer-events: none; }
+  .eyelid.left { left: 38.5%; transform: translate(-50%,-50%) scaleY(0); animation: blink-l 4.5s infinite ease-in-out; }
+  .eyelid.right { right: 38.5%; transform: translate(50%,-50%) scaleY(0); animation: blink-r 4.5s infinite ease-in-out; }
+  .holo-mouth { position: absolute; top: 66.5%; left: 50%; transform: translateX(-50%) scaleY(0.2); width: 11%; height: 4.2%; background: #040911; border-radius: 50%; box-shadow: 0 0 10px #22D3EE; border-bottom: 2px solid #67E8F9; opacity: 0; z-index: 15; pointer-events: none; transition: opacity 0.2s; }
+  .digital-face.listening { filter: drop-shadow(0 0 30px rgba(52,211,153,0.92)); animation: face-listen 1.5s infinite ease-in-out; }
+  .digital-face.thinking { filter: drop-shadow(0 0 25px rgba(6,182,212,0.85)); animation: face-think 2s infinite ease-in-out; }
+  .digital-face.speaking { filter: drop-shadow(0 0 34px rgba(45,212,191,0.95)); animation: face-speak 0.4s infinite alternate ease-in-out; }
+  .digital-face.speaking .holo-mouth { opacity: 1; animation: mouth-talk 0.22s infinite alternate ease-in-out; }
+  .face-meta { font-size: 12px; color: var(--muted); text-align: center; }
+  .amp-track { width: 140px; height: 4px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+  .amp-fill { height: 100%; width: 100%; background: var(--primary); transform-origin: left center; transform: scaleX(0); transition: transform 0.1s linear; }
+  .voice-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .vbtn { min-height: 38px; padding: 7px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .vbtn.on { border-color: #065F46; background: rgba(6,95,70,0.3); color: var(--ok); }
+  .vbtn.stop { color: var(--danger); }
+  /* Chat */
+  .chat-list { display: flex; flex-direction: column; gap: 10px; }
+  .msg-wrap { display: flex; flex-direction: column; }
+  .msg-wrap.user { align-items: flex-end; }
+  .msg-wrap.kain { align-items: flex-start; }
+  .msg { max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .msg.kain { background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); }
+  .msg.user { background: #0284C7; color: #FFF; }
+  .msg-img { max-width: 170px; max-height: 150px; border-radius: 8px; margin-top: 6px; display: block; object-fit: cover; }
+  .msg-time { font-size: 10px; color: var(--dim); margin-top: 3px; padding: 0 4px; }
+  .quick-row { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px; border-top: 1px solid rgba(30,41,59,0.6); flex-shrink: 0; }
+  .quick { flex-shrink: 0; padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); font-size: 11px; cursor: pointer; white-space: nowrap; }
+  .composer { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  .attach-btn { width: 42px; height: 42px; border-radius: 11px; background: var(--surface); border: 1px solid var(--border); color: var(--primary); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  input[type="text"], .text-input { flex: 1; min-width: 0; height: 42px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 0 12px; color: var(--text); font-size: 14px; outline: none; }
+  input[type="text"]:focus { border-color: var(--primary); }
+  .send-btn { height: 42px; padding: 0 16px; border-radius: 11px; background: var(--primary); color: var(--bg); font-weight: 700; font-size: 13px; border: none; cursor: pointer; flex-shrink: 0; }
+  .img-preview { display: none; align-items: center; gap: 8px; padding: 6px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); width: fit-content; }
+  .img-preview.active { display: flex; }
+  .img-preview img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
+  .img-remove { width: 22px; height: 22px; border-radius: 50%; border: none; background: var(--danger); color: #FFF; font-size: 11px; cursor: pointer; }
+  /* Cards & lists */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .confirm-box { background: var(--surface); border: 1px solid rgba(56,189,248,0.45); border-radius: 14px; padding: 12px; margin-top: 8px; display: none; }
+  .confirm-box.active { display: block; }
+  .btn-ok { background: var(--primary); color: var(--bg); border: none; padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-cancel { background: var(--bg); color: var(--text-soft); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-size: 12px; cursor: pointer; }
+  .list-item { padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .list-item:last-child { border-bottom: none; }
+  .del-btn { background: transparent; border: 1px solid var(--border); color: var(--danger); border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+  @media (min-width: 900px) {
+    .main { flex-direction: row; }
+    .face-stage { width: 40%; border-bottom: none; border-right: 1px solid var(--border); justify-content: center; }
+    .digital-face { width: 260px; height: 260px; }
   }
-  
-  /* HOLOGRAFIKUS ARC */
-  .digital-face {
-    width: min(80vw, 300px);
-    height: min(80vw, 300px);
-    max-width: 300px;
-    max-height: 300px;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    cursor: pointer;
-    overflow: hidden;
-    mix-blend-mode: screen;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    animation: head-idle 4s ease-in-out infinite;
-    filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.6));
-  }
-
-  .digital-face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    mix-blend-mode: screen;
-    filter: contrast(1.4) brightness(0.92);
-    mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse 45% 52% at 50% 50%, black 42%, transparent 70%);
-  }
-
-  /* ÉLETHŰ PISLOGÁS (SZEMHÉJ RÉTEGEK) */
-  .eyelid {
-    position: absolute;
-    top: 48.5%;
-    width: 10%;
-    height: 24px;
-    background: rgba(10, 13, 18, 0.95);
-    filter: blur(3px);
-    border-radius: 50%;
-    transform: translate(-50%, -50%) scaleY(0);
-    z-index: 5;
-    pointer-events: none;
-    animation: blink-anim 4.5s infinite ease-in-out;
-  }
-  .eyelid.left { left: 38.5%; }
-  .eyelid.right { right: 38.5%; transform: translate(50%, -50%) scaleY(0); }
-
-  @keyframes blink-anim {
-    0%, 94%, 98%, 100% { transform: translate(-50%, -50%) scaleY(0); opacity: 0; }
-    96% { transform: translate(-50%, -50%) scaleY(1.4); opacity: 1; }
-  }
-  .eyelid.right {
-    animation: blink-anim-right 4.5s infinite ease-in-out;
-  }
-  @keyframes blink-anim-right {
-    0%, 94%, 98%, 100% { transform: translate(50%, -50%) scaleY(0); opacity: 0; }
-    96% { transform: translate(50%, -50%) scaleY(1.4); opacity: 1; }
-  }
-
-  /* SÖTÉT BELSŐ SZÁJÜREG (BESZÉD) */
-  .holo-mouth {
-    position: absolute;
-    top: 66.5%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 11%;
-    height: 4.2%;
-    background: #040911;
-    border-radius: 50%;
-    box-shadow: 0 0 10px #22D3EE;
-    border-bottom: 2px solid #67E8F9;
-    opacity: 0;
-    z-index: 15;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-
-  .digital-face.speaking .holo-mouth {
-    opacity: 1;
-    animation: mouth-talk 0.22s infinite alternate ease-in-out;
-  }
-
-  @keyframes mouth-talk {
-    0% {
-      transform: translateX(-50%) scaleY(0.2);
-    }
-    100% {
-      transform: translateX(-50%) scaleY(1.1);
-    }
-  }
-
-  .digital-face:hover {
-    filter: drop-shadow(0 0 25px rgba(34, 211, 238, 0.8));
-    transform: scale(1.02);
-  }
-
-  .digital-face.listening {
-    filter: drop-shadow(0 0 30px rgba(52, 211, 153, 0.9));
-    animation: face-listening 1.5s infinite ease-in-out;
-  }
-
-  .digital-face.thinking {
-    filter: drop-shadow(0 0 25px rgba(6, 182, 212, 0.8));
-    animation: face-thinking 2s infinite ease-in-out;
-  }
-
-  .digital-face.speaking {
-    filter: drop-shadow(0 0 35px rgba(45, 212, 191, 0.95));
-    animation: face-speaking 0.4s infinite alternate ease-in-out;
-  }
-
-  .face-status-text {
-    position: absolute;
-    bottom: -37px;
-    font-size: 11px;
-    font-weight: 500;
-    color: #94A3B8;
-    letter-spacing: 1px;
-    text-align: center;
-    width: 100%;
-    transition: color 0.3s;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-  }
-
-  @keyframes head-idle {
-    0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-6px) scale(1.01); }
-  }
-
-  @keyframes face-listening {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.04); }
-  }
-
-  @keyframes face-thinking {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    33% { transform: rotate(-1.5deg) scale(1.02); }
-    66% { transform: rotate(1.5deg) scale(1.02); }
-  }
-
-  @keyframes face-speaking {
-    0% { transform: scale(1); }
-    100% { transform: scale(1.05); }
-  }
-
-  .controls { display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 10; margin-bottom: 10px; }
-  .input-row { width: 100%; display: flex; gap: 8px; position: relative; }
-  input { flex: 1; background: #131822; border: 1px solid #1E293B; border-radius: 12px; padding: 10px 14px; color: #FFF; font-size: 14px; outline: none; }
-  button.send { background: #38BDF8; color: #0A0D12; border: none; border-radius: 12px; padding: 0 16px; font-weight: 700; font-size: 14px; cursor: pointer; }
-  .actions-row { display: flex; gap: 6px; width: 100%; }
-  .chip { flex: 1; background: #131822; border: 1px solid #1E293B; color: #94A3B8; padding: 7px 4px; border-radius: 10px; font-size: 11px; text-align: center; cursor: pointer; }
-  
-  /* Képfeltöltés / Előnézet stílusok */
-  .attach-btn { background: #131822; border: 1px solid #1E293B; border-radius: 12px; width: 44px; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; color: #38BDF8; }
-  .attach-btn:hover { background: #1E293B; }
-  .image-preview-container { display: none; position: absolute; bottom: 52px; left: 0; background: #131822; border: 1px solid #1E293B; padding: 6px; border-radius: 10px; align-items: center; gap: 8px; z-index: 20; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-  .image-preview-container.active { display: flex; }
-  .image-preview-container img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
-  .remove-img-btn { background: #F43F5E; color: #FFF; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .yt-player-box { position: fixed; right: 12px; bottom: 84px; width: 310px; max-width: calc(100vw - 24px); height: 205px; z-index: 45; display: none; flex-direction: column; overflow: hidden; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 18px 42px rgba(0,0,0,0.62); }
+  .yt-player-box.open { display: flex; }
+  .yt-player-box.fullscreen { top: calc(env(safe-area-inset-top, 0px) + 12px); left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: auto; max-width: none; height: auto; z-index: 90; border-color: rgba(56,189,248,0.55); }
+  .yt-player-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .yt-player-meta { min-width: 0; flex: 1; }
+  .yt-player-title { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .yt-player-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .yt-player-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .yt-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text-soft); border-radius: 8px; min-height: 36px; padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .yt-btn.primary { color: var(--primary); }
+  .yt-btn.danger { color: var(--danger); }
+  .yt-player-body { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+  .yt-player-body iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .yt-fallback { display: none; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; text-align: center; }
+  .yt-fallback.active { display: flex; }
+  @keyframes blink-l { 0%,94%,98%,100%{transform:translate(-50%,-50%) scaleY(0);opacity:0;} 96%{transform:translate(-50%,-50%) scaleY(1.4);opacity:1;} }
+  @keyframes blink-r { 0%,94%,98%,100%{transform:translate(50%,-50%) scaleY(0);opacity:0;} 96%{transform:translate(50%,-50%) scaleY(1.4);opacity:1;} }
+  @keyframes mouth-talk { 0%{transform:translateX(-50%) scaleY(0.2);} 100%{transform:translateX(-50%) scaleY(1.1);} }
+  @keyframes head-idle { 0%,100%{transform:translateY(0) scale(1);} 50%{transform:translateY(-6px) scale(1.01);} }
+  @keyframes face-listen { 0%,100%{transform:scale(1);} 50%{transform:scale(1.04);} }
+  @keyframes face-think { 0%,100%{transform:rotate(0deg) scale(1);} 33%{transform:rotate(-1.5deg) scale(1.02);} 66%{transform:rotate(1.5deg) scale(1.02);} }
+  @keyframes face-speak { 0%{transform:scale(1);} 100%{transform:scale(1.05);} }
 </style>
 </head>
 <body>
-  <div class="header">
-    <div class="title">KAIN // CORE</div>
+  <header class="header">
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.12</span></div>
     <div class="header-right">
-      <div id="digitalClock" class="digital-clock">00:00:00</div>
-      <button class="clear-btn" onclick="clearChat()">🗑️ Törlés</button>
-      <div id="accStatus" class="status">Híd ellenőrzése...</div>
+      <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
+      <button class="btn-clear" onclick="clearChat()">Törlés</button>
     </div>
-  </div>
+  </header>
 
-  <div id="chat" class="chat">
-    <div class="msg kain">Sikeresen továbbfejlesztettem magam</div>
-  </div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="chat" onclick="switchTab('chat')">Beszélgetés</button>
+    <button class="tab" data-tab="bridge" onclick="switchTab('bridge')">Kisegítő</button>
+    <button class="tab" data-tab="notes" onclick="switchTab('notes')">Jegyzetek</button>
+    <button class="tab" data-tab="modules" onclick="switchTab('modules')">Modulok</button>
+  </nav>
 
-  <div class="center-face-container">
-    <div id="digitalFace" class="digital-face" onclick="toggleVoice()">
-      <img src="image_f42f1abc.jpg" alt="KAIN Avatar">
-      <!-- Pislogó szemhéj rétegek -->
-      <div class="eyelid left"></div>
-      <div class="eyelid right"></div>
-      <!-- Beszéd közben mozgó száj -->
-      <div class="holo-mouth"></div>
-      <div id="faceStatusText" class="face-status-text">Koppints a beszédhez</div>
-    </div>
-  </div>
-
-  <div class="controls">
-    <div class="actions-row">
-      <div class="chip" onclick="openAccSettings()">⚙️ Kisegítő engedély</div>
-      <div class="chip" onclick="setApiKey()">🔑 Gemini API kulcs</div>
-      <div class="chip" onclick="setGhToken()">🐙 GitHub Token</div>
-    </div>
-    <div class="input-row">
-      <div id="imagePreviewContainer" class="image-preview-container">
-        <img id="imagePreviewThumb" src="" alt="Előnézet">
-        <button class="remove-img-btn" onclick="clearAttachedImage()">✕</button>
+  <main class="main">
+    <section class="face-stage" id="faceStage">
+      <div id="digitalFace" class="digital-face" onclick="window.toggleVoice()">
+        <img src="image_f42f1abc.jpg" alt="KAIN Avatár" />
+        <div class="eyelid left"></div>
+        <div class="eyelid right"></div>
+        <div class="holo-mouth"></div>
       </div>
-      <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileSelect(event)">
-      <div class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Kép csatolása">📎</div>
-      <input id="cmdInput" type="text" placeholder="Írj parancsot a KAIN-nak..." onkeydown="if(event.key==='Enter') sendCmd()">
-      <button class="send" onclick="sendCmd()">Küldés</button>
+      <div id="faceStatusText" class="face-meta">Koppints a beszédhez</div>
+      <div class="amp-track"><div id="ampFill" class="amp-fill"></div></div>
+      <div class="voice-btns">
+        <button id="micBtn" class="vbtn" onclick="window.toggleVoice()">Beszéd indítása</button>
+        <button id="jarvisBtn" class="vbtn" onclick="toggleJarvisMode()">Állandó beszéd: Ki</button>
+        <button id="stopSpeakBtn" class="vbtn stop" style="display:none" onclick="stopSpeakNow()">Némít</button>
+      </div>
+    </section>
+
+    <section class="panel active" id="panel-chat">
+      <div class="scroll" id="chatScroll">
+        <div id="chat" class="chat-list"></div>
+        <div id="confirmBox" class="confirm-box">
+          <div class="card-sub" id="confirmBranch">Fejlesztési jóváhagyás</div>
+          <div class="card-title" id="confirmText" style="margin-top:4px"></div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn-ok" onclick="confirmPendingGoal()">Igen, indítsd</button>
+            <button class="btn-cancel" onclick="cancelPendingGoal()">Mégse</button>
+          </div>
+        </div>
+      </div>
+      <div class="quick-row">
+        <button class="quick" onclick="sendCmd('Mennyi az idő?')">Mennyi az idő?</button>
+        <button class="quick" onclick="sendCmd('Állítsd 20-ra')">Állítsd 20-ra</button>
+        <button class="quick" onclick="sendCmd('Zárd be a YouTube-ot')">Zárd be a YouTube-ot</button>
+        <button class="quick" onclick="sendCmd('Mutasd a jegyzeteimet')">Mutasd a jegyzeteimet</button>
+      </div>
+      <div class="composer">
+        <div id="imagePreviewContainer" class="img-preview">
+          <img id="imagePreviewThumb" src="" alt="Előnézet" />
+          <span style="font-size:11px;color:var(--muted)">Kép csatolva</span>
+          <button class="img-remove" onclick="clearAttachedImage()">✕</button>
+        </div>
+        <div class="input-row">
+          <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
+          <button class="attach-btn" onclick="document.getElementById('fileInput').click()">📎</button>
+          <input id="cmdInput" type="text" placeholder="Írj parancsot a KAIN-nak..." onkeydown="if(event.key==='Enter') sendCmd()" />
+          <button class="send-btn" onclick="sendCmd()">Küldés</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-bridge">
+      <div class="scroll">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <div class="card-title">Android Kisegítő híd</div>
+              <div class="card-sub" id="bridgeDetail">KainAndroidBridge ellenőrzése...</div>
+            </div>
+            <button class="vbtn" onclick="openAccSettings()">Beállítások</button>
+          </div>
+          <div class="grid-2">
+            <button class="vbtn" onclick="sendBridgeAction({type:'global_action',action:'home'})">Főképernyő</button>
+            <button class="vbtn" onclick="sendBridgeAction({type:'global_action',action:'back'})">Vissza</button>
+            <button class="vbtn" onclick="sendBridgeAction({type:'scroll',direction:'up'})">Görgetés fel</button>
+            <button class="vbtn" onclick="sendBridgeAction({type:'scroll',direction:'down'})">Görgetés le</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Gyors vezérlők</div>
+          <div class="grid-2">
+            <button class="vbtn" onclick="runSteps([{action:'volume_down',value:'20%'}])">Hangerő -20%</button>
+            <button class="vbtn" onclick="runSteps([{action:'volume_up',value:'20%'}])">Hangerő +20%</button>
+            <button class="vbtn" onclick="runSteps([{action:'media_pause'}])">Szünet / Tovább</button>
+            <button class="vbtn" onclick="runSteps([{action:'close_youtube'}])">YouTube bezár</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row-between">
+            <div class="card-title">Diagnosztika és önteszt (v2.0.12)</div>
+            <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
+          </div>
+          <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
+          <div class="card-sub" id="diagSummaryText" style="margin-top:4px;color:var(--primary)">Napló betöltése...</div>
+          <div class="grid-2">
+            <button class="vbtn" onclick="runSelfTest()">Önteszt futtatása</button>
+            <button class="vbtn on" onclick="uploadDiagToGitHub()">Diag mentése GitHubra</button>
+          </div>
+          <div class="card-sub" style="margin-top:6px">Csak a Clean-base ág <strong>diagnostics/kain-diag.json</strong> fájljába ment. Kulcsokat, tokent és nyers hangot soha nem tárol.</div>
+          <pre id="diagPreview" style="display:none;margin-top:8px;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--border);color:var(--text-soft);font-size:10px;line-height:1.4;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-notes">
+      <div class="scroll">
+        <div class="card">
+          <div class="row-between">
+            <div class="card-title">Idő és Memória</div>
+            <button class="btn-clear" onclick="clearAllNotes()">Összes törlése</button>
+          </div>
+          <div class="input-row" style="margin-top:10px">
+            <input id="noteInput" type="text" placeholder="Új jegyzet..." onkeydown="if(event.key==='Enter') addNoteFromInput()" />
+            <button class="send-btn" onclick="addNoteFromInput()">Mentés</button>
+          </div>
+        </div>
+        <div class="card" id="notesListCard"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-modules">
+      <div class="scroll">
+        <div class="card">
+          <div class="card-title">Kulcsok és Ágak</div>
+          <div class="card-sub">Aktív ág: <strong id="branchLabel">Clean-base</strong></div>
+          <div class="grid-2">
+            <button class="vbtn" onclick="setApiKey()">Gemini kulcs</button>
+            <button class="vbtn" onclick="setGroqKey()">Groq kulcs</button>
+            <button class="vbtn" onclick="setYtKey()">YouTube kulcs</button>
+            <button class="vbtn" onclick="setGhToken()">GitHub token</button>
+            <button class="vbtn" onclick="switchWorkBranch()">Ág váltás</button>
+            <button class="vbtn" onclick="triggerCleanClone()">Clean-base másolat</button>
+          </div>
+          <div style="margin-top:8px">
+            <button class="vbtn" style="width:100%" onclick="triggerRollback()">Visszaállítás</button>
+          </div>
+          <div style="margin-top:8px">
+            <button class="vbtn" style="width:100%" onclick="toggleHistoryCard()">Korábbi index.html verziók (Clean-base)</button>
+          </div>
+        </div>
+        <div class="card" id="historyCard" style="display:none">
+          <div class="row-between">
+            <div class="card-title">Clean-base mentések</div>
+            <button class="del-btn" style="color:var(--primary)" onclick="loadCleanBaseHistory()">Frissítés</button>
+          </div>
+          <div class="card-sub" id="historyStatus" style="margin-top:6px">Kattints a Frissítés gombra a mentések betöltéséhez.</div>
+          <div id="historyList" style="margin-top:8px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Védett alapmodulok (guardian_shield)</div>
+          <div class="card-sub">A core_brain, voice_io és guardian_shield modulok nem írhatók felül automatikusan.</div>
+          <div id="modulesList" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="ytPlayerBox" class="yt-player-box" aria-label="YouTube lejátszó">
+    <div class="yt-player-head">
+      <div class="yt-player-meta">
+        <div id="ytPlayerTitle" class="yt-player-title">YouTube</div>
+        <div id="ytPlayerSub" class="yt-player-sub">Negyed kijelző · „teljes kép”</div>
+      </div>
+      <div class="yt-player-actions">
+        <button id="ytPlayBtn" class="yt-btn primary" onclick="window.KainPlayer.togglePlay()">Szünet</button>
+        <button id="ytSizeBtn" class="yt-btn" onclick="window.KainPlayer.toggleFullscreen()">Nagyít</button>
+        <button class="yt-btn" onclick="window.KainPlayer.openExternal()">Külső</button>
+        <button class="yt-btn danger" onclick="window.KainPlayer.close()">Bezár</button>
+      </div>
+    </div>
+    <div class="yt-player-body">
+      <iframe id="ytPlayerFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="YouTube lejátszó"></iframe>
+      <div id="ytFallbackBox" class="yt-fallback">
+        <div id="ytFallbackText" style="font-size:11px;color:var(--text-soft);line-height:1.4"></div>
+        <button class="yt-btn primary" onclick="window.KainPlayer.openExternal()">Megnyitás külső YouTube-ban</button>
+      </div>
     </div>
   </div>
 
 <script>
-  const chat = document.getElementById('chat');
-  const accStatus = document.getElementById('accStatus');
-  const cmdInput = document.getElementById('cmdInput');
-  const digitalFace = document.getElementById('digitalFace');
-  const faceStatusText = document.getElementById('faceStatusText');
-  const imagePreviewContainer = document.getElementById('imagePreviewContainer');
-  const imagePreviewThumb = document.getElementById('imagePreviewThumb');
-  const digitalClock = document.getElementById('digitalClock');
+(function() {
+  var SYSTEM_PROMPT = [
+    'Te KAIN vagy, egy laza, közvetlen, emberi stílusú magyar személyi asszisztens.',
+    'Beszélj röviden, természetesen, haveri-közvetlen stílusban, felesleges udvariaskodás nélkül.',
+    'Ha a felhasználó jegyzetet kér ("jegyezd fel", "mentsd el", "emlékeztess"), tedd a válasz végére: [SAVE_NOTE: a jegyzet szövege].',
+    'Eszközvezérléshez tedd a válasz végére a megfelelő JSON parancsot:',
+    '- YouTube indítás / zeneváltás: [STEPS: [{"action":"play_youtube","query":"előadó és dal"}]]',
+    '- YouTube teljes kijelző: [STEPS: [{"action":"youtube_fullscreen"}]]',
+    '- YouTube negyed kijelző / kis ablak: [STEPS: [{"action":"youtube_minimize"}]]',
+    '- YouTube bezárása: [STEPS: [{"action":"close_youtube"}]]',
+    '- Hangerő konkrét százalékra: [STEPS: [{"action":"set_volume","value":"20%"}]]',
+    '- Hangerő fel/le: [STEPS: [{"action":"volume_up","value":"25%"}]] vagy [STEPS: [{"action":"volume_down","value":"25%"}]]',
+    '- Zene szünet/folytatás: [STEPS: [{"action":"media_pause"}]]'
+  ].join('\n');
 
-  // Digitális óra frissítése
-  function updateClock() {
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    if (digitalClock) {
-      digitalClock.textContent = `${hours}:${minutes}:${seconds}`;
-    }
+  var PROTECTED_MODS = { core_brain: true, voice_io: true, guardian_shield: true };
+  var GROQ_PREFERRED = [
+    'llama-3.3-70b-versatile',
+    'meta-llama/llama-4-maverick-17b-128e-instruct',
+    'meta-llama/llama-4-scout-17b-16e-instruct',
+    'openai/gpt-oss-120b',
+    'openai/gpt-oss-20b',
+    'qwen/qwen3-32b',
+    'llama-3.1-8b-instant'
+  ];
+
+  var chatEl = document.getElementById('chat');
+  var chatScroll = document.getElementById('chatScroll');
+  var accStatus = document.getElementById('accStatus');
+  var bridgeDetail = document.getElementById('bridgeDetail');
+  var cmdInput = document.getElementById('cmdInput');
+  var digitalFace = document.getElementById('digitalFace');
+  var faceStatusText = document.getElementById('faceStatusText');
+  var ampFill = document.getElementById('ampFill');
+  var micBtn = document.getElementById('micBtn');
+  var jarvisBtn = document.getElementById('jarvisBtn');
+  var stopSpeakBtn = document.getElementById('stopSpeakBtn');
+  var confirmBox = document.getElementById('confirmBox');
+  var confirmBranch = document.getElementById('confirmBranch');
+  var confirmText = document.getElementById('confirmText');
+  var branchLabel = document.getElementById('branchLabel');
+  var imgBox = document.getElementById('imagePreviewContainer');
+  var imgThumb = document.getElementById('imagePreviewThumb');
+
+  window.attachedImageBase64 = null;
+  window.attachedImageMimeType = null;
+  var isRecording = false;
+  var jarvisMode = false;
+  var localPendingGoal = null;
+  var cachedGroqModel = null;
+
+  var APP_VERSION = '2.0.12';
+  var lastRecActivityTs = Date.now();
+  var STT_COOLDOWN_KEY = 'kain_stt_cooldown_v1';
+  var HIST_KEY = 'kain_mem_core_brain';
+  var MSG_KEY = 'kain_messages_v2';
+  var NOTES_KEY = 'kain_notes_v1';
+  var DIAG_KEY = 'kain_diag_log_v1';
+  var DIAG_PATH = 'diagnostics/kain-diag.json';
+
+  function loadJson(key, fallback) {
+    try {
+      var r = localStorage.getItem(key);
+      return r ? JSON.parse(r) : fallback;
+    } catch (e) { return fallback; }
   }
-  setInterval(updateClock, 1000);
-  updateClock();
-
-  let attachedImageBase64 = null;
-  let attachedImageMimeType = null;
-
-  // Képkezelés és Vágólap (Paste) támogatás
-  function handleFileSelect(event) {
-    const file = event.target.files[0];
-    if (file) processImageFile(file);
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
   }
 
-  function processImageFile(file) {
-    if (!file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      compressImage(e.target.result, 800, 0.8, function(compressedBase64, mimeType) {
-        attachedImageBase64 = compressedBase64;
-        attachedImageMimeType = mimeType;
-        imagePreviewThumb.src = 'data:' + mimeType + ';base64,' + compressedBase64;
-        imagePreviewContainer.classList.add('active');
-      });
-    };
-    reader.readAsDataURL(file);
+  function sanitizeDiagText(val) {
+    var s = String(val == null ? '' : val);
+    s = s.replace(/gsk_[A-Za-z0-9_-]{8,}/g, '[REDACTED_GROQ]');
+    s = s.replace(/AIza[A-Za-z0-9_-]{12,}/g, '[REDACTED_GEMINI]');
+    s = s.replace(/ghp_[A-Za-z0-9_]{12,}/g, '[REDACTED_GH]');
+    s = s.replace(/github_pat_[A-Za-z0-9_]{12,}/g, '[REDACTED_GH]');
+    s = s.replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]');
+    s = s.replace(/[A-Za-z0-9+/=]{120,}/g, '[BINARY_OMITTED]');
+    return s.length > 220 ? s.slice(0, 220) + '...' : s;
   }
 
-  function clearAttachedImage() {
-    attachedImageBase64 = null;
-    attachedImageMimeType = null;
-    imagePreviewContainer.classList.remove('active');
-    imagePreviewThumb.src = '';
-    document.getElementById('fileInput').value = '';
-  }
-
-  function compressImage(dataUrl, maxWidth, quality, callback) {
-    const img = new Image();
-    img.src = dataUrl;
-    img.onload = function() {
-      let canvas = document.createElement('canvas');
-      let width = img.width;
-      let height = img.height;
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
+  function sanitizeDiagData(obj) {
+    if (!obj || typeof obj !== 'object') return {};
+    var out = {};
+    Object.keys(obj).slice(0, 12).forEach(function(k) {
+      if (/(key|token|secret|auth|audio|base64|password)/i.test(k) && !/(Set|Len|Count|Ok|Present)$/i.test(k)) {
+        return;
       }
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
-      const mimeType = 'image/jpeg';
-      const compressedDataUrl = canvas.toDataURL(mimeType, quality);
-      const base64Data = compressedDataUrl.split(',')[1];
-      callback(base64Data, mimeType);
-    };
+      var v = obj[k];
+      if (typeof v === 'boolean' || typeof v === 'number' || v === null) out[k] = v;
+      else if (typeof v === 'string') out[k] = sanitizeDiagText(v);
+      else if (Array.isArray(v)) out[k] = v.slice(0, 8).map(function(x) { return sanitizeDiagText(x); });
+    });
+    return out;
   }
 
-  // Vágólapról történő beillesztés figyelése (Android ViewCompat / WebView paste támogatás)
-  cmdInput.addEventListener('paste', function(e) {
-    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf('image') !== -1) {
-        const blob = items[i].getAsFile();
-        if (blob) {
-          e.preventDefault();
-          processImageFile(blob);
-          break;
+  var diagEvents = loadJson(DIAG_KEY, []);
+  if (!Array.isArray(diagEvents)) diagEvents = [];
+
+  function updateDiagSummary(extraMsg) {
+    var sumEl = document.getElementById('diagSummaryText');
+    if (!sumEl) return;
+    if (extraMsg) {
+      sumEl.textContent = extraMsg;
+      return;
+    }
+    var last = diagEvents.length ? diagEvents[diagEvents.length - 1] : null;
+    sumEl.textContent = 'Események: ' + diagEvents.length + '/60' + (last ? ' · utolsó: ' + last.tag + ' (' + last.ts.slice(11, 19) + ')' : ' · még üres');
+  }
+
+  window.KainDiag = {
+    version: APP_VERSION,
+    path: DIAG_PATH,
+    log: function(tag, data) {
+      try {
+        var entry = {
+          ts: new Date().toISOString(),
+          tag: sanitizeDiagText(tag || 'event').slice(0, 48),
+          data: sanitizeDiagData(data || {})
+        };
+        diagEvents.push(entry);
+        if (diagEvents.length > 60) diagEvents = diagEvents.slice(-60);
+        saveJson(DIAG_KEY, diagEvents);
+        updateDiagSummary();
+      } catch (e) {}
+    },
+    snapshot: function() {
+      var accConnected = false;
+      try {
+        if (window.KainAndroidBridge && typeof window.KainAndroidBridge.isAccessibilityConnected === 'function') {
+          accConnected = Boolean(window.KainAndroidBridge.isAccessibilityConnected());
         }
-      }
+      } catch (e) {}
+      var lsOk = false;
+      try {
+        localStorage.setItem('__kain_diag_probe', '1');
+        localStorage.removeItem('__kain_diag_probe');
+        lsOk = true;
+      } catch (e) {}
+      return {
+        appVersion: APP_VERSION,
+        capturedAt: new Date().toISOString(),
+        userAgent: sanitizeDiagText(navigator.userAgent || ''),
+        screen: window.innerWidth + 'x' + window.innerHeight,
+        localStorageOk: lsOk,
+        speechSynthesisOk: 'speechSynthesis' in window,
+        keys: {
+          groqKeySet: Boolean((localStorage.getItem('kain_groq_key') || '').trim()),
+          geminiKeySet: Boolean((localStorage.getItem('kain_gemini_key') || '').trim()),
+          ytKeySet: Boolean((localStorage.getItem('kain_yt_key') || '').trim()),
+          ghTokenSet: Boolean((localStorage.getItem('kain_gh_token') || '').trim())
+        },
+        bridge: {
+          androidAudio: Boolean(window.AndroidAudio),
+          startRecording: Boolean(window.AndroidAudio && typeof window.AndroidAudio.startRecording === 'function'),
+          stopRecording: Boolean(window.AndroidAudio && typeof window.AndroidAudio.stopRecording === 'function'),
+          speak: Boolean(window.AndroidAudio && typeof window.AndroidAudio.speak === 'function'),
+          executeMultiStep: Boolean(window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function'),
+          setJarvisMode: Boolean(window.AndroidAudio && typeof window.AndroidAudio.setJarvisMode === 'function'),
+          openExternalYouTube: Boolean(window.AndroidAudio && typeof window.AndroidAudio.openExternalYouTube === 'function'),
+          ytEmbedProxy: Boolean(window.AndroidAudio && typeof window.AndroidAudio.hasYtEmbedProxy === 'function' && window.AndroidAudio.hasYtEmbedProxy()),
+          wakeServiceRunning: Boolean(window.AndroidAudio && typeof window.AndroidAudio.isWakeServiceRunning === 'function' && window.AndroidAudio.isWakeServiceRunning()),
+          kainAndroidBridge: Boolean(window.KainAndroidBridge),
+          accessibilityConnected: accConnected,
+          evolverLoaded: Boolean(window.KainEvolver),
+          evolverCreateCleanClone: Boolean(window.KainEvolver && typeof window.KainEvolver.createCleanClone === 'function'),
+          evolverRollbackLastModule: Boolean(window.KainEvolver && typeof window.KainEvolver.rollbackLastModule === 'function'),
+          evolverExecute: Boolean(window.KainEvolver && typeof window.KainEvolver.execute === 'function')
+        },
+        state: {
+          jarvisMode: Boolean(jarvisMode),
+          isRecording: Boolean(isRecording),
+          playerOpen: Boolean(window.KainPlayer && window.KainPlayer.isOpen()),
+          playerFullscreen: Boolean(window.KainPlayer && window.KainPlayer.isFullscreen()),
+          workBranch: localStorage.getItem('kain_work_branch') || 'Clean-base',
+          notesCount: window.KainNotes ? window.KainNotes.list().length : 0,
+          chatMessagesCount: Array.isArray(uiMessages) ? uiMessages.length : 0
+        }
+      };
+    },
+    getReport: function() {
+      return {
+        schemaVersion: 1,
+        appVersion: APP_VERSION,
+        branch: 'Clean-base',
+        generatedAt: new Date().toISOString(),
+        snapshot: this.snapshot(),
+        events: diagEvents.slice(-60)
+      };
+    },
+    clear: function() {
+      diagEvents = [];
+      saveJson(DIAG_KEY, []);
+      var pre = document.getElementById('diagPreview');
+      if (pre) { pre.style.display = 'none'; pre.textContent = ''; }
+      updateDiagSummary('Diagnosztikai napló törölve.');
     }
+  };
+
+  window.addEventListener('error', function(ev) {
+    window.KainDiag.log('js_error', {
+      msg: ev && ev.message,
+      file: ev && ev.filename ? String(ev.filename).split('/').pop() : '',
+      line: ev && ev.lineno
+    });
+  });
+  window.addEventListener('unhandledrejection', function(ev) {
+    var reason = ev && ev.reason;
+    window.KainDiag.log('promise_err', { msg: reason && reason.message ? reason.message : String(reason || '') });
   });
 
-  function addMsg(text, who, imgSrc = null) {
-    // [STEPS: ...] blokk vagy ```json [ ... ] ``` blokk kiszűrése és átadása a window.AndroidAudio.executeMultiStep függvénynek
-    let hasSpecialBlock = false;
-    if (who === 'kain' && text) {
-      // 1. Ellenőrzés: [STEPS: ...]
-      const stepsRegex = /\[\s*STEPS:\s*(\[\s*\{.*?\}\s*\])\s*\]/is;
-      let match = text.match(stepsRegex);
-      if (match && match[1]) {
-        try {
-          const jsonSteps = JSON.parse(match[1]);
-          if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
-            window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
-          }
-          hasSpecialBlock = true;
-        } catch (e) {
-          console.error("Hiba a multi-step JSON feldolgozásakor:", e);
-        }
-        text = text.replace(stepsRegex, '').trim();
-      }
+  var memObj = loadJson(HIST_KEY, {});
+  var chatHistory = Array.isArray(memObj.history) ? memObj.history.slice(-10) : [];
+  var uiMessages = loadJson(MSG_KEY, []);
 
-      // 2. Ellenőrzés: ```json [ ... ] ```
-      const jsonBlockRegex = /```\s*json\s*(\[\s*\{.*?\}\s*\])\s*```/is;
-      match = text.match(jsonBlockRegex);
-      if (match && match[1]) {
-        try {
-          const jsonSteps = JSON.parse(match[1]);
-          if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
-            window.AndroidAudio.executeMultiStep(JSON.stringify(jsonSteps));
-          }
-          hasSpecialBlock = true;
-        } catch (e) {
-          console.error("Hiba a JSON tömb blokk feldolgozásakor:", e);
+  // KainMemory global compatibility for evolver.js modules
+  window.KainMemory = window.KainMemory || {
+    get: function() { return loadJson(HIST_KEY, {}); },
+    set: function(v) { saveJson(HIST_KEY, v); }
+  };
+
+  function pruneHistoryForNotes(deletedContents, clearedAll) {
+    if (!Array.isArray(chatHistory) || !chatHistory.length) return;
+    chatHistory = chatHistory.filter(function(m) {
+      var low = String((m && m.content) || '').toLowerCase();
+      if (clearedAll && /(jegyzet|feljegyeztem|mentett\s+jegyzet|emlékeztet)/i.test(low)) return false;
+      if (Array.isArray(deletedContents)) {
+        for (var i = 0; i < deletedContents.length; i++) {
+          var c = String(deletedContents[i] || '').trim().toLowerCase();
+          if (c.length >= 3 && low.indexOf(c) !== -1) return false;
         }
-        text = text.replace(jsonBlockRegex, '').trim();
       }
+      return true;
+    });
+    saveJson(HIST_KEY, { history: chatHistory });
+  }
+
+  var NOTE_RELEVANCE_RE = /(jegyzet|emlékez|felír|feljegyez|mentett|listá|lista|mit\s+kell|dolgom|feladat|bevásárl|naptár)/i;
+
+  // KainNotes (time_memory_module)
+  window.KainNotes = {
+    list: function() { return loadJson(NOTES_KEY, []); },
+    add: function(text) {
+      var t = String(text || '').trim();
+      if (!t) return;
+      var notes = this.list();
+      notes.unshift({ id: 'n_' + Date.now(), content: t, createdAt: new Date().toLocaleString('hu-HU') });
+      saveJson(NOTES_KEY, notes);
+      renderNotes();
+    },
+    remove: function(id) {
+      var prev = this.list();
+      var removed = prev.filter(function(n) { return n.id === id; }).map(function(n) { return n.content; });
+      var notes = prev.filter(function(n) { return n.id !== id; });
+      saveJson(NOTES_KEY, notes);
+      if (removed.length) pruneHistoryForNotes(removed, false);
+      renderNotes();
+    },
+    clear: function() {
+      var removed = this.list().map(function(n) { return n.content; });
+      saveJson(NOTES_KEY, []);
+      pruneHistoryForNotes(removed, true);
+      renderNotes();
+    },
+    buildContext: function(promptText) {
+      var notes = this.list().slice(0, 12);
+      if (!notes.length || !NOTE_RELEVANCE_RE.test(String(promptText || ''))) return promptText;
+      var lines = notes.map(function(n, i) { return (i + 1) + '. (' + n.createdAt + ') ' + n.content; }).join('\n');
+      return promptText + '\n\n[Mentett jegyzetek — csak akkor említsd őket, ha kapcsolódnak a kéréshez:\n' + lines + ']';
+    },
+    handleCommand: function(rawText) {
+      var trimmed = String(rawText || '').trim();
+      var low = trimmed.toLowerCase().replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim();
+      var m = trimmed.match(/^(?:jegyezd\s+fel|mentsd\s+el|jegyzet(?:\s*[:,-])?|emlékeztess(?:\s+hogy)?)\s*[:,-]?\s*(.+)$/i);
+      if (m && m[1] && m[1].trim().length >= 2) {
+        this.add(m[1].trim());
+        return 'Feljegyeztem: „' + m[1].trim() + '”';
+      }
+      if (/^(?:mutasd\s+a\s+jegyzeteket|mutasd\s+a\s+jegyzeteimet|jegyzetek|mik\s+a\s+jegyzeteim|jegyzetlista|listázd\s+a\s+jegyzeteket|olvasd\s+fel\s+a\s+jegyzeteket)$/i.test(low)) {
+        var list = this.list();
+        if (!list.length) return 'Még nincs elmentett jegyzeted.';
+        return 'Mentett jegyzeteid (' + list.length + ' db):\n' + list.slice(0, 8).map(function(n, i) { return (i + 1) + '. ' + n.content; }).join('\n');
+      }
+      if (/^(?:(?:töröld|törölj|ürítsd|takarítsd\s+ki)\s+(?:az?\s+)?(?:összes|minden)\s+jegyzet(?:et|emet|eimet)?|töröld\s+a\s+jegyzeteket|töröld\s+a\s+jegyzeteimet|összes\s+jegyzet\s+törlése|ürítsd\s+a\s+jegyzeteket|jegyzetek\s+törlése)$/i.test(low)) {
+        this.clear();
+        return 'Minden jegyzetet és a hozzájuk kötődő hivatkozást töröltem.';
+      }
+      var idxM = low.match(/^(?:töröld|vedd\s+ki|távolítsd\s+el)\s+(?:az?\s+)?(első|utolsó|\d+)\.?\s*jegyzet(?:et|emet)?$/i);
+      if (idxM && idxM[1]) {
+        var cur = this.list();
+        if (!cur.length) return 'Nincs törölhető jegyzet.';
+        var tok = idxM[1];
+        var idx = tok === 'első' ? 0 : (tok === 'utolsó' ? cur.length - 1 : parseInt(tok, 10) - 1);
+        if (idx < 0 || idx >= cur.length) return 'Nincs ' + (idx + 1) + '. számú jegyzet.';
+        var target = cur[idx];
+        this.remove(target.id);
+        return 'Töröltem ezt a jegyzetet: „' + target.content + '”';
+      }
+      var kwM = low.match(/^(?:töröld|távolítsd\s+el|húzd\s+ki)\s+(?:az?\s+)?(.+?)\s+jegyzet(?:et|emet)?$/i)
+        || low.match(/^(?:töröld|vedd\s+ki|távolítsd\s+el)\s+a\s+jegyzetekből\s+(?:az?\s+)?(.+)$/i)
+        || low.match(/^(?:töröld|vedd\s+ki)\s+azt\s+a\s+jegyzetet\s+(?:hogy\s+)?(.+)$/i);
+      if (kwM && kwM[1]) {
+        var q = kwM[1].trim();
+        if (q.length >= 2 && !/^(összes|minden)$/i.test(q)) {
+          var all = this.list();
+          var matches = all.filter(function(n) { return n.content.toLowerCase().indexOf(q) !== -1; });
+          if (!matches.length) return 'Nem találtam „' + q + '” tartalmú jegyzetet.';
+          var ids = {};
+          var dels = [];
+          matches.forEach(function(n) { ids[n.id] = true; dels.push(n.content); });
+          saveJson(NOTES_KEY, all.filter(function(n) { return !ids[n.id]; }));
+          pruneHistoryForNotes(dels, false);
+          renderNotes();
+          return matches.length === 1 ? ('Töröltem ezt a jegyzetet: „' + matches[0].content + '”') : (matches.length + ' jegyzetet töröltem („' + q + '”).');
+        }
+      }
+      return null;
     }
+  };
 
-    const div = document.createElement('div');
+  function renderNotes() {
+    var card = document.getElementById('notesListCard');
+    if (!card) return;
+    var notes = window.KainNotes.list();
+    if (!notes.length) {
+      card.innerHTML = '<div class="card-sub">Még nincs jegyzeted. Írd be fent, vagy mondd: „Jegyezd fel: …”</div>';
+      return;
+    }
+    card.innerHTML = '';
+    notes.forEach(function(n) {
+      var row = document.createElement('div');
+      row.className = 'list-item';
+      var left = document.createElement('div');
+      var txt = document.createElement('div');
+      txt.style.fontSize = '13px';
+      txt.textContent = n.content;
+      var tm = document.createElement('div');
+      tm.className = 'msg-time';
+      tm.style.padding = '0';
+      tm.textContent = n.createdAt;
+      left.appendChild(txt);
+      left.appendChild(tm);
+      var btn = document.createElement('button');
+      btn.className = 'del-btn';
+      btn.textContent = 'Töröl';
+      btn.onclick = function() { window.KainNotes.remove(n.id); };
+      row.appendChild(left);
+      row.appendChild(btn);
+      card.appendChild(row);
+    });
+  }
+
+  window.addNoteFromInput = function() {
+    var el = document.getElementById('noteInput');
+    if (!el || !el.value.trim()) return;
+    window.KainNotes.add(el.value.trim());
+    el.value = '';
+  };
+  window.clearAllNotes = function() { window.KainNotes.clear(); };
+
+  function renderModulesList() {
+    var el = document.getElementById('modulesList');
+    if (!el) return;
+    branchLabel.textContent = localStorage.getItem('kain_work_branch') || 'Clean-base';
+    var base = [
+      { id: 'voice_io', name: 'Hang I/O', desc: 'KAIN mód és mikrofonkezelés' },
+      { id: 'core_brain', name: 'Központi Agy', desc: 'Helyi parancsok, Groq + Gemini' },
+      { id: 'time_memory_module', name: 'Idő és Memória', desc: 'Tartós jegyzetelés' },
+      { id: 'guardian_shield', name: 'Védelmi Pajzs', desc: 'Védelem az alapmodulok felülírása ellen' }
+    ];
+    el.innerHTML = '';
+    base.forEach(function(m) {
+      var item = document.createElement('div');
+      item.className = 'list-item';
+      item.innerHTML = '<div><div style="font-size:13px;font-weight:600">' + m.name + ' <span style="font-size:11px;color:var(--dim)">' + m.id + '</span></div><div class="card-sub" style="margin-top:2px">' + m.desc + '</div></div><span class="status-txt ok">' + (PROTECTED_MODS[m.id] ? 'Védett' : 'Aktív') + '</span>';
+      el.appendChild(item);
+    });
+  }
+
+  window.switchTab = function(name) {
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.toggle('active', t.getAttribute('data-tab') === name); });
+    document.querySelectorAll('.panel').forEach(function(p) { p.classList.toggle('active', p.id === 'panel-' + name); });
+    var fs = document.getElementById('faceStage');
+    if (window.innerWidth < 900) fs.style.display = name === 'chat' ? 'flex' : 'none';
+    else fs.style.display = 'flex';
+    if (name === 'notes') renderNotes();
+    if (name === 'modules') renderModulesList();
+  };
+
+  function timeNow() {
+    return new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderMessage(text, who, imgSrc, ts) {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg-wrap ' + who;
+    var div = document.createElement('div');
     div.className = 'msg ' + who;
     div.textContent = text;
     if (imgSrc) {
-      const img = document.createElement('img');
+      var img = document.createElement('img');
       img.src = imgSrc;
       img.className = 'msg-img';
       div.appendChild(img);
     }
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
+    var time = document.createElement('div');
+    time.className = 'msg-time';
+    time.textContent = ts || timeNow();
+    wrap.appendChild(div);
+    wrap.appendChild(time);
+    chatEl.appendChild(wrap);
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+  }
 
-    // Ha tartalmazott speciális blokkot, NE hívja meg a speakResponse függvényt!
-    if (who === 'kain' && hasSpecialBlock) {
+  // Embedded quarter-screen <-> fullscreen YouTube player (no external auto-launch)
+  (function() {
+    var box = document.getElementById('ytPlayerBox');
+    var frame = document.getElementById('ytPlayerFrame');
+    var titleEl = document.getElementById('ytPlayerTitle');
+    var subEl = document.getElementById('ytPlayerSub');
+    var playBtn = document.getElementById('ytPlayBtn');
+    var sizeBtn = document.getElementById('ytSizeBtn');
+    var fbBox = document.getElementById('ytFallbackBox');
+    var fbText = document.getElementById('ytFallbackText');
+    var state = { open: false, query: '', videoId: '', title: '', playing: false, fullscreen: false, seq: 0 };
+
+    function decodeEntities(str) {
+      return String(str || '')
+        .replace(/&amp;/g, '&')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>');
+    }
+
+    function sendCmdToFrame(func, args) {
+      if (!frame || !frame.contentWindow) return;
+      try {
+        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
+      } catch (e) {}
+    }
+
+    function syncUi() {
+      if (!box) return;
+      box.classList.toggle('open', state.open);
+      box.classList.toggle('fullscreen', state.fullscreen);
+      if (titleEl) titleEl.textContent = state.title || state.query || 'YouTube';
+      if (subEl) subEl.textContent = state.fullscreen ? 'Teljes kijelző · „kis ablak”' : 'Negyed kijelző · „teljes kép”';
+      if (playBtn) playBtn.textContent = state.playing ? 'Szünet' : 'Folytat';
+      if (sizeBtn) sizeBtn.textContent = state.fullscreen ? 'Kicsi' : 'Nagyít';
+    }
+
+    function showFallback(msg) {
+      if (frame) { frame.style.display = 'none'; frame.src = 'about:blank'; }
+      if (fbText) fbText.textContent = msg;
+      if (fbBox) fbBox.classList.add('active');
+    }
+
+    function useAndroidYtProxy() {
+      return Boolean(
+        window.location &&
+        window.location.protocol === 'file:' &&
+        window.AndroidAudio &&
+        typeof window.AndroidAudio.hasYtEmbedProxy === 'function' &&
+        window.AndroidAudio.hasYtEmbedProxy()
+      );
+    }
+
+    function showFrame(videoId) {
+      if (fbBox) fbBox.classList.remove('active');
+      if (frame) {
+        frame.style.display = 'block';
+        frame.src = useAndroidYtProxy()
+          ? ('https://kain-assistant.app/yt-embed?v=' + encodeURIComponent(videoId))
+          : ('https://www.youtube.com/embed/' + encodeURIComponent(videoId) + '?autoplay=1&enablejsapi=1&rel=0&playsinline=1&fs=0');
+      }
+    }
+
+    window.KainPlayer = {
+      isOpen: function() { return state.open; },
+      isFullscreen: function() { return state.fullscreen; },
+      open: async function(query) {
+        var q = String(query || '').trim() || 'Zene';
+        var mySeq = ++state.seq;
+        state.open = true;
+        state.query = q;
+        state.title = q;
+        state.videoId = '';
+        state.playing = true;
+        syncUi();
+
+        var ytKey = (localStorage.getItem('kain_yt_key') || '').trim();
+        if (!ytKey) {
+          showFallback('Add meg a YouTube Data API kulcsot a Modulok fülön a beágyazott lejátszáshoz — vagy nyisd meg kézzel külső appban.');
+          window.KainDiag.log('yt_player_no_key', { queryLen: q.length });
+          return;
+        }
+
+        if (fbText) fbText.textContent = 'Keresés: „' + q + '”...';
+        if (fbBox) fbBox.classList.add('active');
+        if (frame) frame.style.display = 'none';
+
+        try {
+          var url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=1&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(ytKey);
+          var res = await fetch(url);
+          var data = await res.json();
+          if (mySeq !== state.seq || !state.open) return;
+          if (!res.ok) {
+            throw new Error((data && data.error && data.error.message) || ('YouTube HTTP ' + res.status));
+          }
+          var item = data && Array.isArray(data.items) && data.items[0];
+          var vid = item && item.id && item.id.videoId;
+          if (!vid) {
+            showFallback('Nem találtam beágyazható videót ehhez: „' + q + '”.');
+            window.KainDiag.log('yt_player_empty', { queryLen: q.length });
+            return;
+          }
+          state.videoId = vid;
+          state.title = decodeEntities((item.snippet && item.snippet.title) || q);
+          state.playing = true;
+          syncUi();
+          showFrame(vid);
+          window.KainDiag.log('yt_player_open', { found: true, fullscreen: state.fullscreen, proxy: useAndroidYtProxy() });
+        } catch (e) {
+          if (mySeq !== state.seq || !state.open) return;
+          var errMsg = String((e && e.message) || e);
+          showFallback('YouTube keresési hiba: ' + errMsg);
+          window.KainDiag.log('yt_player_err', { msg: errMsg });
+        }
+      },
+      setFullscreen: function(flag) {
+        if (!state.open) return;
+        state.fullscreen = Boolean(flag);
+        syncUi();
+        window.KainDiag.log('yt_player_resize', { fullscreen: state.fullscreen });
+      },
+      toggleFullscreen: function() {
+        this.setFullscreen(!state.fullscreen);
+      },
+      togglePlay: function() {
+        if (!state.open || !state.videoId) return;
+        state.playing = !state.playing;
+        sendCmdToFrame(state.playing ? 'playVideo' : 'pauseVideo');
+        syncUi();
+      },
+      setVolume: function(pct) {
+        if (!state.open || !state.videoId) return;
+        sendCmdToFrame('setVolume', [Math.max(0, Math.min(100, Math.round(Number(pct || 0))))]);
+      },
+      close: function() {
+        state.seq++;
+        state.open = false;
+        state.query = '';
+        state.videoId = '';
+        state.title = '';
+        state.playing = false;
+        state.fullscreen = false;
+        if (fbBox) fbBox.classList.remove('active');
+        if (frame) { frame.src = 'about:blank'; frame.style.display = 'none'; }
+        syncUi();
+        window.KainDiag.log('yt_player_close', {});
+        if (typeof idleFaceText === 'function') window.setFaceState(null, idleFaceText());
+      },
+      openExternal: function() {
+        var q = state.query || 'YouTube';
+        if (window.AndroidAudio && typeof window.AndroidAudio.openExternalYouTube === 'function') {
+          window.KainDiag.log('yt_external_manual', { queryLen: q.length });
+          window.AndroidAudio.openExternalYouTube(q);
+        } else {
+          window.addMsg('A külső YouTube app csak Android APK-ban nyitható meg.', 'kain');
+        }
+      }
+    };
+  })();
+
+  window.runSteps = function(steps) {
+    if (!Array.isArray(steps) || !steps.length) return;
+    var hasNative = Boolean(window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function');
+    var nativeSteps = [];
+    for (var i = 0; i < steps.length; i++) {
+      var st = steps[i];
+      if (!st || !st.action) continue;
+      if (st.action === 'play_youtube') {
+        window.KainPlayer.open(st.query || 'Zene');
+      } else if (st.action === 'youtube_fullscreen') {
+        window.KainPlayer.setFullscreen(true);
+      } else if (st.action === 'youtube_minimize') {
+        window.KainPlayer.setFullscreen(false);
+      } else if (st.action === 'close_youtube') {
+        window.KainPlayer.close();
+        nativeSteps.push(st);
+      } else if (st.action === 'media_pause' && window.KainPlayer.isOpen()) {
+        window.KainPlayer.togglePlay();
+      } else {
+        if (st.action === 'set_volume' && window.KainPlayer.isOpen()) {
+          var vNum = parseInt(String(st.value || '').replace('%', ''), 10);
+          if (!isNaN(vNum)) window.KainPlayer.setVolume(vNum);
+        }
+        nativeSteps.push(st);
+      }
+    }
+    window.KainDiag.log('run_steps', {
+      actions: steps.map(function(s) { return s && s.action ? String(s.action) : 'unknown'; }),
+      nativeCount: nativeSteps.length,
+      nativePresent: hasNative
+    });
+    if (hasNative && nativeSteps.length) {
+      window.AndroidAudio.executeMultiStep(JSON.stringify(nativeSteps));
+    }
+  };
+
+  window.addMsg = function(text, who, imgSrc) {
+    var clean = String(text || '');
+    if (who === 'kain' && clean) {
+      var stepsRegex = /\[\s*STEPS:\s*(\[[\s\S]*?\])\s*\]/i;
+      var match = clean.match(stepsRegex);
+      if (match && match[1]) {
+        try { window.runSteps(JSON.parse(match[1])); } catch (e) {}
+        clean = clean.replace(stepsRegex, '').trim();
+      }
+      var noteRegex = /\[\s*SAVE_NOTE:\s*(.+?)\s*\]/i;
+      var nm = clean.match(noteRegex);
+      if (nm && nm[1]) {
+        window.KainNotes.add(nm[1].trim());
+        clean = clean.replace(noteRegex, '').trim();
+      }
+    }
+    var ts = timeNow();
+    renderMessage(clean, who, imgSrc, ts);
+    uiMessages.push({ who: who, text: clean, ts: ts });
+    if (uiMessages.length > 40) uiMessages = uiMessages.slice(-40);
+    saveJson(MSG_KEY, uiMessages);
+    if (who === 'kain' && typeof window.speakResponse === 'function') {
+      window.speakResponse(clean);
+    }
+  };
+
+  window.clearChat = function() {
+    if (window.AndroidAudio && window.AndroidAudio.stopSpeaking) window.AndroidAudio.stopSpeaking();
+    chatHistory = [];
+    saveJson(HIST_KEY, { history: [] });
+    uiMessages = [];
+    saveJson(MSG_KEY, []);
+    chatEl.innerHTML = '';
+    localPendingGoal = null;
+    confirmBox.classList.remove('active');
+    renderMessage('KAIN tiszta alaprendszer kész.', 'kain', null, timeNow());
+  };
+
+  window.setFaceState = function(state, text) {
+    digitalFace.classList.remove('listening', 'thinking', 'speaking');
+    if (state) digitalFace.classList.add(state);
+    if (text) faceStatusText.textContent = text;
+    stopSpeakBtn.style.display = state === 'speaking' ? 'inline-block' : 'none';
+  };
+
+  window.speakResponse = function(text) {
+    var clean = String(text || '').replace(/[*#`_]/g, '').trim();
+    if (!clean) return;
+    if (window.AndroidAudio && typeof window.AndroidAudio.speak === 'function') {
+      window.AndroidAudio.speak(clean);
+    } else if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'hu-HU';
+        u.rate = 1.05;
+        u.onstart = function() { window.setFaceState('speaking', 'Beszélek...'); };
+        u.onend = function() { window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Koppints a beszédhez'); };
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+  };
+
+  window.stopSpeakNow = function() {
+    if (window.AndroidAudio && window.AndroidAudio.stopSpeaking) window.AndroidAudio.stopSpeaking();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Koppints a beszédhez');
+  };
+
+  window.onTtsState = function(speaking) {
+    if (speaking) window.setFaceState('speaking', 'Beszélek...');
+    else window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Koppints a beszédhez');
+  };
+
+  var recStartTimer = null;
+
+  window.onRecordingStarted = function() {
+    if (recStartTimer) { clearTimeout(recStartTimer); recStartTimer = null; }
+    isRecording = true;
+    lastRecActivityTs = Date.now();
+    micBtn.textContent = 'Figyelés leállítása';
+    micBtn.classList.add('on');
+    window.setFaceState('listening', 'Hallgatlak...');
+    window.KainDiag.log('rec_started', { jarvisMode: jarvisMode });
+  };
+
+  window.onMicLoopEvent = function(tag, detail) {
+    window.KainDiag.log(String(tag || 'mic_loop'), { detail: String(detail || '') });
+  };
+
+  window.onMicAmplitude = function(amp) {
+    lastRecActivityTs = Date.now();
+    var pct = Math.min(1, Math.max(0.05, Number(amp || 0) / 14000));
+    ampFill.style.transform = 'scaleX(' + pct + ')';
+  };
+
+  function idleFaceText() {
+    return jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Koppints a beszédhez';
+  }
+
+  function detectAudioFormat(cleanB64) {
+    // WAV files always begin with ASCII "RIFF" -> base64 "UklGR"
+    if (String(cleanB64 || '').indexOf('UklGR') === 0) {
+      return { mime: 'audio/wav', ext: 'wav' };
+    }
+    return { mime: 'audio/m4a', ext: 'm4a', geminiMime: 'audio/mp4' };
+  }
+
+  async function transcribeWithGroq(cleanB64, groqKey, modelName) {
+    var bin = atob(cleanB64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var fmt = detectAudioFormat(cleanB64);
+    var blob = new Blob([bytes], { type: fmt.mime });
+    var form = new FormData();
+    form.append('file', blob, 'kain_voice.' + fmt.ext);
+    form.append('model', modelName);
+    form.append('language', 'hu');
+    form.append('temperature', '0');
+    form.append('prompt', 'KAIN, állj, stop, halkabban, halkabbra, hangosabban, hangosabbra, hangerő le, hangerő fel, teljes kép, kis ablak, kicsinyítsd, zárd be a YouTube-ot, szünet, folytasd.');
+    var res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + groqKey },
+      body: form
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      var err = new Error((data && data.error && data.error.message) || ('Groq HTTP ' + res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return (data && data.text ? data.text : '').trim();
+  }
+
+  async function transcribeWithGemini(cleanB64, geminiKey) {
+    var model = 'gemini-3.5-flash-lite';
+    var fmt = detectAudioFormat(cleanB64);
+    var geminiMime = fmt.geminiMime || fmt.mime;
+    var prompt = 'Írd le pontosan magyarul, amit ezen a hangfelvételen mondanak. Csak az elhangzott szöveget add vissza, magyarázat és idézőjel nélkül. Ha nincs érthető beszéd, adj vissza üres választ.';
+    try {
+      var iRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions?key=' + encodeURIComponent(geminiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: model,
+          input: [
+            { type: 'audio', mime_type: geminiMime, data: cleanB64 },
+            { type: 'text', text: prompt }
+          ],
+          store: false
+        })
+      });
+      var iData = await iRes.json();
+      var iReply = iData && iData.output_text;
+      if (!iReply && iData && Array.isArray(iData.steps)) {
+        for (var s = iData.steps.length - 1; s >= 0; s--) {
+          var step = iData.steps[s];
+          if (step && step.type === 'model_output' && Array.isArray(step.content)) {
+            var joined = step.content.filter(function(c) { return c && c.type === 'text' && c.text; }).map(function(c) { return c.text; }).join('');
+            if (joined) { iReply = joined; break; }
+          }
+        }
+      }
+      if (iRes.ok && typeof iReply === 'string') return iReply.trim();
+    } catch (e) {}
+
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(geminiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { inline_data: { mime_type: geminiMime, data: cleanB64 } },
+            { text: prompt }
+          ]
+        }]
+      })
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      throw new Error((data && data.error && data.error.message) || ('Gemini audio HTTP ' + res.status));
+    }
+    var txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+    return String(txt || '').trim();
+  }
+
+  function getSttCooldowns() {
+    var obj = loadJson(STT_COOLDOWN_KEY, {});
+    return obj && typeof obj === 'object' ? obj : {};
+  }
+
+  function isSttCooling(modelName) {
+    var map = getSttCooldowns();
+    var until = Number(map[modelName] || 0);
+    return until > Date.now();
+  }
+
+  function markSttCooldown(modelName, errMsg) {
+    var msg = String(errMsg || '');
+    if (!/rate limit|requests per day|429/i.test(msg)) return;
+    var waitMs = 15 * 60 * 1000;
+    var m = msg.match(/try again in\s+(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?/i);
+    if (m && (m[1] || m[2] || m[3])) {
+      var secs = (parseInt(m[1] || '0', 10) * 3600) + (parseInt(m[2] || '0', 10) * 60) + Math.ceil(parseFloat(m[3] || '0'));
+      if (secs > 5) waitMs = Math.min(60 * 60 * 1000, (secs + 10) * 1000);
+    }
+    var map = getSttCooldowns();
+    map[modelName] = Date.now() + waitMs;
+    saveJson(STT_COOLDOWN_KEY, map);
+  }
+
+  function isNoiseTranscript(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return true;
+    var alphaNum = s.replace(/[^a-zA-Z0-9áéíóöőúüűÁÉÍÓÖŐÚÜŰ]/g, '');
+    if (alphaNum.length < 2) return true;
+    if (/(feliratkoz|subtitle|amara\.org|www\.|^\[.*\]$|^\(.*\)$|^\s*zene\s*$|^\s*music\s*$)/i.test(s)) return true;
+    return false;
+  }
+
+  window.onAudioRecorded = async function(base64OrErr) {
+    if (recStartTimer) { clearTimeout(recStartTimer); recStartTimer = null; }
+    isRecording = false;
+    micBtn.textContent = 'Beszéd indítása';
+    micBtn.classList.remove('on');
+    ampFill.style.transform = 'scaleX(0)';
+    if (!base64OrErr || String(base64OrErr).indexOf('Hiba:') === 0) {
+      window.KainDiag.log('audio_empty_or_err', {
+        err: base64OrErr ? String(base64OrErr).slice(0, 120) : 'empty'
+      });
+      window.setFaceState(null, idleFaceText());
+      if (base64OrErr) window.addMsg(String(base64OrErr), 'kain');
       return;
     }
-
-    // Normál esetben meghívjuk a speakResponse-t (ha KAIN üzenet)
-    if (who === 'kain' && typeof speakResponse === 'function') {
-      speakResponse(text);
+    var groqKey = (localStorage.getItem('kain_groq_key') || '').trim();
+    var geminiKey = (localStorage.getItem('kain_gemini_key') || '').trim();
+    if (!groqKey && !geminiKey) {
+      window.KainDiag.log('audio_no_key', { groqKeySet: false, geminiKeySet: false });
+      window.setFaceState(null, 'Groq vagy Gemini kulcs szükséges');
+      window.addMsg('Add meg a Groq vagy Gemini kulcsot a Modulok fülön a hangátíráshoz.', 'kain');
+      return;
     }
-  }
+    window.setFaceState('thinking', 'Hang felismerése...');
+    var cleanB64 = String(base64OrErr)
+      .replace(/^data:audio\/[^;]+;base64,/, '')
+      .replace(/\s+/g, '');
+    try {
+      var txt = '';
+      var usedProvider = 'none';
+      var lastErr = null;
+      if (groqKey) {
+        var groqCandidates = [
+          { model: 'whisper-large-v3-turbo', label: 'groq-turbo' },
+          { model: 'whisper-large-v3', label: 'groq-v3' }
+        ];
+        for (var gi = 0; gi < groqCandidates.length; gi++) {
+          var cand = groqCandidates[gi];
+          if (isSttCooling(cand.model)) {
+            window.KainDiag.log('stt_cooldown_skip', { provider: cand.label });
+            continue;
+          }
+          try {
+            txt = await transcribeWithGroq(cleanB64, groqKey, cand.model);
+            usedProvider = cand.label;
+            lastErr = null;
+            break;
+          } catch (ge) {
+            lastErr = ge;
+            markSttCooldown(cand.model, ge && ge.message);
+            window.KainDiag.log('stt_fail', { provider: cand.label, msg: ge && ge.message });
+          }
+        }
+      }
+      if (!txt && (lastErr || usedProvider === 'none' || !groqKey) && geminiKey) {
+        txt = await transcribeWithGemini(cleanB64, geminiKey);
+        usedProvider = 'gemini-audio';
+        lastErr = null;
+      }
+      if (lastErr) throw lastErr;
+      if (isNoiseTranscript(txt)) {
+        window.KainDiag.log('stt_skipped_noise', {
+          provider: usedProvider,
+          audioLen: cleanB64.length,
+          textLen: txt ? txt.length : 0
+        });
+        window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Nem hallottam érthető beszédet');
+        return;
+      }
+      lastRecActivityTs = Date.now();
+      window.KainDiag.log('stt_ok', {
+        provider: usedProvider,
+        audioLen: cleanB64.length,
+        textLen: txt.length
+      });
+      if (jarvisMode && window.KainPlayer && window.KainPlayer.isOpen()) {
+        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki|állítsd\s+le\s+a\s+(?:youtube|zenét)|halkabb(?:ra|an)?|halkíts(?:d)?|hangosabb(?:ra|an)?|hangosíts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:már\s+)?(?:le|fel)|állítsd\s+\d{1,3}|^(?:szünet|folytasd|tovább|pause|play|állítsd\s+meg)$)/i.test(txt);
+        if (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt)) {
+          window.KainVoiceIO.handleTranscript(txt);
+        } else if (directPlayerCmd) {
+          window.KainDiag.log('stt_direct_player_cmd', { provider: usedProvider, textLen: txt.length });
+          window.sendCmd(txt);
+        } else {
+          window.KainDiag.log('stt_gated_music', {
+            provider: usedProvider,
+            textLen: txt.length
+          });
+          window.setFaceState(null, 'Zene megy · Mondd: „KAIN” / „kicsinyítsd” / „bezár”');
+        }
+        return;
+      }
+      if (jarvisMode && window.KainVoiceIO && window.KainVoiceIO.handleTranscript(txt)) {
+        return;
+      }
+      window.sendCmd(txt);
+    } catch (e) {
+      window.setFaceState(null, idleFaceText());
+      var msg = String((e && e.message) || e);
+      window.KainDiag.log('stt_err', { audioLen: cleanB64.length, msg: msg });
+      if (/rate limit|requests per day|429/i.test(msg)) {
+        window.addMsg('A napi ingyenes Groq hangátírási keret elfogyott. Addig írásban továbbra is válaszolok, vagy adj meg Gemini kulcsot tartaléknak!', 'kain');
+      } else {
+        window.addMsg('Hangátírási hiba: ' + msg, 'kain');
+      }
+    }
+  };
 
-  function clearChat() {
-    chat.innerHTML = '';
-    addMsg('Sikeresen továbbfejlesztettem magam', 'kain');
-  }
-
-  function refreshBridge() {
-    if (window.KainAndroidBridge || window.AndroidAudio) {
+  window.toggleVoice = function() {
+    if (window.AndroidAudio && typeof window.AndroidAudio.startRecording === 'function') {
       try {
-        const connected = window.KainAndroidBridge ? window.KainAndroidBridge.isAccessibilityConnected() : true;
-        accStatus.textContent = connected ? '● Híd aktív' : '○ Híd kikapcsolva';
-        accStatus.className = connected ? 'status ok' : 'status';
+        if (isRecording) {
+          isRecording = false;
+          micBtn.textContent = 'Beszéd indítása';
+          micBtn.classList.remove('on');
+          window.KainDiag.log('mic_stop_req', {});
+          window.AndroidAudio.stopRecording();
+        } else {
+          window.stopSpeakNow();
+          window.setFaceState('listening', 'Mikrofon indítása...');
+          window.KainDiag.log('mic_start_req', {});
+          if (recStartTimer) clearTimeout(recStartTimer);
+          recStartTimer = setTimeout(function() {
+            recStartTimer = null;
+            if (!isRecording) {
+              window.KainDiag.log('mic_start_timeout', {});
+              window.setFaceState(null, 'A mikrofon nem indult el — ellenőrizd az engedélyt');
+            }
+          }, 2500);
+          window.AndroidAudio.startRecording();
+        }
       } catch (e) {
-        accStatus.textContent = '● Híd kész';
-        accStatus.className = 'status ok';
+        isRecording = false;
+        window.KainDiag.log('mic_toggle_err', { msg: e && e.message });
+        window.setFaceState(null, idleFaceText());
+        window.addMsg('Mikrofon hiba: ' + e.message, 'kain');
       }
     } else {
-      accStatus.textContent = 'Web mód';
+      window.KainDiag.log('mic_no_bridge', {});
+      window.addMsg('A natív mikrofon csak Android APK-ban érhető el.', 'kain');
     }
+  };
+
+  var WAKE_RE = /(?:^|[\s,.!?:-])(kain|káin|kén|kéjn|kajn|kein|kájn|cain|cane)(?=$|[\s,.!?:-])/i;
+  var INTERRUPT_RE = /(?:^|[\s,.!?:-])(á+l+j+|a+l+j+|állj(?:on)?|st+o+p+|vá+r+j+|szünet|figyelj|elég|csend|hagyd\s+abba)(?=$|[\s,.!?:-])/i;
+  var STRIP_TRIGGER_RE = /(?:^|[\s,.!?:-])(kain|káin|kén|kéjn|kajn|kein|kájn|cain|cane|á+l+j+|a+l+j+|állj(?:on)?|st+o+p+|vá+r+j+|szünet|figyelj|elég|csend|hagyd\s+abba)(?=$|[\s,.!?:-])[,:\s-]*/gi;
+
+  function duckVolumeForCommand() {
+    if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
+      try {
+        window.AndroidAudio.executeMultiStep(JSON.stringify([{ action: 'set_volume', value: '15%' }]));
+      } catch (e) {}
+    }
+  }
+
+  window.KainVoiceIO = {
+    isContinuous: function() { return jarvisMode; },
+    setJarvis: function(enable) {
+      var want = Boolean(enable);
+      var groqKey = (localStorage.getItem('kain_groq_key') || '').trim();
+      if (want && !groqKey) {
+        window.addMsg('Az Állandó beszédhez add meg a Groq kulcsot a Modulok fülön.', 'kain');
+      }
+      jarvisMode = want;
+      localStorage.setItem('kain_jarvis_mode', jarvisMode ? '1' : '0');
+      jarvisBtn.textContent = jarvisMode ? 'Állandó beszéd: Be' : 'Állandó beszéd: Ki';
+      jarvisBtn.classList.toggle('on', jarvisMode);
+      window.setFaceState(null, idleFaceText());
+      var hasSetJarvis = Boolean(window.AndroidAudio && typeof window.AndroidAudio.setJarvisMode === 'function');
+      window.KainDiag.log('jarvis_set', { enabled: jarvisMode, nativeMethodPresent: hasSetJarvis, groqKeySet: Boolean(groqKey) });
+      if (hasSetJarvis) {
+        try {
+          window.AndroidAudio.setJarvisMode(jarvisMode, groqKey);
+        } catch (e) {
+          window.KainDiag.log('jarvis_err', { msg: e && e.message });
+          window.addMsg('Állandó beszéd hiba: ' + e.message, 'kain');
+        }
+      }
+    },
+    interruptAndListen: function(remainder) {
+      window.KainDiag.log('barge_in', { hasRemainder: Boolean(remainder) });
+      window.stopSpeakNow();
+      duckVolumeForCommand();
+      var cleaned = String(remainder || '').replace(STRIP_TRIGGER_RE, ' ').replace(/\s+/g, ' ').trim();
+      if (cleaned.length >= 2) {
+        window.sendCmd(cleaned);
+        return;
+      }
+      window.setFaceState('listening', 'Halkítva · Mondd a parancsot...');
+      if (window.AndroidAudio && typeof window.AndroidAudio.startRecording === 'function' && !isRecording) {
+        try { window.AndroidAudio.startRecording(); } catch (e) {}
+      }
+    },
+    handleTranscript: function(text) {
+      var raw = String(text || '').trim();
+      if (!raw) return false;
+      if (WAKE_RE.test(raw) || INTERRUPT_RE.test(raw)) {
+        this.interruptAndListen(raw);
+        return true;
+      }
+      return false;
+    }
+  };
+
+  window.onWakeWordDetected = function(word) {
+    window.KainVoiceIO.interruptAndListen(word || '');
+  };
+
+  window.onSpeechTranscript = function(text) {
+    if (!window.KainVoiceIO.handleTranscript(text)) {
+      window.sendCmd(String(text || '').trim());
+    }
+  };
+
+  window.toggleJarvisMode = function() {
+    window.KainVoiceIO.setJarvis(!jarvisMode);
+  };
+
+  window.openAccSettings = function() {
+    if (window.KainAndroidBridge && window.KainAndroidBridge.openAccessibilitySettings) {
+      window.KainAndroidBridge.openAccessibilitySettings();
+    }
+  };
+
+  window.sendBridgeAction = function(payload) {
+    if (!window.KainAndroidBridge || !window.KainAndroidBridge.requestAction) {
+      window.addMsg('A Kisegítő híd csak Android APK-ban érhető el.', 'kain');
+      return;
+    }
+    var raw = window.KainAndroidBridge.requestAction(JSON.stringify(payload));
+    try {
+      var res = JSON.parse(raw);
+      if (res.accepted && res.actionId) {
+        window.KainAndroidBridge.approveAndExecuteAction(res.actionId);
+      }
+    } catch (e) {}
+  };
+
+  function refreshBridge() {
+    if (window.KainAndroidBridge && window.KainAndroidBridge.isAccessibilityConnected) {
+      try {
+        var ok = window.KainAndroidBridge.isAccessibilityConnected();
+        accStatus.textContent = ok ? '● Híd aktív' : '○ Híd kikapcsolva';
+        accStatus.className = ok ? 'status-txt ok' : 'status-txt';
+        bridgeDetail.textContent = ok ? 'A Kisegítő szolgáltatás kapcsolódva.' : 'Kapcsold be a Kisegítő szolgáltatást.';
+      } catch (e) {}
+    } else {
+      accStatus.textContent = '○ Előnézet';
+      bridgeDetail.textContent = 'Android APK-ban aktiválódik.';
+    }
+    var diag = document.getElementById('micDiagText');
+    var wakeRunning = Boolean(window.AndroidAudio && typeof window.AndroidAudio.isWakeServiceRunning === 'function' && window.AndroidAudio.isWakeServiceRunning());
+    if (jarvisMode && !isRecording && window.AndroidAudio && typeof window.AndroidAudio.setJarvisMode === 'function') {
+      if (Date.now() - lastRecActivityTs > 16000) {
+        lastRecActivityTs = Date.now();
+        window.KainDiag.log('mic_watchdog_kick', { wakeRunning: wakeRunning, playerOpen: Boolean(window.KainPlayer && window.KainPlayer.isOpen()) });
+        try {
+          window.AndroidAudio.setJarvisMode(true, (localStorage.getItem('kain_groq_key') || '').trim());
+        } catch (e) {}
+      }
+    }
+    if (diag) {
+      var hasSetJarvis = Boolean(window.AndroidAudio && typeof window.AndroidAudio.setJarvisMode === 'function');
+      diag.textContent =
+        'AndroidAudio: ' + (window.AndroidAudio ? 'ok' : 'hiányzik') +
+        ' · setJarvisMode: ' + (hasSetJarvis ? 'ok' : 'HIÁNYZIK') +
+        ' · WakeSvc: ' + (wakeRunning ? 'fut' : 'áll') +
+        ' · Groq: ' + (localStorage.getItem('kain_groq_key') ? 'ok' : 'HIÁNYZIK') +
+        ' · Gemini: ' + (localStorage.getItem('kain_gemini_key') ? 'ok' : 'hiányzik') +
+        ' · YT: ' + (localStorage.getItem('kain_yt_key') ? 'ok' : 'hiányzik') +
+        ' · Állandó: ' + (jarvisMode ? 'Be' : 'Ki') +
+        ' · Lejátszó: ' + (window.KainPlayer && window.KainPlayer.isOpen() ? (window.KainPlayer.isFullscreen() ? 'teljes' : 'negyed') : 'ki') +
+        ' · Felvétel: ' + (isRecording ? 'fut' : 'áll');
+    }
+    updateDiagSummary();
   }
   setInterval(refreshBridge, 2000);
   refreshBridge();
 
-  function openAccSettings() {
-    if (window.KainAndroidBridge && window.KainAndroidBridge.openAccessibilitySettings) {
-      window.KainAndroidBridge.openAccessibilitySettings();
+  window.runSelfTest = function() {
+    var snap = window.KainDiag.snapshot();
+    window.KainDiag.log('self_test', {
+      androidAudio: snap.bridge.androidAudio,
+      setJarvisMode: snap.bridge.setJarvisMode,
+      openExternalYouTube: snap.bridge.openExternalYouTube,
+      wakeServiceRunning: snap.bridge.wakeServiceRunning,
+      accConnected: snap.bridge.accessibilityConnected,
+      evolverLoaded: snap.bridge.evolverLoaded,
+      groqKeySet: snap.keys.groqKeySet,
+      geminiKeySet: snap.keys.geminiKeySet,
+      ytKeySet: snap.keys.ytKeySet,
+      ghTokenSet: snap.keys.ghTokenSet
+    });
+    var issues = [];
+    if (!snap.bridge.androidAudio) issues.push('AndroidAudio hiányzik');
+    if (!snap.bridge.setJarvisMode) issues.push('setJarvisMode metódus hiányzik');
+    if (!snap.bridge.accessibilityConnected) issues.push('Kisegítő híd kikapcsolva');
+    if (!snap.keys.groqKeySet && !snap.keys.geminiKeySet) issues.push('Nincs AI kulcs');
+    if (!snap.keys.ghTokenSet) issues.push('Nincs GitHub token');
+    var summary = issues.length ? ('Önteszt kész — ' + issues.length + ' gond: ' + issues.join(', ')) : 'Önteszt kész — minden alapfeltétel rendben!';
+    updateDiagSummary(summary);
+    var pre = document.getElementById('diagPreview');
+    if (pre) {
+      pre.style.display = 'block';
+      pre.textContent = JSON.stringify(window.KainDiag.getReport(), null, 2);
+    }
+  };
+
+  window.clearDiagLog = function() {
+    window.KainDiag.clear();
+  };
+
+  window.uploadDiagToGitHub = async function() {
+    var token = (localStorage.getItem('kain_gh_token') || '').trim();
+    if (!token) {
+      updateDiagSummary('Hiányzik a GitHub token a Modulok fülön.');
+      window.addMsg('A diagnosztikai fájl mentéséhez add meg a GitHub tokent a Modulok fülön.', 'kain');
+      return;
+    }
+    var report = window.KainDiag.getReport();
+    var jsonText = JSON.stringify(report, null, 2);
+    var pre = document.getElementById('diagPreview');
+    if (pre) {
+      pre.style.display = 'block';
+      pre.textContent = jsonText;
+    }
+    updateDiagSummary('Mentés folyamatban a Clean-base ágra...');
+    try {
+      var curRes = await fetch(GH_REPO_API + '/contents/' + DIAG_PATH + '?ref=Clean-base&t=' + Date.now(), {
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.v3+json' }
+      });
+      var curData = null;
+      if (curRes.ok) curData = await curRes.json();
+      var payload = {
+        message: 'KAIN diagnosztika (v' + APP_VERSION + ')',
+        content: utf8ToBase64(jsonText),
+        branch: 'Clean-base'
+      };
+      if (curData && curData.sha) payload.sha = curData.sha;
+      var putRes = await fetch(GH_REPO_API + '/contents/' + DIAG_PATH, {
+        method: 'PUT',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+          Accept: 'application/vnd.github.v3+json'
+        },
+        body: JSON.stringify(payload)
+      });
+      var putData = await putRes.json();
+      if (!putRes.ok) throw new Error((putData && putData.message) || ('GitHub HTTP ' + putRes.status));
+      updateDiagSummary('Elmentve: Clean-base/' + DIAG_PATH + ' (' + diagEvents.length + ' esemény).');
+      window.addMsg('Diagnosztikai jelentés elmentve a GitHub Clean-base ágra (' + DIAG_PATH + ').', 'kain');
+    } catch (e) {
+      updateDiagSummary('Mentési hiba: ' + sanitizeDiagText(e && e.message));
+      window.addMsg('Diag mentési hiba: ' + (e && e.message), 'kain');
+    }
+  };
+
+  window.setApiKey = function() {
+    var k = prompt('Google Gemini API kulcs:', localStorage.getItem('kain_gemini_key') || '');
+    if (k !== null) { localStorage.setItem('kain_gemini_key', k.trim()); window.addMsg('Gemini API kulcs elmentve.', 'kain'); }
+  };
+  window.setGroqKey = function() {
+    var k = prompt('Groq API kulcs (gsk_...):', localStorage.getItem('kain_groq_key') || '');
+    if (k !== null) { cachedGroqModel = null; localStorage.setItem('kain_groq_key', k.trim()); window.addMsg('Groq API kulcs elmentve.', 'kain'); }
+  };
+  window.setYtKey = function() {
+    var k = prompt('YouTube Data API v3 kulcs (AIza...):', localStorage.getItem('kain_yt_key') || '');
+    if (k !== null) { localStorage.setItem('kain_yt_key', k.trim()); window.addMsg('YouTube API kulcs elmentve.', 'kain'); }
+  };
+  window.setGhToken = function() {
+    var t = prompt('GitHub Token:', localStorage.getItem('kain_gh_token') || '');
+    if (t !== null) { localStorage.setItem('kain_gh_token', t.trim()); window.addMsg('GitHub Token elmentve.', 'kain'); }
+  };
+
+  var GH_REPO_API = 'https://api.github.com/repos/rimarobi8155-ui/Kain';
+  var INDEX_PATH = 'app/src/main/assets/index.html';
+  var pendingRestoreSha = null;
+
+  function utf8ToBase64(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    var clean = String(b64 || '').replace(/\s+/g, '');
+    var bin = atob(clean);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  window.triggerCleanClone = function() {
+    if (window.KainEvolver && typeof window.KainEvolver.createCleanClone === 'function') {
+      window.KainEvolver.createCleanClone();
     } else {
-      addMsg('Nyisd meg a Beállítások -> Kisegítő lehetőségek -> KAIN menüt.', 'kain');
+      window.addMsg('Az Evolver modul (evolver.js) nincs betöltve ezen a példányon.', 'kain');
     }
-  }
+  };
 
-  function setApiKey() {
-    const current = localStorage.getItem('kain_gemini_key') || '';
-    const key = prompt('Add meg a Google Gemini API kulcsodat:', current);
-    if (key !== null) {
-      localStorage.setItem('kain_gemini_key', key.trim());
-      addMsg('Gemini API kulcs elmentve.', 'kain');
-    }
-  }
-  function setGhToken() {
-    const t = prompt('Add meg a GitHub Tokenedet:', localStorage.getItem('kain_gh_token') || '');
-    if (t !== null) { localStorage.setItem('kain_gh_token', t.trim()); addMsg('GitHub Token elmentve.', 'kain'); }
-  }
-
-  function setFaceState(state, text) {
-    digitalFace.classList.remove('listening', 'thinking', 'speaking');
-    if (state) digitalFace.classList.add(state);
-    if (text) faceStatusText.textContent = text;
-  }
- 
-  async function selfImprove(goal) {
-    const gKey = localStorage.getItem('kain_gemini_key');
-    const ghToken = localStorage.getItem('kain_gh_token');
-    if (!gKey || !ghToken) { 
-      addMsg('Az önálló fejlődéshez add meg a Gemini API kulcsot és a GitHub tokent is!', 'kain'); 
-      return; 
-    }
-    
-    addMsg('Önálló fejlesztés indítása (cél: ' + goal + ')...', 'kain');
-    setFaceState('thinking', 'KAIN önfejlesztés...');
-
-    try {
-      const lowerGoal = goal.toLowerCase();
-      const nativeKeywords = ['natív', 'mainactivity', 'android', 'alkalmazás', 'zene', 'rendszer'];
-      const isNativeTarget = lowerGoal.startsWith('kotlin:');
-
-      const targets = [];
-      if (isNativeTarget) {
-        targets.push({
-          name: 'MainActivity.kt',
-          url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/java/com/kain/assistant/MainActivity.kt',
-          prompt: `Módosítsd ezt a natív Android MainActivity.kt Kotlin kódot úgy, hogy tudja ezt a fejlesztési célt: "${goal}". Minden meglévő funkciót és szerkezetet tarts meg! KIFEJEZETTEN FONTOS: A visszakapott kódnak kötelezően tartalmaznia kell a "package com.kain.assistant" sort! Csak a tiszta Kotlin kódot add vissza, markdown kódrészlet jelölők nélkül.`,
-          validate: (code) => code.includes('package com.kain.assistant'),
-          valError: 'A generált MainActivity.kt nem tartalmazza a "package com.kain.assistant" sort!'
-        });
-      } else {
-        targets.push({
-          name: 'index.html',
-          url: 'https://api.github.com/repos/rimarobi8155-ui/Kain/contents/app/src/main/assets/index.html',
-          prompt: `Módosítsd ezt a HTML kódot úgy, hogy tudja ezt: ."Az index.html rendszerpromptjában tartsd meg az összes eddigi szabályt, és kötelezően írd elő a Gemini AI-nak: ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás!" Minden elemet tarts meg, és gondoskodj arról, hogy a kód teljesen működőképes maradjon! Csak a tiszta HTML kódot add vissza, semmi más.`,
-          validate: (code) => code.includes('</html>'),
-          valError: 'A generált HTML kód érvénytelennek tűnik.'
-        });
-      }
-
-      for (const target of targets) {
-        addMsg('Forráskód letöltése (' + target.name + ')...', 'kain');
-        const fileRes = await fetch(target.url, { headers: { Authorization: 'Bearer ' + ghToken } });
-        if (!fileRes.ok) throw new Error('Nem sikerült letölteni a(z) ' + target.name + ' forráskódot a GitHubról.');
-        
-        const file = await fileRes.json();
-        const oldCode = decodeURIComponent(escape(atob(file.content.replace(/\s/g, ''))));
-        
-        let gemUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash:generateContent?key='].join('/') + encodeURIComponent(gKey);
-        let payload = { 
-          contents: [{ 
-            parts: [{ 
-              text: `${target.prompt}\n\n${oldCode}` 
-            }] 
-          }] 
-        };
-
-        let aiResponse = await fetch(gemUrl, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        
-        let aiData = await aiResponse.json();
-        let errorMsg = aiData?.error?.message || (aiResponse.ok ? '' : 'HTTP ' + aiResponse.status);
-
-        if (!aiResponse.ok || (errorMsg && (errorMsg.toLowerCase().includes('high demand') || errorMsg.toLowerCase().includes('overloaded') || aiResponse.status === 503 || aiResponse.status === 429 || errorMsg.toLowerCase().includes('resource_exhausted')))) {
-          addMsg('A gemini-3.5-flash túlterhelt, váltás a gemini-3.5-flash-lite modellre...', 'kain');
-          const fallbackUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(gKey);
-          payload.generationConfig = { maxOutputTokens: 65536 };
-          aiResponse = await fetch(fallbackUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          aiData = await aiResponse.json();
-        }
-
-        let newCode = aiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!newCode) throw new Error(aiData?.error?.message || 'Nem érkezett válasz a Gemini AI-tól.');
-
-        newCode = newCode.replace(/^```(kotlin|html)?\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-
-        if (!target.validate(newCode)) { 
-          throw new Error(target.valError); 
-        }
-       
-        const putRes = await fetch(target.url, {
-          method: 'PUT', 
-          headers: { Authorization: 'Bearer ' + ghToken, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            message: 'KAIN önálló önfejlesztés (' + target.name + '): ' + goal, 
-            content: btoa(unescape(encodeURIComponent(newCode))), 
-            sha: file.sha 
-          })
-        });
-        
-        if (!putRes.ok) {
-          throw new Error('Hiba történt a GitHub módosítás mentésekor (' + target.name + ').');
-        }
-      }
-
-      addMsg('Sikeres önfejlesztés! Frissítettem a kódomat a GitHubon, az APK építés folyamatban.', 'kain');
-      speakResponse('Sikeresen továbbfejlesztettem magam.');
-    } catch (e) { 
-      addMsg('Önfejlesztési hiba: ' + e.message, 'kain'); 
-    } finally {
-      setFaceState(null, 'Koppints a beszédhez');
-    }
-  }
-
-  async function sendCmd(overrideText) {
-    const text = (overrideText || cmdInput.value).trim();
-    const currentImgBase64 = attachedImageBase64;
-    const currentImgMime = attachedImageMimeType;
-    
-    if (!text && !currentImgBase64) return;
-    cmdInput.value = '';
-    clearAttachedImage();
-
-    const displayImgSrc = currentImgBase64 ? 'data:' + currentImgMime + ';base64,' + currentImgBase64 : null;
-    addMsg(text || '[Kép elküldve]', 'user', displayImgSrc);
-    
-    const lowerText = text.toLowerCase();
-    if (!currentImgBase64 && (lowerText === 'szia' || lowerText === 'szia!')) {
-      const reply = 'Szia! Miben segíthetek ma?';
-      addMsg(reply, 'kain');
-      return;
-    }
-
-    if (!currentImgBase64 && (lowerText.startsWith('fejleszd magad:') || lowerText.startsWith('önállóan fejleszd magad:') || lowerText.includes('fejleszd magad'))) {
-      let goal = text.replace(/^(önállóan\s+)?fejleszd\s+magad:?/i, '').trim();
-      if (!goal) goal = 'funkcionalitás bővítése és optimalizálás';
-      await selfImprove(goal);
-      return;
-    }
-
-    if (!currentImgBase64 && window.KainAndroidBridge && window.KainAndroidBridge.executeNaturalCommand) {
+  window.triggerRollback = function() {
+    if (window.KainEvolver && typeof window.KainEvolver.rollbackLastModule === 'function') {
       try {
-        const res = window.KainAndroidBridge.executeNaturalCommand(text);
-        if (res) { 
-          addMsg(res, 'kain'); 
-          return; 
-        }
-      } catch (e) {}
+        window.KainEvolver.rollbackLastModule();
+      } catch (e) {
+        window.addMsg('Modul visszaállítási hiba: ' + e.message, 'kain');
+      }
     }
+    var card = document.getElementById('historyCard');
+    if (card) {
+      card.style.display = 'block';
+      window.loadCleanBaseHistory();
+    }
+  };
 
-    const apiKey = localStorage.getItem('kain_gemini_key');
-    if (!apiKey) {
-      const fallbackMsg = 'Parancs fogadva: „' + text + '”. Teljes AI válaszokhoz add meg fent a Gemini API kulcsodat.';
-      addMsg(fallbackMsg, 'kain');
+  window.toggleHistoryCard = function() {
+    var card = document.getElementById('historyCard');
+    if (!card) return;
+    var show = card.style.display === 'none' || !card.style.display;
+    card.style.display = show ? 'block' : 'none';
+    if (show) window.loadCleanBaseHistory();
+  };
+
+  window.loadCleanBaseHistory = async function() {
+    var st = document.getElementById('historyStatus');
+    var listEl = document.getElementById('historyList');
+    if (!st || !listEl) return;
+    var token = (localStorage.getItem('kain_gh_token') || '').trim();
+    if (!token) {
+      st.textContent = 'Add meg a GitHub tokent a Modulok fülön a korábbi verziók eléréséhez.';
+      listEl.innerHTML = '';
       return;
     }
-
-    setFaceState('thinking', 'KAIN gondolkodik...');
-
+    st.textContent = 'Clean-base mentések betöltése...';
+    listEl.innerHTML = '';
     try {
-      const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
-      
-      let parts = [];
-      parts.push({ text: 'Te vagy KAIN, egy magyar nyelvű Android asszisztens, aki képes önállóan fejleszteni magát. Most már képes vagy hangosan beszélni az AndroidAudio.speak segítségével, ezért mindig rövid, élőbeszédszerű, természetes magyar mondatokkal válaszolj, és ha hangüzenetet kapsz, röviden jelezd vissza, mit értettél belőle! Amikor play_youtube parancsot állítasz össze, a "query" mezőbe mindig a javított helyesírású, pontos hivatalos előadónevet és dalcímet írd (pl. "Manuel - Dada"), és szedd ki belőle a felesleges "című", "számát", "dalt" szavakat, hogy a YouTube mindig az eredeti videót dobja be elsőre! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a "value" mezőbe tegye bele a százalékjelet is (pl. "20%"), különben csak 1 és 10 közötti lépésszámot írjon! ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{"action":"volume_down","value":"4"},{"action":"play_youtube","query":"előadó dal"}]] vagy ```json [ ... ] ``` formátumban! ' + (text || 'Elemezd ezt a képet!') });
-      
-      if (currentImgBase64) {
-        parts.push({
-          inline_data: {
-            mime_type: currentImgMime,
-            data: currentImgBase64
-          }
-        });
+      var res = await fetch(GH_REPO_API + '/commits?sha=Clean-base&path=' + encodeURIComponent(INDEX_PATH) + '&per_page=8&t=' + Date.now(), {
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.v3+json' }
+      });
+      var data = await res.json();
+      if (!res.ok) throw new Error((data && data.message) || ('GitHub HTTP ' + res.status));
+      window.KainDiag.log('gh_history_ok', { count: Array.isArray(data) ? data.length : 0 });
+      if (!Array.isArray(data) || !data.length) {
+        st.textContent = 'Nincs korábbi verzió a Clean-base ágon.';
+        return;
       }
+      st.textContent = 'Válassz verziót (csak a Clean-base ág módosul, a main érintetlen):';
+      data.forEach(function(item, idx) {
+        var sha = String(item.sha || '');
+        var shortSha = sha.slice(0, 7);
+        var msg = String((item.commit && item.commit.message) || 'Verzió').split('\n')[0];
+        var dt = item.commit && item.commit.author && item.commit.author.date ? new Date(item.commit.author.date).toLocaleString('hu-HU') : '';
+        var row = document.createElement('div');
+        row.className = 'list-item';
+        var left = document.createElement('div');
+        left.style.minWidth = '0';
+        left.style.flex = '1';
+        var title = document.createElement('div');
+        title.style.fontSize = '12px';
+        title.style.fontWeight = '600';
+        title.textContent = shortSha + (idx === 0 ? ' · jelenlegi' : '') + (dt ? ' · ' + dt : '');
+        var sub = document.createElement('div');
+        sub.className = 'card-sub';
+        sub.style.marginTop = '2px';
+        sub.textContent = msg;
+        left.appendChild(title);
+        left.appendChild(sub);
+        row.appendChild(left);
+        if (idx > 0) {
+          var btn = document.createElement('button');
+          btn.className = 'del-btn';
+          btn.textContent = pendingRestoreSha === sha ? 'Megerősítés?' : 'Visszaállítás';
+          btn.onclick = function() {
+            if (pendingRestoreSha === sha) {
+              pendingRestoreSha = null;
+              window.restoreCleanBaseVersion(sha);
+            } else {
+              pendingRestoreSha = sha;
+              btn.textContent = 'Igen, visszaállít!';
+              btn.style.background = '#F43F5E';
+              btn.style.color = '#FFF';
+            }
+          };
+          row.appendChild(btn);
+        }
+        listEl.appendChild(row);
+      });
+    } catch (e) {
+      window.KainDiag.log('gh_history_err', { msg: e && e.message });
+      st.textContent = 'Előzmény hiba: ' + e.message;
+    }
+  };
 
-      const r = await fetch(apiUrl, {
+  window.restoreCleanBaseVersion = async function(commitSha) {
+    var st = document.getElementById('historyStatus');
+    var token = (localStorage.getItem('kain_gh_token') || '').trim();
+    if (!token) {
+      window.addMsg('Hiányzik a GitHub token a visszaállításhoz.', 'kain');
+      return;
+    }
+    var shortSha = String(commitSha || '').slice(0, 7);
+    if (st) st.textContent = 'Visszaállítás folyamatban (' + shortSha + ')...';
+    try {
+      var oldRes = await fetch(GH_REPO_API + '/contents/' + INDEX_PATH + '?ref=' + encodeURIComponent(commitSha) + '&t=' + Date.now(), {
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.v3+json' }
+      });
+      var oldData = await oldRes.json();
+      if (!oldRes.ok || !oldData.content) throw new Error((oldData && oldData.message) || 'Nem található a régi fájl.');
+      var oldText = base64ToUtf8(oldData.content);
+
+      var curRes = await fetch(GH_REPO_API + '/contents/' + INDEX_PATH + '?ref=Clean-base&t=' + Date.now(), {
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.v3+json' }
+      });
+      var curData = await curRes.json();
+      var payload = {
+        message: 'KAIN visszaállítás (index.html <- ' + shortSha + ')',
+        content: utf8ToBase64(oldText),
+        branch: 'Clean-base'
+      };
+      if (curRes.ok && curData && curData.sha) payload.sha = curData.sha;
+
+      var putRes = await fetch(GH_REPO_API + '/contents/' + INDEX_PATH, {
+        method: 'PUT',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+          Accept: 'application/vnd.github.v3+json'
+        },
+        body: JSON.stringify(payload)
+      });
+      var putData = await putRes.json();
+      if (!putRes.ok) throw new Error((putData && putData.message) || ('GitHub mentési hiba ' + putRes.status));
+      window.KainDiag.log('gh_restore_ok', { sha: shortSha });
+      var okMsg = 'Visszaállítva a Clean-base ágon a(z) ' + shortSha + ' verzióra. A tablet frissítéséhez fordíts új APK-t a Clean-base ágból!';
+      if (st) st.textContent = okMsg;
+      window.addMsg(okMsg, 'kain');
+      window.loadCleanBaseHistory();
+    } catch (e) {
+      window.KainDiag.log('gh_restore_err', { sha: shortSha, msg: e && e.message });
+      if (st) st.textContent = 'Visszaállítási hiba: ' + e.message;
+      window.addMsg('Visszaállítási hiba: ' + e.message, 'kain');
+    }
+  };
+  window.switchWorkBranch = function() {
+    var cur = localStorage.getItem('kain_work_branch') || 'Clean-base';
+    var next = cur === 'Clean-base' ? 'main' : 'Clean-base';
+    localStorage.setItem('kain_work_branch', next);
+    renderModulesList();
+  };
+
+  window.handleFileSelect = function(event) {
+    var file = event.target.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.src = e.target.result;
+      img.onload = function() {
+        var canvas = document.createElement('canvas');
+        var w = img.width, h = img.height;
+        if (w > 800) { h = Math.round((h * 800) / w); w = 800; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        window.attachedImageBase64 = dataUrl.split(',')[1];
+        window.attachedImageMimeType = 'image/jpeg';
+        imgThumb.src = dataUrl;
+        imgBox.classList.add('active');
+      };
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.clearAttachedImage = function() {
+    window.attachedImageBase64 = null;
+    window.attachedImageMimeType = null;
+    imgBox.classList.remove('active');
+    imgThumb.src = '';
+    document.getElementById('fileInput').value = '';
+  };
+
+  function showConfirm(goal) {
+    localPendingGoal = goal;
+    confirmBranch.textContent = 'Fejlesztési jóváhagyás · ' + (localStorage.getItem('kain_work_branch') || 'Clean-base');
+    confirmText.textContent = goal;
+    confirmBox.classList.add('active');
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+  }
+
+  window.confirmPendingGoal = function() {
+    if (!localPendingGoal) return;
+    var g = localPendingGoal;
+    localPendingGoal = null;
+    confirmBox.classList.remove('active');
+    if (window.KainEvolver && window.KainEvolver.execute) window.KainEvolver.execute(g, true);
+  };
+
+  window.cancelPendingGoal = function() {
+    localPendingGoal = null;
+    confirmBox.classList.remove('active');
+    window.addMsg('Fejlesztés elvetve.', 'kain');
+  };
+
+  function handleLocal(rawText) {
+    var low = String(rawText || '').toLowerCase().replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/((kain|káin|kén|kéjn|kajn|kein)\s*(mód|mode|mod)|állandó\s*beszéd|folyamatos\s*(?:figyelés|beszéd))\s*(be|bekapcsol|aktív|indít)/i.test(low)) {
+      window.KainVoiceIO.setJarvis(true);
+      return 'Állandó beszéd bekapcsolva. Ha zene megy, csak szólj, hogy „állj”, lehalkítom és figyelek.';
+    }
+    if (/((kain|káin|kén|kéjn|kajn|kein)\s*(mód|mode|mod)|állandó\s*beszéd|folyamatos\s*(?:figyelés|beszéd))\s*(ki|kikapcsol|leállít|stop)/i.test(low)) {
+      window.KainVoiceIO.setJarvis(false);
+      return 'Állandó beszéd kikapcsolva.';
+    }
+    if (/(mennyi\s+az\s+idő|hány\s+óra)/i.test(low)) {
+      return 'Most ' + new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' }) + ' van.';
+    }
+    if (/(milyen\s+nap\s+van|mi\s+a\s+mai\s+dátum)/i.test(low)) {
+      var days = ['vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat'];
+      var d = new Date();
+      return 'Ma ' + d.toLocaleDateString('hu-HU') + ', ' + days[d.getDay()] + ' van.';
+    }
+    if (/(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd\s+(?:fel|ki)|youtube\s+nagyba)/i.test(low)) {
+      if (!window.KainPlayer || !window.KainPlayer.isOpen()) return 'Előbb indíts el egy videót a YouTube-on.';
+      return 'Kitettem teljes kijelzőre. [STEPS: [{"action":"youtube_fullscreen"}]]';
+    }
+    if (/(kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|tedd\s+vissza\s+kicsibe|kis\s+m[eé]ret)/i.test(low)) {
+      if (!window.KainPlayer || !window.KainPlayer.isOpen()) return 'Most nem fut a YouTube lejátszó.';
+      return 'Visszavettem negyed kijelzőre. [STEPS: [{"action":"youtube_minimize"}]]';
+    }
+    if (/(zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki)/i.test(low)) {
+      return 'Be is zártam a YouTube-ot. [STEPS: [{"action":"close_youtube"}]]';
+    }
+    if (window.KainPlayer && window.KainPlayer.isOpen() && /^(szünet|állítsd\s+meg|folytasd|indítsd\s+tovább|tovább)$/i.test(low)) {
+      return 'Rendben. [STEPS: [{"action":"media_pause"}]]';
+    }
+    var pctMatch = low.match(/(?:állítsd|vedd|tedd|hangerő)(?:\s+(?:már|le|fel|a|az))*\s*(?:hangerőt?\s*)?(?:(?:le|fel)\s+)?(\d{1,3})\s*(?:%|százalék)?(?:\s*[-]?\s*(?:ra|re))?\b/i);
+    var relUp = /(hanger[oő]\s+fel|vedd\s+(?:már\s+)?fel|hangosabb(?:ra|an)?|hangosíts(?:d)?)/i.test(low);
+    var relDown = /(hanger[oő]\s+le|vedd\s+(?:már\s+)?le|halkabb(?:ra|an)?|halkíts(?:d)?)/i.test(low);
+    var hasSuffix = /\d{1,3}\s*(?:%|százalék)?\s*[-]?\s*(?:ra|re)\b/i.test(low);
+    var directSet = /^(?:hangerő|állítsd\s+(?:a\s+)?hangerőt|tedd\s+(?:a\s+)?hangerőt|állítsd)\s+\d{1,3}/i.test(low);
+    if (pctMatch && pctMatch[1] && (hasSuffix || directSet || (!relUp && !relDown))) {
+      var pct = Math.min(100, Math.max(0, parseInt(pctMatch[1], 10)));
+      return 'Hangerő ' + pct + ' százalékon. [STEPS: [{"action":"set_volume","value":"' + pct + '%"}]]';
+    }
+    if (relUp) {
+      var up = low.match(/(\d{1,3})\s*(?:%|százalék)?/);
+      return 'Feljebb vettem. [STEPS: [{"action":"volume_up","value":"' + (up ? up[1] + '%' : '25%') + '"}]]';
+    }
+    if (relDown) {
+      var dn = low.match(/(\d{1,3})\s*(?:%|százalék)?/);
+      return 'Lejjebb vettem. [STEPS: [{"action":"volume_down","value":"' + (dn ? dn[1] + '%' : '25%') + '"}]]';
+    }
+    return window.KainNotes.handleCommand(rawText);
+  }
+
+  async function resolveGroqModel(groqKey) {
+    if (cachedGroqModel) return cachedGroqModel;
+    var res = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + groqKey } });
+    var data = await res.json();
+    var ids = (data && Array.isArray(data.data) ? data.data : []).map(function(m) { return String(m.id || ''); }).filter(function(id) {
+      var l = id.toLowerCase();
+      return id && l.indexOf('whisper') === -1 && l.indexOf('tts') === -1 && l.indexOf('guard') === -1 && l.indexOf('embed') === -1;
+    });
+    cachedGroqModel = GROQ_PREFERRED.find(function(p) { return ids.indexOf(p) !== -1; }) || ids[0];
+    return cachedGroqModel;
+  }
+
+  async function askGroq(promptText) {
+    var key = localStorage.getItem('kain_groq_key');
+    if (!key) throw new Error('NO_GROQ_KEY');
+    var model = await resolveGroqModel(key);
+    var msgs = [{ role: 'system', content: SYSTEM_PROMPT }];
+    chatHistory.forEach(function(m) { msgs.push({ role: m.role === 'kain' ? 'assistant' : 'user', content: m.content }); });
+    msgs.push({ role: 'user', content: promptText });
+    var res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: model, messages: msgs, temperature: 0.6, max_tokens: 1500 })
+    });
+    var data = await res.json();
+    var reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if (!res.ok || !reply) {
+      cachedGroqModel = null;
+      throw new Error((data && data.error && data.error.message) || ('Groq HTTP ' + res.status));
+    }
+    return reply.trim();
+  }
+
+  async function askGemini(promptText, imgB64, imgMime) {
+    var key = localStorage.getItem('kain_gemini_key');
+    if (!key) throw new Error('Nincs beállítva Gemini API kulcs!');
+    var model = 'gemini-3.5-flash-lite';
+    var interInput = (imgB64 && imgMime)
+      ? [
+          { type: 'image', mime_type: imgMime, data: imgB64 },
+          { type: 'text', text: promptText }
+        ]
+      : promptText;
+    try {
+      var iRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions?key=' + encodeURIComponent(key), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: parts }] })
+        body: JSON.stringify({
+          model: model,
+          system_instruction: SYSTEM_PROMPT,
+          input: interInput,
+          store: false
+        })
       });
-      const data = await r.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
-      addMsg(reply, 'kain');
-    } catch (err) {
-      const errMsg = 'Hálózati hiba történt a Gemini elérésekor.';
-      addMsg(errMsg, 'kain');
-    } finally {
-      setFaceState(null, 'Koppints a beszédhez');
-    }
-  }
-
-  function speakResponse(text) {
-    if (window.AndroidAudio && typeof window.AndroidAudio.speak === 'function') {
-      try {
-        window.AndroidAudio.speak(text);
-      } catch (e) {}
-    }
-
-    setFaceState('speaking', 'KAIN beszél...');
-    
-    if (window.KainAndroidBridge && window.KainAndroidBridge.speakText) {
-      try {
-        window.KainAndroidBridge.speakText(text);
-        const duration = Math.min(Math.max(text.length * 80, 2000), 10000);
-        setTimeout(() => {
-          setFaceState(null, 'Koppints a beszédhez');
-        }, duration);
-        return;
-      } catch (e) {}
-    }
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'hu-HU';
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      
-      utterance.onend = () => {
-        setFaceState(null, 'Koppints a beszédhez');
-      };
-      utterance.onerror = () => {
-        setFaceState(null, 'Koppints a beszédhez');
-      };
-      
-      window.speechSynthesis.speak(utterance);
-    } else {
-      setTimeout(() => {
-        setFaceState(null, 'Koppints a beszédhez');
-      }, 3000);
-    }
-  }
-
-  let isRecording = false;
-
-  window.onRecordingStarted = function() {
-    isRecording = true;
-    setFaceState('listening', '🎙️ Hallgatlak...');
-  };
-
-  window.onTtsState = function(isSpeaking) {
-    if (isSpeaking) {
-      setFaceState('speaking', 'KAIN beszél...');
-    } else {
-      setFaceState(null, 'Koppints a beszédhez');
-    }
-  };
-
-  window.onRecordingFinished = function() {
-    isRecording = false;
-    setFaceState('thinking', 'Hang feldolgozása...');
-  };
-
-  function toggleVoice() {
-    if (window.AndroidAudio) {
-      try {
-        if (!isRecording) {
-          if (typeof window.onRecordingStarted === 'function') {
-            window.onRecordingStarted();
-          } else {
-            isRecording = true;
-            setFaceState('listening', '🎙️ Hallgatlak...');
+      var iData = await iRes.json();
+      var iReply = iData && iData.output_text;
+      if (!iReply && iData && Array.isArray(iData.steps)) {
+        for (var s = iData.steps.length - 1; s >= 0; s--) {
+          var step = iData.steps[s];
+          if (step && step.type === 'model_output' && Array.isArray(step.content)) {
+            var joined = step.content.filter(function(c) { return c && c.type === 'text' && c.text; }).map(function(c) { return c.text; }).join('');
+            if (joined) { iReply = joined; break; }
           }
-          window.AndroidAudio.startRecording();
-        } else {
-          if (typeof window.onRecordingFinished === 'function') {
-            window.onRecordingFinished();
-          } else {
-            isRecording = false;
-            setFaceState('thinking', 'Hang feldolgozása...');
-          }
-          window.AndroidAudio.stopRecording();
         }
-        return;
-      } catch (err) {
-        isRecording = false;
-        setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Hiba a natív hangrögzítés indításakor: ' + (err.message || err), 'kain');
+      }
+      if (iRes.ok && iReply) return String(iReply).trim();
+    } catch (e) {}
+
+    var parts = [{ text: SYSTEM_PROMPT + '\n\n' + promptText }];
+    if (imgB64 && imgMime) parts.push({ inline_data: { mime_type: imgMime, data: imgB64 } });
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { maxOutputTokens: 2048 } })
+    });
+    var data = await res.json();
+    var reply = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+    if (!res.ok || !reply) throw new Error((data && data.error && data.error.message) || ('Gemini HTTP ' + res.status));
+    return reply.trim();
+  }
+
+  async function processSingleCommand(cleanUserText) {
+    var imgB64 = window.attachedImageBase64;
+    var imgMime = window.attachedImageMimeType;
+    if (imgB64) window.clearAttachedImage();
+
+    if (!imgB64) {
+      var low = cleanUserText.toLowerCase().replace(/[.!?]+$/, '').trim();
+      if (/^(önállóan\s+)?fejleszd\s+(magad|tovább)\s*[,:]?\s*/i.test(cleanUserText)) {
+        var goal = cleanUserText.replace(/^(önállóan\s+)?fejleszd\s+(magad|tovább)\s*[,:]?\s*/i, '').trim();
+        showConfirm(goal);
+        window.addMsg('Biztonságos fejlesztési terv: ' + goal + '. Elindítsam? (Igen / Mégse)', 'kain');
         return;
       }
-    }
-
-    if (window.KainAndroidBridge && typeof window.KainAndroidBridge.toggleVoiceRecording === 'function') {
-      try {
-        if (!isRecording) {
-          if (typeof window.onRecordingStarted === 'function') {
-            window.onRecordingStarted();
-          } else {
-            isRecording = true;
-            setFaceState('listening', '🎙️ Hallgatlak...');
-          }
-          window.KainAndroidBridge.toggleVoiceRecording('start');
-        } else {
-          if (typeof window.onRecordingFinished === 'function') {
-            window.onRecordingFinished();
-          } else {
-            isRecording = false;
-            setFaceState('thinking', 'Hang feldolgozása...');
-          }
-          window.KainAndroidBridge.toggleVoiceRecording('stop');
-        }
-        return;
-      } catch (err) {
-        isRecording = false;
-        setFaceState(null, 'Koppints a beszédhez');
-        addMsg('Hiba a natív hangrögzítés indításakor: ' + (err.message || err), 'kain');
-        return;
+      if (localPendingGoal) {
+        if (/^(igen|indítsd|indítsa|jóváhagy|mehet)$/i.test(low)) return window.confirmPendingGoal();
+        if (/^(nem|mégse|töröld|állj)$/i.test(low)) return window.cancelPendingGoal();
       }
+      var instant = handleLocal(cleanUserText);
+      if (instant) { window.addMsg(instant, 'kain'); return; }
     }
 
-    addMsg('Hiba: Az AndroidAudio híd nem elérhető ebben a környezetben.', 'kain');
-  }
-
-  async function sendAudioToGemini(audioBlob) {
-    const apiKey = localStorage.getItem('kain_gemini_key');
-    if (!apiKey) {
-      addMsg('A hangüzenet feldolgozásához add meg a Gemini API kulcsodat!', 'kain');
-      setFaceState(null, 'Koppints a beszédhez');
-      return;
-    }
-
-    addMsg('[Hangüzenet elküldve feldolgozásra...]', 'user');
-    setFaceState('thinking', 'Gemini elemzi a hangot...');
-
+    window.setFaceState('thinking', 'Gondolkodom...');
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(audioBlob);
-      reader.onloadend = async () => {
-        const base64String = reader.result.split(',')[1];
-        let mimeType = audioBlob.type || 'audio/mp4';
-
-        const apiUrl = ['https:/', 'generativelanguage' + '.googleapis.com', 'v1beta/models/gemini-3.5-flash-lite:generateContent?key='].join('/') + encodeURIComponent(apiKey);
-        
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                {
-                  text: "Te vagy KAIN. Elemezd ezt a hangüzenetet! Ha a hangüzenetben önfejlesztési parancs szerepel (pl. \"fejleszd magad\", \"programozd magad\", \"írd át magad\" vagy \"építsd be\"), akkor NE beszélgessen, hanem KIZÁRÓLAG ezt a pontos formátumot adja vissza válaszként: SELF_IMPROVE: [a kért fejlesztés részletes leírása magyarul] Minden más esetben válaszoljon röviden, élőbeszédszerű magyar mondatokkal! Amikor play_youtube parancsot állítasz össze, a \"query\" mezőbe mindig a javított helyesírású, pontos hivatalos előadónevet és dalcímet írd (pl. \"Manuel - Dada\"), és szedd ki belőle a felesleges \"című\", \"számát\", \"dalt\" szavakat, hogy a YouTube mindig az eredeti videót dobja be elsőre! Ha a felhasználó százalékban kéri a hangerő állítását (pl. 20%-kal), akkor a JSON-ban a \"value\" mezőbe tegye bele a százalékjelet is (pl. \"20%\"), különben csak 1 és 10 közötti lépésszámot írjon! ha a felhasználó hangerőt (volume_up, volume_down) vagy megállítást (media_pause) IS kér a zeneindítás mellé, akkor a JSON tömbben MINDIG a volume_down / volume_up / media_pause legyen az ELSŐ elem, és a play_youtube csak az UTOLSÓ elem, hogy még a YouTube megnyitása előtt megtörténjen a hangerőállítás! Ha a felhasználó összetett műveletet kér (pl. hangerő állítás, megállítás, várakozás, app nyitás, zene egyszerre), a válasz végére kötelezően tegye oda ezt a JSON blokkot: [STEPS: [{\"action\":\"volume_down\",\"value\":\"4\"},{\"action\":\"play_youtube\",\"query\":\"előadó dal\"}]] vagy ```json [ ... ] ``` formátumban!"
-                },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: base64String
-                  }
-                }
-              ]
-            }]
-          })
-        });
-
-        const data = await response.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || ('Hiba: ' + (data?.error?.message || JSON.stringify(data)));
-        
-        const trimmedReply = reply.trim();
-        if (trimmedReply.startsWith('SELF_IMPROVE:')) {
-          const goal = trimmedReply.replace('SELF_IMPROVE:', '').trim();
-          addMsg('Hangutasítással indított önfejlesztés: ' + goal, 'kain');
-          speakResponse('Értettem, indítom a hangalapú önfejlesztést!');
-          selfImprove(goal);
-        } else {
-          addMsg(reply, 'kain');
+      var enriched = (!imgB64 && window.KainNotes) ? window.KainNotes.buildContext(cleanUserText) : cleanUserText;
+      var answer = '';
+      var brainProvider = 'none';
+      if (!imgB64 && localStorage.getItem('kain_groq_key')) {
+        try {
+          answer = await askGroq(enriched);
+          brainProvider = 'groq';
+        } catch (e) {
+          window.KainDiag.log('brain_fallback', { from: 'groq', msg: e && e.message });
+          answer = await askGemini(enriched, null, null);
+          brainProvider = 'gemini';
         }
-      };
+      } else {
+        answer = await askGemini(enriched, imgB64, imgMime);
+        brainProvider = 'gemini';
+      }
+      window.KainDiag.log('brain_ok', { provider: brainProvider, hasImage: Boolean(imgB64) });
+      chatHistory.push({ role: 'user', content: cleanUserText });
+      chatHistory.push({ role: 'kain', content: answer });
+      if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
+      saveJson(HIST_KEY, { history: chatHistory });
+      window.addMsg(answer, 'kain');
     } catch (err) {
-      const errMsg = 'Hiba történt a hangfájl Gemini API-nak való küldésekor.';
-      addMsg(errMsg, 'kain');
-      setFaceState(null, 'Koppints a beszédhez');
+      window.KainDiag.log('brain_err', { msg: err && err.message });
+      window.addMsg('Agy hiba: ' + err.message, 'kain');
+    } finally {
+      window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Koppints a beszédhez');
     }
   }
 
-  window.onAudioRecorded = function(base64AudioData) {
-    if (typeof window.onRecordingFinished === 'function') {
-      window.onRecordingFinished();
-    } else {
-      isRecording = false;
-    }
-    
-    if (base64AudioData && base64AudioData.startsWith('Hiba:')) {
-      setFaceState(null, 'Koppints a beszédhez');
-      addMsg(base64AudioData, 'kain');
-      return;
-    }
-
-    if (base64AudioData) {
-      const byteCharacters = atob(base64AudioData);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: 'audio/mp4' });
-      sendAudioToGemini(blob);
-    } else {
-      setFaceState(null, 'Koppints a beszédhez');
-    }
+  window.sendCmd = function(overrideText) {
+    var raw = (overrideText || cmdInput.value || '').trim();
+    var imgB64 = window.attachedImageBase64;
+    if (!raw && !imgB64) return;
+    cmdInput.value = '';
+    var imgPrev = imgB64 ? 'data:' + window.attachedImageMimeType + ';base64,' + imgB64 : null;
+    window.KainDiag.log('cmd_sent', { length: raw.length, hasImage: Boolean(imgB64) });
+    window.addMsg(raw || 'Kép elemzése', 'user', imgPrev);
+    processSingleCommand(raw || 'Elemezd ezt a képet magyarul!');
   };
 
-  window.onNativeVoiceResult = function(base64AudioData, mimeType) {
-    window.onAudioRecorded(base64AudioData);
+  window.KainCoreBrain = {
+    init: function() {},
+    processCommand: processSingleCommand
   };
 
-  const _origAddMsg = addMsg;
+  // Initial render
+  if (uiMessages.length) {
+    uiMessages.forEach(function(m) { renderMessage(m.text, m.who, null, m.ts); });
+  } else {
+    renderMessage('KAIN tiszta alaprendszer kész (v' + APP_VERSION + ').', 'kain', null, timeNow());
+  }
+  renderNotes();
+  renderModulesList();
+  setTimeout(function() {
+    window.KainDiag.log('app_boot', {
+      version: APP_VERSION,
+      androidAudio: Boolean(window.AndroidAudio),
+      setJarvisMode: Boolean(window.AndroidAudio && typeof window.AndroidAudio.setJarvisMode === 'function'),
+      kainAndroidBridge: Boolean(window.KainAndroidBridge),
+      evolverLoaded: Boolean(window.KainEvolver)
+    });
+  }, 350);
+  if (localStorage.getItem('kain_jarvis_mode') === '1') {
+    setTimeout(function() {
+      try {
+        window.KainVoiceIO.setJarvis(true);
+      } catch (e) {}
+    }, 1200);
+  }
+})();
 </script>
-<script src="kain-evolve.js"></script>
 <script src="evolver.js"></script>
- 
 </body>
 </html>
