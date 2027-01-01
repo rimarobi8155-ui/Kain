@@ -60,10 +60,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         const val PCM_SAMPLE_RATE = 16000
         const val PCM_FRAME_SAMPLES = 1024 // ~64 ms per frame at 16 kHz
         const val PCM_PRE_ROLL_FRAMES = 5  // ~320 ms pre-roll so first syllable is never clipped
-        const val PCM_BASE_SPEECH_RMS = 520f
+        const val PCM_BASE_SPEECH_RMS = 620f
         const val PCM_HPF_ALPHA = 0.958f   // ~110 Hz 1-pole high-pass at 16 kHz
         const val PCM_NS_SOFT_FLOOR = 0.48f // moderate attenuation (preserves quiet consonants)
-        const val MIN_SPEECH_HITS = 2
+        const val MIN_SPEECH_HITS = 3
         const val POLL_MS = 100L
         const val SILENCE_CUT_MS = 850L
         const val IDLE_RESTART_MS = 6000L
@@ -933,13 +933,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         noiseFloor = if (rms < noiseFloor) {
                             noiseFloor * 0.80f + rms * 0.20f
                         } else {
-                            noiseFloor * 0.96f + rms * 0.04f
+                            noiseFloor * 0.93f + rms * 0.07f
                         }
                     } else if (rms < noiseFloor * 1.15f) {
                         noiseFloor = noiseFloor * 0.92f + rms * 0.08f
                     }
 
-                    val speechThreshold = max(PCM_BASE_SPEECH_RMS, noiseFloor * 2.35f)
+                    val speechThreshold = max(PCM_BASE_SPEECH_RMS, noiseFloor * 2.65f)
                     val isVoiceFrame = rms > speechThreshold
 
                     // Moderate soft-knee noise attenuation (keeps quiet Hungarian consonants intact)
@@ -1015,7 +1015,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     isRecording = false
                     hasSpoken = localHasSpoken
                     if (activityDestroyed || !stillExpected) return@post
-                    if (shouldSend && pcmBytes.size > 3200) {
+                    if (shouldSend && (forceSend && pcmBytes.size > 3200 || pcmBytes.size > 8000)) {
                         val wavBytes = encodeWavBytes(pcmBytes)
                         val base64 = Base64.encodeToString(wavBytes, Base64.NO_WRAP)
                         notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded('$base64'); }")
