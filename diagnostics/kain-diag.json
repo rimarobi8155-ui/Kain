@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "appVersion": "2.0.12",
+  "appVersion": "2.0.14",
   "branch": "Clean-base",
-  "generatedAt": "2027-01-01T19:16:58.135Z",
+  "generatedAt": "2027-01-01T19:36:01.769Z",
   "snapshot": {
-    "appVersion": "2.0.12",
-    "capturedAt": "2027-01-01T19:16:58.136Z",
+    "appVersion": "2.0.14",
+    "capturedAt": "2027-01-01T19:36:01.770Z",
     "userAgent": "Mozilla/5.0 (Linux; Android 17; TB321FU Build/CQ2A.260712.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Safari/537.36",
     "screen": "1024x640",
     "localStorageOk": true,
@@ -25,7 +25,7 @@
       "setJarvisMode": true,
       "openExternalYouTube": true,
       "ytEmbedProxy": true,
-      "wakeServiceRunning": false,
+      "wakeServiceRunning": true,
       "kainAndroidBridge": true,
       "accessibilityConnected": true,
       "evolverLoaded": true,
@@ -34,34 +34,42 @@
       "evolverExecute": true
     },
     "state": {
-      "jarvisMode": false,
+      "jarvisMode": true,
       "isRecording": false,
       "playerOpen": false,
       "playerFullscreen": false,
       "workBranch": "Clean-base",
-      "notesCount": 2,
-      "chatMessagesCount": 30
+      "notesCount": 4,
+      "chatMessagesCount": 40
     }
   },
   "events": [
     {
-      "ts": "2027-01-01T19:14:59.571Z",
+      "ts": "2027-01-01T19:34:19.020Z",
       "tag": "cmd_sent",
       "data": {
-        "length": 25,
+        "length": 16,
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-01T19:15:00.240Z",
+      "ts": "2027-01-01T19:34:19.754Z",
+      "tag": "brain_fallback",
+      "data": {
+        "from": "groq",
+        "msg": "Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need m..."
+      }
+    },
+    {
+      "ts": "2027-01-01T19:34:23.322Z",
       "tag": "brain_ok",
       "data": {
-        "provider": "groq",
+        "provider": "gemini",
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-01T19:15:00.241Z",
+      "ts": "2027-01-01T19:34:23.324Z",
       "tag": "run_steps",
       "data": {
         "actions": [
@@ -72,7 +80,7 @@
       }
     },
     {
-      "ts": "2027-01-01T19:15:00.761Z",
+      "ts": "2027-01-01T19:34:23.742Z",
       "tag": "yt_player_open",
       "data": {
         "found": true,
@@ -81,394 +89,54 @@
       }
     },
     {
-      "ts": "2027-01-01T19:15:04.345Z",
+      "ts": "2027-01-01T19:34:36.902Z",
+      "tag": "jarvis_set",
+      "data": {
+        "enabled": true,
+        "nativeMethodPresent": true,
+        "groqKeySet": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:34:37.408Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T19:15:09.060Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-turbo",
-        "audioLen": 103824,
-        "textLen": 20
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:09.064Z",
-      "tag": "stt_gated_music",
-      "data": {
-        "provider": "groq-turbo",
-        "textLen": 20
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:12.456Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:18.777Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-turbo",
-        "audioLen": 114748,
-        "textLen": 25
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:18.777Z",
-      "tag": "stt_gated_music",
-      "data": {
-        "provider": "groq-turbo",
-        "textLen": 25
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:22.108Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:26.239Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-turbo",
-        "audioLen": 90172,
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:26.239Z",
-      "tag": "stt_direct_player_cmd",
-      "data": {
-        "provider": "groq-turbo",
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:26.239Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 21,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:26.248Z",
-      "tag": "yt_player_close",
-      "data": {}
-    },
-    {
-      "ts": "2027-01-01T19:15:26.250Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "close_youtube"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:29.442Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:35.569Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-turbo",
-        "audioLen": 152976,
-        "textLen": 36
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:35.570Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 36,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:36.083Z",
-      "tag": "brain_ok",
-      "data": {
-        "provider": "groq",
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:36.084Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "play_youtube"
-        ],
-        "nativeCount": 0,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:36.495Z",
-      "tag": "yt_player_open",
-      "data": {
-        "found": true,
-        "fullscreen": false,
-        "proxy": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:40.699Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:45.403Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-turbo",
-        "audioLen": 106556,
-        "textLen": 22
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:45.403Z",
-      "tag": "stt_gated_music",
-      "data": {
-        "provider": "groq-turbo",
-        "textLen": 22
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:48.637Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:53.794Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-turbo",
-        "audioLen": 106556,
-        "textLen": 17
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:53.795Z",
-      "tag": "stt_gated_music",
-      "data": {
-        "provider": "groq-turbo",
-        "textLen": 17
-      }
-    },
-    {
-      "ts": "2027-01-01T19:15:57.163Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:01.782Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-turbo",
-        "audioLen": 98364,
-        "textLen": 17
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:01.782Z",
-      "tag": "stt_gated_music",
-      "data": {
-        "provider": "groq-turbo",
-        "textLen": 17
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:05.105Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:09.393Z",
-      "tag": "stt_fail",
-      "data": {
-        "provider": "groq-turbo",
-        "msg": "Rate limit reached for model `whisper-large-v3-turbo` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Nee..."
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:09.875Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-v3",
-        "audioLen": 103824,
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:09.876Z",
-      "tag": "stt_direct_player_cmd",
-      "data": {
-        "provider": "groq-v3",
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:09.877Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 21,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:09.882Z",
-      "tag": "yt_player_resize",
-      "data": {
-        "fullscreen": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:09.882Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "youtube_fullscreen"
-        ],
-        "nativeCount": 0,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:13.132Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:15.631Z",
+      "ts": "2027-01-01T19:34:39.643Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-turbo"
       }
     },
     {
-      "ts": "2027-01-01T19:16:16.225Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-v3",
-        "audioLen": 76520,
-        "textLen": 8
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:16.225Z",
-      "tag": "stt_gated_music",
-      "data": {
-        "provider": "groq-v3",
-        "textLen": 8
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:19.473Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:22.979Z",
+      "ts": "2027-01-01T19:34:39.644Z",
       "tag": "stt_cooldown_skip",
       "data": {
-        "provider": "groq-turbo"
+        "provider": "groq-v3"
       }
     },
     {
-      "ts": "2027-01-01T19:16:23.425Z",
+      "ts": "2027-01-01T19:34:40.630Z",
       "tag": "stt_ok",
       "data": {
-        "provider": "groq-v3",
-        "audioLen": 92904,
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:23.426Z",
-      "tag": "stt_direct_player_cmd",
-      "data": {
-        "provider": "groq-v3",
-        "textLen": 21
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:23.426Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 21,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:23.438Z",
-      "tag": "yt_player_close",
-      "data": {}
-    },
-    {
-      "ts": "2027-01-01T19:16:23.439Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "close_youtube"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:26.610Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:28.520Z",
-      "tag": "stt_cooldown_skip",
-      "data": {
-        "provider": "groq-turbo"
-      }
-    },
-    {
-      "ts": "2027-01-01T19:16:29.028Z",
-      "tag": "stt_ok",
-      "data": {
-        "provider": "groq-v3",
-        "audioLen": 76520,
+        "provider": "gemini-audio",
+        "audioLen": 79248,
         "textLen": 10
       }
     },
     {
-      "ts": "2027-01-01T19:16:29.029Z",
+      "ts": "2027-01-01T19:34:40.632Z",
+      "tag": "stt_direct_player_cmd",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 10
+      }
+    },
+    {
+      "ts": "2027-01-01T19:34:40.632Z",
       "tag": "cmd_sent",
       "data": {
         "length": 10,
@@ -476,59 +144,370 @@
       }
     },
     {
-      "ts": "2027-01-01T19:16:29.945Z",
-      "tag": "brain_ok",
+      "ts": "2027-01-01T19:34:40.649Z",
+      "tag": "yt_player_close",
+      "data": {}
+    },
+    {
+      "ts": "2027-01-01T19:34:40.649Z",
+      "tag": "run_steps",
       "data": {
-        "provider": "groq",
-        "hasImage": false
+        "actions": [
+          "close_youtube"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
       }
     },
     {
-      "ts": "2027-01-01T19:16:39.888Z",
+      "ts": "2027-01-01T19:34:43.845Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-01T19:16:46.671Z",
+      "ts": "2027-01-01T19:34:47.417Z",
       "tag": "stt_cooldown_skip",
       "data": {
         "provider": "groq-turbo"
       }
     },
     {
-      "ts": "2027-01-01T19:16:47.153Z",
+      "ts": "2027-01-01T19:34:47.418Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:34:48.413Z",
       "tag": "stt_ok",
       "data": {
-        "provider": "groq-v3",
-        "audioLen": 103824,
-        "textLen": 15
+        "provider": "gemini-audio",
+        "audioLen": 73788,
+        "textLen": 8
       }
     },
     {
-      "ts": "2027-01-01T19:16:47.154Z",
+      "ts": "2027-01-01T19:34:48.413Z",
       "tag": "cmd_sent",
       "data": {
-        "length": 15,
+        "length": 8,
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-01T19:16:47.663Z",
+      "ts": "2027-01-01T19:34:49.057Z",
+      "tag": "brain_fallback",
+      "data": {
+        "from": "groq",
+        "msg": "Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need m..."
+      }
+    },
+    {
+      "ts": "2027-01-01T19:34:51.252Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:34:51.627Z",
       "tag": "brain_ok",
       "data": {
-        "provider": "groq",
+        "provider": "gemini",
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-01T19:16:53.081Z",
-      "tag": "jarvis_set",
+      "ts": "2027-01-01T19:34:57.331Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "enabled": false,
-        "nativeMethodPresent": true,
-        "groqKeySet": true
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:34:58.477Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:02.001Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:02.001Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:04.081Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 136592,
+        "textLen": 19
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:04.082Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 19,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:04.722Z",
+      "tag": "brain_fallback",
+      "data": {
+        "from": "groq",
+        "msg": "Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need m..."
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:05.307Z",
+      "tag": "brain_ok",
+      "data": {
+        "provider": "gemini",
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:05.309Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "play_youtube"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:05.825Z",
+      "tag": "yt_player_open",
+      "data": {
+        "found": true,
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:07.826Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:14.281Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:14.281Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:15.446Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 95632,
+        "textLen": 23
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:15.448Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 23
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:18.126Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:23.764Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:23.764Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:25.070Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 136592,
+        "textLen": 19
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:25.071Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 19
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:27.597Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:32.087Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:32.088Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:33.166Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 106556,
+        "textLen": 20
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:33.167Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 20
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:35.932Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:43.033Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:43.033Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:44.941Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 81980,
+        "textLen": 9
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:44.941Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 9
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:46.877Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:51.224Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-turbo"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:51.225Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "provider": "groq-v3"
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:52.204Z",
+      "tag": "stt_ok",
+      "data": {
+        "provider": "gemini-audio",
+        "audioLen": 76520,
+        "textLen": 6
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:52.204Z",
+      "tag": "stt_gated_music",
+      "data": {
+        "provider": "gemini-audio",
+        "textLen": 6
+      }
+    },
+    {
+      "ts": "2027-01-01T19:35:55.062Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-01T19:36:00.058Z",
+      "tag": "yt_player_close",
+      "data": {}
+    },
+    {
+      "ts": "2027-01-01T19:36:01.139Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "err": "empty"
       }
     }
   ]
