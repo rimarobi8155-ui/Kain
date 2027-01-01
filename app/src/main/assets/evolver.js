@@ -1,11 +1,33 @@
 (function() {
-  const REPO_API = 'https://api.github.com/repos/rimarobi8155-ui/Kain';
-  const GH_API = REPO_API + '/contents';
-  const GEM_MODELS = ['gemini-3.5-flash-lite'];
-  const MOD_BASE = 'app/src/main/assets/modules';
-  const INDEX_PATH = 'app/src/main/assets/index.html';
-  const PROTECTED = { core_brain: true, voice_io: true, guardian_shield: true };
-  const SNAPSHOT_KEY = 'kain_last_module_snapshot_v1';
+  var REPO_API = 'https://api.github.com/repos/rimarobi8155-ui/Kain';
+  var GH_API = REPO_API + '/contents';
+  var GEM_MODELS = ['gemini-3.5-flash-lite'];
+  var MOD_BASE = 'app/src/main/assets/modules';
+  var INDEX_PATH = 'app/src/main/assets/index.html';
+  var SAFE_WRITE_BRANCH = 'Clean-base';
+  var PROTECTED = {
+    core_brain: true,
+    voice_io: true,
+    guardian_shield: true,
+    evolver: true,
+    index_html: true
+  };
+  var SNAPSHOT_KEY = 'kain_last_module_snapshot_v1';
+  var SNAPSHOT_RING_KEY = 'kain_module_snapshots_v1';
+  var MAX_SNAPSHOTS = 8;
+  var QUARANTINE_KEY = 'kain_module_quarantine_v1';
+  var BOOTING_KEY = 'kain_module_booting_v1';
+  var MAX_MOD_CODE_LEN = 65000;
+  var REQUIRED_INDEX_MARKERS = [
+    '</html>',
+    'AndroidAudio',
+    'KainAndroidBridge',
+    'KainVoiceIO',
+    'KainNotes',
+    'KainDiag',
+    'KainPlayer',
+    'evolver.js'
+  ];
 
   function diagLog(tag, data) {
     try {
@@ -19,35 +41,147 @@
     if (typeof window.addMsg === 'function') window.addMsg(msg, 'kain');
   }
 
-  function getWorkBranch() {
-    const raw = (localStorage.getItem('kain_work_branch') || 'Clean-base').trim();
-    return raw.toLowerCase() === 'clean-base' ? 'Clean-base' : raw;
+  function loadJson(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  // Strict safety lock: automated evolution writes only to Clean-base, never main.
+  function getSafeWriteBranch() {
+    return SAFE_WRITE_BRANCH;
+  }
+
+  function getQuarantine() {
+    var map = loadJson(QUARANTINE_KEY, {});
+    return map && typeof map === 'object' ? map : {};
+  }
+
+  function setQuarantineEntry(modId, reason) {
+    var map = getQuarantine();
+    map[modId] = {
+      reason: String(reason || 'Futási hiba').slice(0, 180),
+      ts: new Date().toISOString()
+    };
+    saveJson(QUARANTINE_KEY, map);
+  }
+
+  function removeQuarantineEntry(modId) {
+    var map = getQuarantine();
+    if (!modId) {
+      saveJson(QUARANTINE_KEY, {});
+      return;
+    }
+    if (map[modId]) {
+      delete map[modId];
+      saveJson(QUARANTINE_KEY, map);
+    }
+  }
+
+  function getSnapshots() {
+    var list = loadJson(SNAPSHOT_RING_KEY, []);
+    if (Array.isArray(list) && list.length) return list;
+    var single = loadJson(SNAPSHOT_KEY, null);
+    return single && single.path ? [single] : [];
+  }
+
+  function pushSnapshot(entry) {
+    var list = getSnapshots();
+    list.push(entry);
+    if (list.length > MAX_SNAPSHOTS) list = list.slice(-MAX_SNAPSHOTS);
+    saveJson(SNAPSHOT_RING_KEY, list);
+    saveJson(SNAPSHOT_KEY, entry);
+  }
+
+  function popSnapshot() {
+    var list = getSnapshots();
+    if (!list.length) return null;
+    var last = list.pop();
+    saveJson(SNAPSHOT_RING_KEY, list);
+    if (list.length) saveJson(SNAPSHOT_KEY, list[list.length - 1]);
+    else {
+      try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
+    }
+    return last;
+  }
+
+  function validateModuleCode(modId, modCode) {
+    var id = String(modId || '').trim().toLowerCase();
+    var code = String(modCode || '');
+    if (!id || !/^[a-z][a-z0-9_]{2,40}$/.test(id)) {
+      return { ok: false, reason: 'Érvénytelen modul azonosító: ' + id };
+    }
+    if (PROTECTED[id]) {
+      return { ok: false, reason: 'Védett alapmodul nem írható felül: ' + id };
+    }
+    if (code.length < 20) {
+      return { ok: false, reason: 'Túl rövid vagy üres modulválasz.' };
+    }
+    if (code.length > MAX_MOD_CODE_LEN) {
+      return { ok: false, reason: 'Túl nagy modul (' + code.length + ' karakter).' };
+    }
+    var blockedPatterns = [
+      { re: /(?:window|self|globalThis)\s*\.\s*(?:AndroidAudio|KainAndroidBridge|KainVoiceIO|KainCoreBrain|KainEvolver|KainDiag|KainNotes|KainPlayer|KainMemory)\s*=/i, msg: 'Tiltott alapobjektum-felülírás.' },
+      { re: /(?:kain_gh_token|kain_gemini_key|kain_groq_key|kain_yt_key)/i, msg: 'Tiltott API-kulcs / token hozzáférés.' },
+      { re: /document\s*\.\s*cookie/i, msg: 'Tiltott cookie-hozzáférés.' },
+      { re: /\beval\s*\(|\bnew\s+Function\s*\(/i, msg: 'Tiltott dinamikus kódvégrehajtás (eval / Function).' }
+    ];
+    for (var i = 0; i < blockedPatterns.length; i++) {
+      if (blockedPatterns[i].re.test(code)) {
+        return { ok: false, reason: blockedPatterns[i].msg };
+      }
+    }
+    try {
+      new Function('KainMemory', 'KainModuleApi', '"use strict";\n' + code);
+    } catch (synErr) {
+      return { ok: false, reason: 'Szintaxishiba: ' + synErr.message };
+    }
+    return { ok: true };
+  }
+
+  function validateIndexHtml(nextHtml, prevHtml) {
+    var html = String(nextHtml || '');
+    if (prevHtml && html.length < Math.floor(String(prevHtml).length * 0.6)) {
+      return { ok: false, reason: 'A generált index.html gyanúsan rövid lett (védelmi leállás).' };
+    }
+    for (var i = 0; i < REQUIRED_INDEX_MARKERS.length; i++) {
+      if (html.indexOf(REQUIRED_INDEX_MARKERS[i]) === -1) {
+        return { ok: false, reason: 'Hiányzik egy kötelező alapkomponens: ' + REQUIRED_INDEX_MARKERS[i] };
+      }
+    }
+    return { ok: true };
   }
 
   function utf8ToBase64(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   }
 
   function base64ToUtf8(b64) {
-    const clean = String(b64 || '').replace(/\s+/g, '');
-    const bin = atob(clean);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var clean = String(b64 || '').replace(/\s+/g, '');
+    var bin = atob(clean);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
   }
 
   async function callGemini(apiKey, promptText, isJson) {
-    let lastErr = 'Gemini szerver hiba';
-    for (let i = 0; i < GEM_MODELS.length; i++) {
-      const model = GEM_MODELS[i];
-      // Interactions API first
+    var lastErr = 'Gemini szerver hiba';
+    for (var i = 0; i < GEM_MODELS.length; i++) {
+      var model = GEM_MODELS[i];
       try {
-        const iBody = { model: model, input: promptText, store: false };
+        var iBody = { model: model, input: promptText, store: false };
         if (isJson) iBody.response_format = { type: 'text', mime_type: 'application/json' };
-        const iRes = await fetch(
+        var iRes = await fetch(
           'https://generativelanguage.googleapis.com/v1beta/interactions?key=' + encodeURIComponent(apiKey),
           {
             method: 'POST',
@@ -55,13 +189,13 @@
             body: JSON.stringify(iBody)
           }
         );
-        const iData = await iRes.json();
-        let iText = iData && iData.output_text;
+        var iData = await iRes.json();
+        var iText = iData && iData.output_text;
         if (!iText && iData && Array.isArray(iData.steps)) {
-          for (let s = iData.steps.length - 1; s >= 0; s--) {
-            const st = iData.steps[s];
+          for (var s = iData.steps.length - 1; s >= 0; s--) {
+            var st = iData.steps[s];
             if (st && st.type === 'model_output' && Array.isArray(st.content)) {
-              const joined = st.content
+              var joined = st.content
                 .filter(function(c) { return c && c.type === 'text' && c.text; })
                 .map(function(c) { return c.text; })
                 .join('');
@@ -75,11 +209,10 @@
         lastErr = e.message;
       }
 
-      // REST generateContent fallback
       try {
-        const genCfg = { maxOutputTokens: 16384 };
+        var genCfg = { maxOutputTokens: 16384 };
         if (isJson) genCfg.responseMimeType = 'application/json';
-        const r = await fetch(
+        var r = await fetch(
           'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
           {
             method: 'POST',
@@ -87,8 +220,8 @@
             body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }], generationConfig: genCfg })
           }
         );
-        const d = await r.json();
-        const txt = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
+        var d = await r.json();
+        var txt = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
         if (r.ok && txt) return txt.trim();
         lastErr = (d && d.error && d.error.message) || ('Gemini HTTP ' + r.status);
       } catch (e) {
@@ -99,21 +232,24 @@
   }
 
   async function ghGet(path, token, branch) {
-    const targetBranch = branch || getWorkBranch();
-    const r = await fetch(GH_API + '/' + path + '?ref=' + encodeURIComponent(targetBranch) + '&t=' + Date.now(), {
+    var targetBranch = branch || getSafeWriteBranch();
+    var r = await fetch(GH_API + '/' + path + '?ref=' + encodeURIComponent(targetBranch) + '&t=' + Date.now(), {
       headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.v3+json' },
       cache: 'no-store'
     });
     if (!r.ok) return null;
-    const d = await r.json();
+    var d = await r.json();
     return { sha: d.sha, text: base64ToUtf8(d.content) };
   }
 
   async function ghPut(path, content, message, token, sha, branch) {
-    const targetBranch = branch || getWorkBranch();
-    const body = { message: message, content: utf8ToBase64(content), branch: targetBranch };
+    var targetBranch = branch || getSafeWriteBranch();
+    if (String(targetBranch).toLowerCase() === 'main' || String(targetBranch).toLowerCase() === 'master') {
+      throw new Error('Védelmi Pajzs: közvetlen írás a main ágra letiltva.');
+    }
+    var body = { message: message, content: utf8ToBase64(content), branch: targetBranch };
     if (sha) body.sha = sha;
-    const r = await fetch(GH_API + '/' + path, {
+    var r = await fetch(GH_API + '/' + path, {
       method: 'PUT',
       headers: {
         Authorization: 'Bearer ' + token,
@@ -123,9 +259,9 @@
       body: JSON.stringify(body)
     });
     if (!r.ok) {
-      let msg = 'GitHub HTTP ' + r.status;
+      var msg = 'GitHub HTTP ' + r.status;
       try {
-        const d = await r.json();
+        var d = await r.json();
         if (d && d.message) msg = d.message;
       } catch (e) {}
       throw new Error('GitHub mentési hiba (' + path + '): ' + msg);
@@ -134,29 +270,72 @@
   }
 
   async function bootModules() {
-    const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+    window.KainModules = {};
+    // Crash-marker check: if previous launch died inside a module, auto-quarantine it.
+    var crashedMod = '';
+    try {
+      crashedMod = (localStorage.getItem(BOOTING_KEY) || '').trim();
+      localStorage.removeItem(BOOTING_KEY);
+    } catch (e) {}
+    if (crashedMod) {
+      setQuarantineEntry(crashedMod, 'Az előző indítás közben lefagyott vagy összeomlott.');
+      diagLog('module_auto_quarantine', { id: crashedMod });
+    }
+
+    var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
     if (!ghToken) return;
-    const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, getWorkBranch());
+    var branch = getSafeWriteBranch();
+    var regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, branch);
     if (!regFile) return;
-    let registry = [];
+    var registry = [];
     try { registry = JSON.parse(regFile.text); } catch (e) { return; }
     if (!Array.isArray(registry) || !registry.length) return;
-    window.KainModules = {};
-    for (let i = 0; i < registry.length; i++) {
-      const mod = registry[i];
+
+    var quarantine = getQuarantine();
+    for (var i = 0; i < registry.length; i++) {
+      var mod = registry[i];
       if (!mod || !mod.active || !mod.id || !mod.path) continue;
+      if (PROTECTED[mod.id]) continue;
+      if (quarantine[mod.id]) {
+        window.KainModules[mod.id] = {
+          status: 'QUARANTINED',
+          name: mod.name || mod.id,
+          error: quarantine[mod.id].reason
+        };
+        continue;
+      }
       try {
-        const modFile = await ghGet(mod.path, ghToken, getWorkBranch());
+        var modFile = await ghGet(mod.path, ghToken, branch);
         if (!modFile) continue;
-        const memKey = 'kain_mem_' + mod.id;
-        const modMemory = {
+        var check = validateModuleCode(mod.id, modFile.text);
+        if (!check.ok) {
+          setQuarantineEntry(mod.id, check.reason);
+          window.KainModules[mod.id] = {
+            status: 'QUARANTINED',
+            name: mod.name || mod.id,
+            error: check.reason
+          };
+          diagLog('module_blocked', { id: mod.id, msg: check.reason });
+          continue;
+        }
+        var memKey = 'kain_mem_' + mod.id;
+        var modMemory = {
           get: function() { try { return JSON.parse(localStorage.getItem(memKey) || '{}'); } catch (e) { return {}; } },
           set: function(val) { try { localStorage.setItem(memKey, JSON.stringify(val)); } catch (e) {} }
         };
-        new Function('KainMemory', modFile.text)(modMemory);
+        var modApi = {
+          say: say,
+          log: function(tag, data) { diagLog('mod_' + mod.id + '_' + String(tag || 'ev'), data || {}); },
+          version: (window.KainDiag && window.KainDiag.version) || '2.0.16'
+        };
+        try { localStorage.setItem(BOOTING_KEY, mod.id); } catch (e) {}
+        new Function('KainMemory', 'KainModuleApi', '"use strict";\n' + modFile.text)(modMemory, modApi);
+        try { localStorage.removeItem(BOOTING_KEY); } catch (e) {}
         window.KainModules[mod.id] = { status: 'OK', name: mod.name || mod.id };
       } catch (err) {
-        window.KainModules[mod.id] = { status: 'ERROR', error: err.message };
+        try { localStorage.removeItem(BOOTING_KEY); } catch (e) {}
+        setQuarantineEntry(mod.id, err.message);
+        window.KainModules[mod.id] = { status: 'QUARANTINED', name: mod.name || mod.id, error: err.message };
         diagLog('module_boot_err', { id: mod.id, msg: err.message });
       }
     }
@@ -165,19 +344,35 @@
   window.KainEvolver = {
     pendingGoal: null,
 
+    listSnapshots: function() {
+      return getSnapshots().map(function(s) {
+        return { id: s.id, path: s.path, wasNew: Boolean(s.wasNew), savedAt: s.savedAt || '' };
+      });
+    },
+
+    listQuarantine: function() {
+      return getQuarantine();
+    },
+
+    clearQuarantine: function(modId) {
+      removeQuarantineEntry(modId);
+      diagLog('module_quarantine_cleared', { id: modId || 'all' });
+      say(modId ? ('Karantén feloldva: „' + modId + '”. Következő indításkor újra betöltődik.') : 'Minden modul karanténja feloldva.');
+    },
+
     async createCleanClone() {
-      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
       if (!ghToken) return say('Add meg a GitHub tokent a Modulok fülön!');
       say('Tiszta műhely-ág (Clean-base) szinkronizálása...');
       try {
-        const refRes = await fetch(REPO_API + '/git/ref/heads/main?t=' + Date.now(), {
+        var refRes = await fetch(REPO_API + '/git/ref/heads/main?t=' + Date.now(), {
           headers: { Authorization: 'Bearer ' + ghToken, Accept: 'application/vnd.github.v3+json' }
         });
         if (!refRes.ok) throw new Error('Nem sikerült elérni a main ágat.');
-        const refData = await refRes.json();
-        const mainSha = refData.object.sha;
+        var refData = await refRes.json();
+        var mainSha = refData.object.sha;
 
-        const createRes = await fetch(REPO_API + '/git/refs', {
+        var createRes = await fetch(REPO_API + '/git/refs', {
           method: 'POST',
           headers: {
             Authorization: 'Bearer ' + ghToken,
@@ -187,7 +382,7 @@
           body: JSON.stringify({ ref: 'refs/heads/Clean-base', sha: mainSha })
         });
         if (!createRes.ok) {
-          const patchRes = await fetch(REPO_API + '/git/refs/heads/Clean-base', {
+          var patchRes = await fetch(REPO_API + '/git/refs/heads/Clean-base', {
             method: 'PATCH',
             headers: {
               Authorization: 'Bearer ' + ghToken,
@@ -198,8 +393,8 @@
           });
           if (!patchRes.ok) throw new Error('Nem sikerült frissíteni a Clean-base ágat.');
         }
-        localStorage.setItem('kain_work_branch', 'Clean-base');
-        diagLog('evolver_clone_ok', { branch: 'Clean-base' });
+        localStorage.setItem('kain_work_branch', SAFE_WRITE_BRANCH);
+        diagLog('evolver_clone_ok', { branch: SAFE_WRITE_BRANCH });
         say('Kész! A Clean-base munkaág szinkronizálva. A main ág érintetlen.');
       } catch (e) {
         diagLog('evolver_clone_err', { msg: e.message });
@@ -208,18 +403,18 @@
     },
 
     async promoteCloneToMain() {
-      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
       if (!ghToken) return say('Add meg a GitHub tokent a Modulok fülön!');
       say('Clean-base ág élesítése (main)...');
       try {
-        const refRes = await fetch(REPO_API + '/git/ref/heads/Clean-base?t=' + Date.now(), {
+        var refRes = await fetch(REPO_API + '/git/ref/heads/Clean-base?t=' + Date.now(), {
           headers: { Authorization: 'Bearer ' + ghToken, Accept: 'application/vnd.github.v3+json' }
         });
         if (!refRes.ok) throw new Error('Nem található a Clean-base ág.');
-        const refData = await refRes.json();
-        const cleanSha = refData.object.sha;
+        var refData = await refRes.json();
+        var cleanSha = refData.object.sha;
 
-        const patchRes = await fetch(REPO_API + '/git/refs/heads/main', {
+        var patchRes = await fetch(REPO_API + '/git/refs/heads/main', {
           method: 'PATCH',
           headers: {
             Authorization: 'Bearer ' + ghToken,
@@ -229,7 +424,7 @@
           body: JSON.stringify({ sha: cleanSha, force: true })
         });
         if (!patchRes.ok) throw new Error('Nem sikerült frissíteni a main ágat.');
-        localStorage.setItem('kain_work_branch', 'Clean-base');
+        localStorage.setItem('kain_work_branch', SAFE_WRITE_BRANCH);
         diagLog('evolver_promote_ok', {});
         say('Kész! A Clean-base ág átkerült a main ágra, elindult az APK build.');
       } catch (e) {
@@ -239,134 +434,165 @@
     },
 
     async rollbackLastModule() {
-      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
       if (!ghToken) return say('Add meg a GitHub tokent a visszaállításhoz!');
-      let snap = null;
-      try { snap = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null'); } catch (e) {}
-      if (!snap || !snap.id || !snap.path) {
+      var list = getSnapshots();
+      if (!list.length) {
         return say('Nincs mentett előző modulállapot — használd alább a korábbi index.html verziókat.');
       }
-      if (PROTECTED[snap.id]) return say('Védett alapmodul nem állítható vissza innen.');
-      const branch = snap.branch || getWorkBranch();
+      var snap = list[list.length - 1];
+      if (!snap || !snap.path) {
+        popSnapshot();
+        return say('Érvénytelen mentés eltávolítva.');
+      }
+      if (snap.id !== 'index_html' && PROTECTED[snap.id]) {
+        return say('Védett alapmodul nem állítható vissza innen.');
+      }
+      var branch = SAFE_WRITE_BRANCH;
       try {
-        if (snap.previousCode && !snap.wasNew) {
-          const cur = await ghGet(snap.path, ghToken, branch);
+        if (snap.target === 'index_html' || snap.path === INDEX_PATH) {
+          if (!snap.previousCode) throw new Error('Hiányzik a mentett index.html tartalom.');
+          var curIdx = await ghGet(INDEX_PATH, ghToken, branch);
+          await ghPut(INDEX_PATH, snap.previousCode, 'KAIN index.html visszaállítás', ghToken, curIdx ? curIdx.sha : null, branch);
+        } else if (snap.previousCode && !snap.wasNew) {
+          var cur = await ghGet(snap.path, ghToken, branch);
           await ghPut(snap.path, snap.previousCode, 'KAIN modul visszaállítás: ' + snap.id, ghToken, cur ? cur.sha : null, branch);
+          removeQuarantineEntry(snap.id);
         } else if (snap.wasNew) {
-          const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, branch);
+          var regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, branch);
           if (regFile) {
-            const parsed = JSON.parse(regFile.text);
+            var parsed = JSON.parse(regFile.text);
             if (Array.isArray(parsed)) {
-              const next = parsed.filter(function(m) { return m.id !== snap.id; });
+              var next = parsed.filter(function(m) { return m.id !== snap.id; });
               await ghPut(MOD_BASE + '/registry.json', JSON.stringify(next, null, 2), 'KAIN visszaállítás (eltávolítva): ' + snap.id, ghToken, regFile.sha, branch);
             }
           }
+          removeQuarantineEntry(snap.id);
         }
-        localStorage.removeItem(SNAPSHOT_KEY);
-        diagLog('evolver_rollback_ok', { id: snap.id });
-        say('Sikeresen visszaállítottam a(z) „' + snap.id + '” modult.');
+        popSnapshot();
+        var left = getSnapshots().length;
+        diagLog('evolver_rollback_ok', { id: snap.id, remaining: left });
+        say('Sikeresen visszaállítottam: „' + snap.id + '”. (Hátralévő mentések: ' + left + ')');
       } catch (e) {
         diagLog('evolver_rollback_err', { msg: e.message });
-        say('Modul visszaállítási hiba: ' + e.message);
+        say('Visszaállítási hiba: ' + e.message);
       }
     },
 
     async cleanIndexHtml(goal) {
-      const gKey = (localStorage.getItem('kain_gemini_key') || '').trim();
-      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      var gKey = (localStorage.getItem('kain_gemini_key') || '').trim();
+      var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
       if (!gKey || !ghToken) return say('Hiányzik a Gemini kulcs vagy GitHub token!');
-      const branch = getWorkBranch();
-      say('Alapfelület (index.html) tisztítása (' + branch + '): ' + goal);
-      if (typeof window.setFaceState === 'function') window.setFaceState('thinking', 'Alapváz tisztítása...');
+      var branch = getSafeWriteBranch();
+      say('Alapfelület (index.html) védett frissítése (' + branch + '): ' + goal);
+      if (typeof window.setFaceState === 'function') window.setFaceState('thinking', 'Alapváz ellenőrzött frissítése...');
       try {
-        const idxFile = await ghGet(INDEX_PATH, ghToken, branch);
+        var idxFile = await ghGet(INDEX_PATH, ghToken, branch);
         if (!idxFile) throw new Error('Nem található az index.html');
-        const prompt = [
+        var prompt = [
           'Módosítsd ezt az index.html fájlt úgy, hogy tisztán teljesítse ezt a célt: "' + goal + '".',
-          'SZABÁLYOK:',
-          '1. Tartsd meg az összes alapvető hidat (AndroidAudio, KainAndroidBridge, KainNotes, KainDiag, KainVoiceIO) és a végén a <script src="evolver.js"></script> betöltést.',
+          'SZIGORÚ SZABÁLYOK:',
+          '1. Tartsd meg érintetlenül az összes alapvető hidat (AndroidAudio, KainAndroidBridge, KainVoiceIO, KainNotes, KainDiag, KainPlayer) és a végén a <script src="evolver.js"></script> betöltést.',
           '2. Ne használj display:none elrejtést törlés helyett.',
           '3. Csak a teljes, érvényes HTML kódot add vissza markdown jelölők nélkül.',
           '',
           idxFile.text
         ].join('\n');
-        let newHtml = await callGemini(gKey, prompt, false);
+        var newHtml = await callGemini(gKey, prompt, false);
         newHtml = newHtml.replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/i, '').trim();
-        if (newHtml.indexOf('</html>') === -1) throw new Error('Érvénytelen HTML válasz.');
+        var v = validateIndexHtml(newHtml, idxFile.text);
+        if (!v.ok) throw new Error('Védelmi Pajzs: ' + v.reason);
+        pushSnapshot({
+          id: 'index_html',
+          target: 'index_html',
+          path: INDEX_PATH,
+          branch: branch,
+          previousCode: idxFile.text,
+          wasNew: false,
+          savedAt: new Date().toLocaleString('hu-HU')
+        });
         await ghPut(INDEX_PATH, newHtml, 'KAIN alapváz frissítés: ' + goal, ghToken, idxFile.sha, branch);
-        say('Kész! Az index.html frissült a(z) ' + branch + ' ágon.');
+        diagLog('evolver_index_ok', { bytes: newHtml.length });
+        say('Kész! Az index.html biztonságosan frissült a(z) ' + branch + ' ágon (visszaállítható mentéssel).');
       } catch (e) {
-        say('Tisztítási hiba: ' + e.message);
+        diagLog('evolver_index_err', { msg: e.message });
+        say('Védelmi leállás: ' + e.message);
       } finally {
         if (typeof window.setFaceState === 'function') window.setFaceState(null, 'Koppints a beszédhez');
       }
     },
 
     askConfirmation(goal) {
-      const g = String(goal || '').trim();
+      var g = String(goal || '').trim();
       if (!g) return say('Nem adtál meg feladatot.');
       this.pendingGoal = g;
-      say('Fejlesztési terv (' + getWorkBranch() + '): „' + g + '”. Elindítsam? (Igen / Mégse)');
+      say('Fejlesztési terv (' + getSafeWriteBranch() + '): „' + g + '”. Elindítsam? (Igen / Mégse)');
     },
 
     async execute(goal, isConfirmed) {
       if (!isConfirmed) return this.askConfirmation(goal);
       this.pendingGoal = null;
-      const g = String(goal || '').trim();
-      const low = g.toLowerCase();
+      var g = String(goal || '').trim();
+      var low = g.toLowerCase();
       if (low.indexOf('index.html') !== -1 || low.indexOf('alapváz') !== -1) {
         return this.cleanIndexHtml(g);
       }
 
-      const gKey = (localStorage.getItem('kain_gemini_key') || '').trim();
-      const ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
+      var gKey = (localStorage.getItem('kain_gemini_key') || '').trim();
+      var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
       if (!gKey || !ghToken) return say('Hiányzik a Gemini kulcs vagy GitHub token!');
-      const branch = getWorkBranch();
+      var branch = getSafeWriteBranch();
       say('Új modul készítése (' + branch + '): ' + g);
       if (typeof window.setFaceState === 'function') window.setFaceState('thinking', 'Modul építése...');
+      var uploadedModSha = null;
+      var modPath = '';
+      var prevMod = null;
       try {
-        const regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, branch);
-        let registry = [];
+        var regFile = await ghGet(MOD_BASE + '/registry.json', ghToken, branch);
+        var registry = [];
         if (regFile) {
           try { registry = JSON.parse(regFile.text); } catch (e) { registry = []; }
         }
-        const existingList = registry.map(function(m) { return m.id + ': ' + m.description; }).join('\n') || 'még nincs';
-        const archPrompt = [
+        var existingList = registry.map(function(m) { return m.id + ': ' + m.description; }).join('\n') || 'még nincs';
+        var archPrompt = [
           'Te KAIN moduláris építésze vagy. Cél: "' + g + '".',
           'Meglévő modulok:\n' + existingList,
-          'SZABÁLYOK:',
-          '1. Soha ne használd a core_brain, voice_io vagy guardian_shield azonosítókat.',
-          '2. Tiszta, önálló, hibamentes JS kódot írj DOMContentLoaded nélkül.',
-          '3. Válaszolj kizárólag JSON objektummal: {"id":"modul_id","name":"Magyar név","desc":"Rövid leírás","code":"tiszta JS kód"}'
+          'SZIGORÚ SZABÁLYOK:',
+          '1. Soha ne használd a core_brain, voice_io, guardian_shield, evolver vagy index_html azonosítókat.',
+          '2. Soha ne írd felül a window.AndroidAudio, KainAndroidBridge, KainVoiceIO, KainCoreBrain, KainEvolver, KainDiag, KainNotes, KainPlayer vagy KainMemory objektumokat.',
+          '3. Ne olvass API-kulcsokat vagy tokent localStorage-ból, és ne használj eval/Function-t.',
+          '4. Tiszta, önálló, hibamentes JS kódot írj DOMContentLoaded nélkül.',
+          '5. Válaszolj kizárólag JSON objektummal: {"id":"modul_id","name":"Magyar név","desc":"Rövid leírás","code":"tiszta JS kód"}'
         ].join('\n');
-        const rawJson = await callGemini(gKey, archPrompt, true);
-        const parsed = JSON.parse(rawJson.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim());
-        const modId = String(parsed.id || '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
-        const modName = String(parsed.name || 'Bővítő modul').trim();
-        const modDesc = String(parsed.desc || g).trim();
-        const modCode = String(parsed.code || '').trim();
-        if (!modId || PROTECTED[modId] || modCode.length < 20) {
-          throw new Error('Védett vagy hiányos modulválasz.');
+        var rawJson = await callGemini(gKey, archPrompt, true);
+        var parsed = JSON.parse(rawJson.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim());
+        var modId = String(parsed.id || '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+        var modName = String(parsed.name || 'Bővítő modul').trim();
+        var modDesc = String(parsed.desc || g).trim();
+        var modCode = String(parsed.code || '').trim();
+        var check = validateModuleCode(modId, modCode);
+        if (!check.ok) {
+          throw new Error('Védelmi Pajzs: ' + check.reason);
         }
 
-        // Syntax check before saving
-        new Function('KainMemory', modCode);
-        const modPath = MOD_BASE + '/' + modId + '/index.js';
-        const prevMod = await ghGet(modPath, ghToken, branch);
+        modPath = MOD_BASE + '/' + modId + '/index.js';
+        prevMod = await ghGet(modPath, ghToken, branch);
 
-        try {
-          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
-            id: modId,
-            path: modPath,
-            branch: branch,
-            previousCode: prevMod ? prevMod.text : null,
-            wasNew: !prevMod
-          }));
-        } catch (e) {}
+        pushSnapshot({
+          id: modId,
+          target: 'module',
+          path: modPath,
+          branch: branch,
+          previousCode: prevMod ? prevMod.text : null,
+          wasNew: !prevMod,
+          savedAt: new Date().toLocaleString('hu-HU')
+        });
 
-        await ghPut(modPath, modCode, 'KAIN modul (' + modId + '): ' + modName, ghToken, prevMod ? prevMod.sha : null, branch);
-        const idx = registry.findIndex(function(m) { return m.id === modId; });
-        const entry = {
+        var putModRes = await ghPut(modPath, modCode, 'KAIN modul (' + modId + '): ' + modName, ghToken, prevMod ? prevMod.sha : null, branch);
+        uploadedModSha = putModRes && putModRes.content ? putModRes.content.sha : null;
+
+        var idx = registry.findIndex(function(m) { return m.id === modId; });
+        var entry = {
           id: modId,
           name: modName,
           description: modDesc,
@@ -376,9 +602,21 @@
         };
         if (idx >= 0) registry[idx] = entry;
         else registry.push(entry);
-        await ghPut(MOD_BASE + '/registry.json', JSON.stringify(registry, null, 2), 'KAIN jegyzék: ' + modId, ghToken, regFile ? regFile.sha : null, branch);
+        try {
+          await ghPut(MOD_BASE + '/registry.json', JSON.stringify(registry, null, 2), 'KAIN jegyzék: ' + modId, ghToken, regFile ? regFile.sha : null, branch);
+        } catch (regErr) {
+          // Atomic rollback of module file when registry update fails
+          if (prevMod && prevMod.text && uploadedModSha) {
+            try {
+              await ghPut(modPath, prevMod.text, 'KAIN automata visszaállítás: ' + modId, ghToken, uploadedModSha, branch);
+            } catch (rbErr) {}
+          }
+          popSnapshot();
+          throw regErr;
+        }
+        removeQuarantineEntry(modId);
         diagLog('evolver_module_ok', { id: modId });
-        say('Kész! A(z) „' + modName + '” modul mentve (' + branch + '). Indítsd újra az appot!');
+        say('Kész! A(z) „' + modName + '” modul ellenőrizve és mentve (' + branch + '). Indítsd újra az appot!');
       } catch (e) {
         diagLog('evolver_module_err', { msg: e.message });
         say('Fejlesztés leállítva: ' + e.message);
@@ -389,7 +627,7 @@
   };
 
   window.selfImprove = function(goal) {
-    const g = String(goal || '').toLowerCase().trim();
+    var g = String(goal || '').toLowerCase().trim();
     if (g.indexOf('másolat') !== -1 || g.indexOf('klón készít') !== -1) return window.KainEvolver.createCleanClone();
     if (g.indexOf('élesre') !== -1 || g.indexOf('klónozd át') !== -1) return window.KainEvolver.promoteCloneToMain();
     if (window.KainEvolver.pendingGoal) {
@@ -401,5 +639,5 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootModules);
   else bootModules();
-  diagLog('evolver_ready', { branch: getWorkBranch() });
+  diagLog('evolver_ready', { branch: getSafeWriteBranch(), quarantineCount: Object.keys(getQuarantine()).length });
 })();

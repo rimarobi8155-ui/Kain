@@ -118,7 +118,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.15</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.16</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -210,7 +210,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.15)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.16)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -352,7 +352,7 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.15';
+  var APP_VERSION = '2.0.16';
   var BRAIN_COOLDOWN_KEY = 'kain_brain_cooldown_v1';
   var lastRecActivityTs = Date.now();
   var STT_COOLDOWN_KEY = 'kain_stt_cooldown_v1';
@@ -665,18 +665,59 @@
   function renderModulesList() {
     var el = document.getElementById('modulesList');
     if (!el) return;
-    branchLabel.textContent = localStorage.getItem('kain_work_branch') || 'Clean-base';
+    branchLabel.textContent = 'Clean-base (védett)';
     var base = [
-      { id: 'voice_io', name: 'Hang I/O', desc: 'KAIN mód és mikrofonkezelés' },
+      { id: 'voice_io', name: 'Hang I/O', desc: 'KAIN mód és tiszta mikrofonkezelés' },
       { id: 'core_brain', name: 'Központi Agy', desc: 'Helyi parancsok, Groq + Gemini' },
       { id: 'time_memory_module', name: 'Idő és Memória', desc: 'Tartós jegyzetelés' },
-      { id: 'guardian_shield', name: 'Védelmi Pajzs', desc: 'Védelem az alapmodulok felülírása ellen' }
+      { id: 'guardian_shield', name: 'Védelmi Pajzs', desc: 'Védelem és karantén az alapmodulok épségéért' }
     ];
     el.innerHTML = '';
     base.forEach(function(m) {
       var item = document.createElement('div');
       item.className = 'list-item';
       item.innerHTML = '<div><div style="font-size:13px;font-weight:600">' + m.name + ' <span style="font-size:11px;color:var(--dim)">' + m.id + '</span></div><div class="card-sub" style="margin-top:2px">' + m.desc + '</div></div><span class="status-txt ok">' + (PROTECTED_MODS[m.id] ? 'Védett' : 'Aktív') + '</span>';
+      el.appendChild(item);
+    });
+    var dyn = window.KainModules && typeof window.KainModules === 'object' ? Object.keys(window.KainModules) : [];
+    dyn.forEach(function(id) {
+      var info = window.KainModules[id] || {};
+      var q = info.status === 'QUARANTINED';
+      var item = document.createElement('div');
+      item.className = 'list-item';
+      var left = document.createElement('div');
+      var title = document.createElement('div');
+      title.style.fontSize = '13px';
+      title.style.fontWeight = '600';
+      title.textContent = (info.name || id) + ' ';
+      var idSpan = document.createElement('span');
+      idSpan.style.fontSize = '11px';
+      idSpan.style.color = 'var(--dim)';
+      idSpan.textContent = id;
+      title.appendChild(idSpan);
+      var sub = document.createElement('div');
+      sub.className = 'card-sub';
+      sub.style.marginTop = '2px';
+      sub.textContent = q ? ('Karanténban: ' + (info.error || 'futási hiba')) : 'Bővítő modul aktív';
+      left.appendChild(title);
+      left.appendChild(sub);
+      item.appendChild(left);
+      if (q && window.KainEvolver && typeof window.KainEvolver.clearQuarantine === 'function') {
+        var btn = document.createElement('button');
+        btn.className = 'del-btn';
+        btn.style.color = 'var(--primary)';
+        btn.textContent = 'Felold';
+        btn.onclick = function() {
+          window.KainEvolver.clearQuarantine(id);
+          renderModulesList();
+        };
+        item.appendChild(btn);
+      } else {
+        var st = document.createElement('span');
+        st.className = 'status-txt ok';
+        st.textContent = 'Aktív';
+        item.appendChild(st);
+      }
       el.appendChild(item);
     });
   }
@@ -1676,9 +1717,8 @@
     }
   };
   window.switchWorkBranch = function() {
-    var cur = localStorage.getItem('kain_work_branch') || 'Clean-base';
-    var next = cur === 'Clean-base' ? 'main' : 'Clean-base';
-    localStorage.setItem('kain_work_branch', next);
+    localStorage.setItem('kain_work_branch', 'Clean-base');
+    window.addMsg('Biztonsági zár: az Evolver kizárólag a Clean-base ágra írhat. A main ág érintetlen marad.', 'kain');
     renderModulesList();
   };
 
