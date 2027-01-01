@@ -118,7 +118,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.14</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.15</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -210,7 +210,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.14)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.15)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -352,7 +352,8 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.14';
+  var APP_VERSION = '2.0.15';
+  var BRAIN_COOLDOWN_KEY = 'kain_brain_cooldown_v1';
   var lastRecActivityTs = Date.now();
   var STT_COOLDOWN_KEY = 'kain_stt_cooldown_v1';
   var HIST_KEY = 'kain_mem_core_brain';
@@ -1031,7 +1032,6 @@
     form.append('model', modelName);
     form.append('language', 'hu');
     form.append('temperature', '0');
-    form.append('prompt', 'KAIN');
     var res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + groqKey },
@@ -1897,12 +1897,23 @@
       var enriched = (!imgB64 && window.KainNotes) ? window.KainNotes.buildContext(cleanUserText) : cleanUserText;
       var answer = '';
       var brainProvider = 'none';
-      if (!imgB64 && localStorage.getItem('kain_groq_key')) {
+      var groqBrainCooling = Number(localStorage.getItem(BRAIN_COOLDOWN_KEY) || 0) > Date.now();
+      if (!imgB64 && localStorage.getItem('kain_groq_key') && !groqBrainCooling) {
         try {
           answer = await askGroq(enriched);
           brainProvider = 'groq';
         } catch (e) {
-          window.KainDiag.log('brain_fallback', { from: 'groq', msg: e && e.message });
+          var gErrMsg = String((e && e.message) || '');
+          if (/rate limit|requests per day|429/i.test(gErrMsg)) {
+            var waitMs = 15 * 60 * 1000;
+            var rm = gErrMsg.match(/try again in\s+(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?/i);
+            if (rm && (rm[1] || rm[2] || rm[3])) {
+              var secs = (parseInt(rm[1] || '0', 10) * 3600) + (parseInt(rm[2] || '0', 10) * 60) + Math.ceil(parseFloat(rm[3] || '0'));
+              if (secs > 5) waitMs = Math.min(60 * 60 * 1000, (secs + 10) * 1000);
+            }
+            try { localStorage.setItem(BRAIN_COOLDOWN_KEY, String(Date.now() + waitMs)); } catch (ce) {}
+          }
+          window.KainDiag.log('brain_fallback', { from: 'groq', msg: gErrMsg });
           answer = await askGemini(enriched, null, null);
           brainProvider = 'gemini';
         }

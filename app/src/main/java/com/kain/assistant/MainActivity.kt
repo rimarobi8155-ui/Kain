@@ -10,8 +10,6 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
-import android.media.audiofx.AutomaticGainControl
-import android.media.audiofx.NoiseSuppressor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -61,15 +59,14 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         const val PCM_FRAME_SAMPLES = 1024 // ~64 ms per frame at 16 kHz
         const val PCM_PRE_ROLL_FRAMES = 5  // ~320 ms pre-roll so first syllable is never clipped
         const val PCM_BASE_SPEECH_RMS = 620f
-        const val PCM_HPF_ALPHA = 0.958f   // ~110 Hz 1-pole high-pass at 16 kHz
-        const val PCM_NS_SOFT_FLOOR = 0.48f // moderate attenuation (preserves quiet consonants)
+        const val PCM_HPF_ALPHA = 0.958f   // ~110 Hz side-chain high-pass (VAD only, never alters voice)
         const val MIN_SPEECH_HITS = 3
         const val POLL_MS = 100L
         const val SILENCE_CUT_MS = 850L
         const val IDLE_RESTART_MS = 6000L
         const val MAX_RECORD_MS = 12000L
         const val JARVIS_RESUME_DELAY_MS = 1100L
-        const val JARVIS_AFTER_SEND_MS = 3800L
+        const val JARVIS_AFTER_SEND_MS = 5200L
         const val YOUTUBE_PKG = "com.google.android.youtube"
         const val YT_PROXY_HOST = "kain-assistant.app"
         val YT_ID_REGEX = Regex("^[A-Za-z0-9_-]{6,20}$")
@@ -84,8 +81,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var audioRecord: AudioRecord? = null
     private var captureThread: Thread? = null
     private var echoCanceler: AcousticEchoCanceler? = null
-    private var noiseSuppressor: NoiseSuppressor? = null
-    private var gainControl: AutomaticGainControl? = null
     private val pcmCaptureActive = AtomicBoolean(false)
     private val pcmForceSend = AtomicBoolean(false)
     private var tts: TextToSpeech? = null
@@ -500,13 +495,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     }
 
                     val recorder = try {
-                        createConfiguredRecorder(file, MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+                        createConfiguredRecorder(file, MediaRecorder.AudioSource.VOICE_RECOGNITION)
                     } catch (_: Exception) {
-                        try {
-                            createConfiguredRecorder(file, MediaRecorder.AudioSource.VOICE_RECOGNITION)
-                        } catch (_: Exception) {
-                            createConfiguredRecorder(file, MediaRecorder.AudioSource.MIC)
-                        }
+                        createConfiguredRecorder(file, MediaRecorder.AudioSource.MIC)
                     }
 
                     mediaRecorder = recorder
@@ -819,27 +810,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             }
         } catch (_: Exception) {
         }
-        try {
-            if (NoiseSuppressor.isAvailable()) {
-                noiseSuppressor = NoiseSuppressor.create(sessionId)?.apply { enabled = true }
-            }
-        } catch (_: Exception) {
-        }
-        try {
-            if (AutomaticGainControl.isAvailable()) {
-                gainControl = AutomaticGainControl.create(sessionId)?.apply { enabled = true }
-            }
-        } catch (_: Exception) {
-        }
     }
 
     private fun releaseAudioEffects() {
         try { echoCanceler?.release() } catch (_: Exception) {}
-        try { noiseSuppressor?.release() } catch (_: Exception) {}
-        try { gainControl?.release() } catch (_: Exception) {}
         echoCanceler = null
-        noiseSuppressor = null
-        gainControl = null
     }
 
     private fun encodeWavBytes(pcmBytes: ByteArray): ByteArray {
@@ -870,8 +845,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         )
         if (minBuf <= 0) return false
 
-        val rec = createConfiguredAudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, minBuf)
-            ?: createConfiguredAudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, minBuf)
+        val rec = createConfiguredAudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, minBuf)
             ?: createConfiguredAudioRecord(MediaRecorder.AudioSource.MIC, minBuf)
             ?: return false
 
@@ -901,7 +875,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             var hpfPrevIn = 0f
             var hpfPrevOut = 0f
             var noiseFloor = 220f
-            var softGain = 1f
             var localHasSpoken = false
             var localSpeechHits = 0
             var localSilenceStart = 0L
@@ -915,20 +888,21 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     val now = System.currentTimeMillis()
                     val elapsed = now - recordingStartTime
 
-                    // 1-pole high-pass (~110 Hz) to cut bass/music rumble before RMS & encoding
+                    // Side-chain 1-pole high-pass (~110 Hz) ONLY for VAD RMS detection; recorded voice stays 100% pure
                     var sumSq = 0.0
-                    val filtered = FloatArray(read)
+                    val frameBuf = ByteBuffer.allocate(read * 2).order(ByteOrder.LITTLE_ENDIAN)
                     for (i in 0 until read) {
-                        val x = rawFrame[i].toFloat()
+                        val s = rawFrame[i]
+                        frameBuf.putShort(s)
+                        val x = s.toFloat()
                         val y = PCM_HPF_ALPHA * (hpfPrevOut + x - hpfPrevIn)
                         hpfPrevIn = x
                         hpfPrevOut = y
-                        filtered[i] = y
                         sumSq += (y * y).toDouble()
                     }
                     val rms = sqrt(sumSq / read.toDouble()).toFloat()
 
-                    // Adaptive music/background floor: drop quickly when quieter, rise slowly on steady music
+                    // Adaptive music/background floor: drop quickly when quieter, rise smoothly on steady music
                     if (!localHasSpoken) {
                         noiseFloor = if (rms < noiseFloor) {
                             noiseFloor * 0.80f + rms * 0.20f
@@ -941,16 +915,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
                     val speechThreshold = max(PCM_BASE_SPEECH_RMS, noiseFloor * 2.65f)
                     val isVoiceFrame = rms > speechThreshold
-
-                    // Moderate soft-knee noise attenuation (keeps quiet Hungarian consonants intact)
-                    val targetGain = if (isVoiceFrame || rms > noiseFloor * 1.45f) 1.0f else PCM_NS_SOFT_FLOOR
-                    softGain = softGain * 0.65f + targetGain * 0.35f
-
-                    val frameBuf = ByteBuffer.allocate(read * 2).order(ByteOrder.LITTLE_ENDIAN)
-                    for (i in 0 until read) {
-                        val sample = (filtered[i] * softGain).roundToInt().coerceIn(-32768, 32767)
-                        frameBuf.putShort(sample.toShort())
-                    }
                     val frameBytes = frameBuf.array()
 
                     if (now - lastMeterTs >= 90L) {
