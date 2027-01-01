@@ -118,7 +118,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.17</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.18</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -210,7 +210,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.17)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.18)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -353,7 +353,7 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.17';
+  var APP_VERSION = '2.0.18';
   var BRAIN_COOLDOWN_KEY = 'kain_brain_cooldown_v1';
   var lastRecActivityTs = Date.now();
   var STT_COOLDOWN_KEY = 'kain_stt_cooldown_v1';
@@ -1101,7 +1101,7 @@
     var model = 'gemini-3.5-flash-lite';
     var fmt = detectAudioFormat(cleanB64);
     var geminiMime = fmt.geminiMime || fmt.mime;
-    var prompt = 'Írd le pontosan magyarul, amit ezen a hangfelvételen mondanak. Csak az elhangzott szöveget add vissza, magyarázat és idézőjel nélkül. Ha nincs érthető beszéd, adj vissza üres választ.';
+    var prompt = 'Írd le pontosan magyarul, amit ezen a hangfelvételen mondanak. Ez egy KAIN nevű magyar hangasszisztens mikrofonja. Gyakori parancsok (CSAK akkor írd le, ha tényleg hasonlót hallasz, ne találd ki!): „KAIN”, „állandó mód be”, „állandó mód ki”, „állandó beszéd be”, „állandó beszéd ki”, „zárd be a YouTube-ot”, „teljes kép”, „kis ablak”, „vedd feljebb a hangerőt”, „vedd lejjebb a hangerőt”, „hangosabban”, „halkabban”, „kapcsold be YouTube-on…”. Csak az elhangzott szöveget add vissza, magyarázat és idézőjel nélkül. Ha nincs érthető beszéd, adj vissza üres választ.';
     try {
       var iRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions?key=' + encodeURIComponent(geminiKey), {
         method: 'POST',
@@ -1280,7 +1280,7 @@
         (typeof window.KainPlayer.isPlaying === 'function' ? window.KainPlayer.isPlaying() : window.KainPlayer.isOpen())
       );
       if (jarvisMode && playerActuallyPlaying) {
-        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki|állítsd\s+le\s+a\s+(?:youtube|zenét)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|halkabb(?:ra|an)?|halkíts(?:d)?|hangosabb(?:ra|an)?|hangosíts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:már\s+)?(?:le|fel)|állítsd\s+\d{1,3}|^(?:szünet|folytasd|tovább|pause|play|állítsd\s+meg)$)/i.test(txt);
+        var directPlayerCmd = /(teljes\s+k[eé]p|teljes\s+kijelz[oő]|tedd\s+ki\s+nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kis\s+m[eé]ret|z[aá]r[dt]?[,\s]+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|halkabb(?:ra|an)?|halk[ií]ts(?:d)?|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|feljebb|fejbe|le|fel)|[aá]ll[ií]tsd\s+\d{1,3}|^(?:sz[uü]net|folytasd|tov[aá]bb|pause|play|[aá]ll[ií]tsd\s+meg)$)/i.test(txt);
         if (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt)) {
           window.KainVoiceIO.handleTranscript(txt);
         } else if (directPlayerCmd) {
@@ -1843,15 +1843,15 @@
       if (!window.KainPlayer || !window.KainPlayer.isOpen()) return 'Most nem fut a YouTube lejátszó.';
       return 'Visszavettem negyed kijelzőre. [STEPS: [{"action":"youtube_minimize"}]]';
     }
-    if (/(zárd\s+be\s+a\s+youtube|youtube\s+bezár|youtube\s+ki|kapcsold\s+ki\s+a\s+zenét|zene\s+ki)/i.test(low)) {
+    if (/(z[aá]r(?:d|t|ja)?\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t))/i.test(low)) {
       return 'Be is zártam a YouTube-ot. [STEPS: [{"action":"close_youtube"}]]';
     }
     if (window.KainPlayer && window.KainPlayer.isOpen() && /^(szünet|állítsd\s+meg|folytasd|indítsd\s+tovább|tovább)$/i.test(low)) {
       return 'Rendben. [STEPS: [{"action":"media_pause"}]]';
     }
     var pctMatch = low.match(/(?:állítsd|vedd|tedd|hangerő)(?:\s+(?:már|le|fel|a|az))*\s*(?:hangerőt?\s*)?(?:(?:le|fel)\s+)?(\d{1,3})\s*(?:%|százalék)?(?:\s*[-]?\s*(?:ra|re))?\b/i);
-    var relUp = /(hanger[oő]\s+fel|vedd\s+(?:már\s+)?fel|hangosabb(?:ra|an)?|hangosíts(?:d)?)/i.test(low);
-    var relDown = /(hanger[oő]\s+le|vedd\s+(?:már\s+)?le|halkabb(?:ra|an)?|halkíts(?:d)?)/i.test(low);
+    var relUp = /(hanger[oő]\s+fel|vedd\s+(?:m[aá]r\s+)?(?:feljebb|fejbe|fel)|feljebb\s+a\s+hanger[oő]|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?)/i.test(low);
+    var relDown = /(hanger[oő]\s+le|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|le)|lejjebb\s+a\s+hanger[oő]|halkabb(?:ra|an)?|halk[ií]ts(?:d)?)/i.test(low);
     var hasSuffix = /\d{1,3}\s*(?:%|százalék)?\s*[-]?\s*(?:ra|re)\b/i.test(low);
     var directSet = /^(?:hangerő|állítsd\s+(?:a\s+)?hangerőt|tedd\s+(?:a\s+)?hangerőt|állítsd)\s+\d{1,3}/i.test(low);
     if (pctMatch && pctMatch[1] && (hasSuffix || directSet || (!relUp && !relDown))) {
