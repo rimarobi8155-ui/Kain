@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "appVersion": "2.0.27",
   "branch": "Clean-base",
-  "generatedAt": "2027-01-02T16:40:53.681Z",
+  "generatedAt": "2027-01-02T16:45:22.003Z",
   "snapshot": {
     "appVersion": "2.0.27",
-    "capturedAt": "2027-01-02T16:40:53.682Z",
+    "capturedAt": "2027-01-02T16:45:22.004Z",
     "userAgent": "Mozilla/5.0 (Linux; Android 17; TB321FU Build/CQ2A.260712.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Safari/537.36",
     "screen": "1024x640",
     "localStorageOk": true,
@@ -25,7 +25,7 @@
       "setJarvisMode": true,
       "openExternalYouTube": true,
       "ytEmbedProxy": true,
-      "wakeServiceRunning": false,
+      "wakeServiceRunning": true,
       "kainAndroidBridge": true,
       "accessibilityConnected": true,
       "evolverLoaded": true,
@@ -34,14 +34,1605 @@
       "evolverExecute": true
     },
     "state": {
-      "jarvisMode": false,
-      "isRecording": false,
+      "jarvisMode": true,
+      "isRecording": true,
       "playerOpen": false,
       "playerFullscreen": false,
       "workBranch": "Clean-base",
       "notesCount": 3,
-      "chatMessagesCount": 0
+      "chatMessagesCount": 25
     }
   },
-  "events": []
+  "events": [
+    {
+      "ts": "2027-01-02T16:41:17.006Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "set_jarvis_mode"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:22.360Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:27.838Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 5476,
+        "wavBytes": 151596,
+        "peakRms": 6335,
+        "avgRms": 1558,
+        "noiseFloor": 209,
+        "threshold": 471,
+        "speechHits": 45,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 7
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:28.369Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 3,
+        "provider": "groq-v3",
+        "latencyMs": 524,
+        "audioLen": 202128,
+        "textLen": 48,
+        "textPreview": "Indítsd el Manuel Dada című számát a Youtube-on!"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:28.374Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 3,
+        "fromVoice": true,
+        "length": 48,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:28.880Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 3,
+        "provider": "groq",
+        "latencyMs": 497,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Jó, indítom a Manuel Dada című számot. [STEPS: [{\"action\":\"p"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:28.882Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "play_youtube"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:29.503Z",
+      "tag": "yt_player_open",
+      "data": {
+        "turnId": 3,
+        "found": true,
+        "query": "Manuel Dada",
+        "retriedQuery": "",
+        "resultCount": 5,
+        "videoId": "BLhZUTO3wJE",
+        "pickedTitle": "Manuel x Azahriah - Dada (Official Music Video)",
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:33.225Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:39.344Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 3,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:40.487Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:42.376Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 1889,
+        "wavBytes": 53292,
+        "peakRms": 7267,
+        "avgRms": 978,
+        "noiseFloor": 228,
+        "threshold": 514,
+        "speechHits": 7,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 7
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:42.833Z",
+      "tag": "stt_fail",
+      "data": {
+        "turnId": 4,
+        "provider": "groq-v3",
+        "latencyMs": 447,
+        "msg": "Rate limit reached for model `whisper-large-v3` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more..."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:43.544Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 4,
+        "provider": "groq-turbo",
+        "latencyMs": 1158,
+        "audioLen": 71056,
+        "textLen": 5,
+        "textPreview": "Káin."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:43.546Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 4,
+        "path": "wake_strip",
+        "textPreview": "Káin."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:43.547Z",
+      "tag": "barge_in",
+      "data": {
+        "turnId": 4,
+        "hasRemainder": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:43.566Z",
+      "tag": "duck_state",
+      "data": {
+        "phase": "duck",
+        "reason": "wake_only",
+        "volBefore": 7,
+        "volPrevSaved": 7,
+        "volAfter": 2,
+        "volMax": 15,
+        "turnId": 4
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:43.977Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:46.399Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 2421,
+        "wavBytes": 69676,
+        "peakRms": 7696,
+        "avgRms": 1601,
+        "noiseFloor": 246,
+        "threshold": 553,
+        "speechHits": 15,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 2
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:46.401Z",
+      "tag": "awake_stt_hold",
+      "data": {
+        "turnId": 5,
+        "remainingMs": 9500,
+        "reason": "stt_start"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:46.402Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 5,
+        "provider": "groq-v3",
+        "remSec": 871
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:47.099Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 5,
+        "provider": "groq-turbo",
+        "latencyMs": 697,
+        "audioLen": 92904,
+        "textLen": 18,
+        "textPreview": "Adj rá a hangerőt!"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:47.105Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 5,
+        "path": "awake_cmd",
+        "textPreview": "Adj rá a hangerőt!"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:47.106Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 5,
+        "fromVoice": true,
+        "length": 18,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:47.260Z",
+      "tag": "brain_fallback",
+      "data": {
+        "turnId": 5,
+        "from": "groq",
+        "msg": "Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need m..."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:47.583Z",
+      "tag": "duck_state",
+      "data": {
+        "phase": "restore",
+        "reason": "awake_cmd_done",
+        "volBefore": 2,
+        "volRestored": 7,
+        "volMax": 15,
+        "profile": "bluetooth",
+        "turnId": 5
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:50.179Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 5,
+        "provider": "gemini",
+        "latencyMs": 3071,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Nyomom is! [STEPS: [{\"action\":\"volume_up\",\"value\":\"25%\"}]]"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:50.180Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "volume_up"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:50.196Z",
+      "tag": "action_exec",
+      "data": {
+        "action": "volume_up",
+        "value": "25%",
+        "volBefore": 7,
+        "baseVol": 7,
+        "wasDucked": false,
+        "volTarget": 11,
+        "volAfter": 11,
+        "volMax": 15,
+        "volumeFixed": false,
+        "turnId": 5
+      }
+    },
+    {
+      "ts": "2027-01-02T16:41:52.318Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:04.388Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 12068,
+        "wavBytes": 383020,
+        "peakRms": 11976,
+        "avgRms": 972,
+        "noiseFloor": 110,
+        "threshold": 248,
+        "speechHits": 186,
+        "stopReason": "max",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 11
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:04.401Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 6,
+        "provider": "groq-v3",
+        "remSec": 853
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:05.228Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 6,
+        "provider": "groq-turbo",
+        "latencyMs": 827,
+        "audioLen": 510696,
+        "textLen": 145,
+        "textPreview": "Egyik végén a karamból, felügedlék a kormányba, Vett fel a h"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:05.230Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 6,
+        "path": "gated_music",
+        "textPreview": "Egyik végén a karamból, felügedlék a kormányba, Vett fel a h"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:06.463Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:18.535Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 12066,
+        "wavBytes": 383020,
+        "peakRms": 13129,
+        "avgRms": 619,
+        "noiseFloor": 164,
+        "threshold": 368,
+        "speechHits": 147,
+        "stopReason": "max",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 11
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:18.546Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 7,
+        "provider": "groq-v3",
+        "remSec": 839
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:19.088Z",
+      "tag": "stt_fail",
+      "data": {
+        "turnId": 7,
+        "provider": "groq-turbo",
+        "latencyMs": 542,
+        "msg": "Rate limit reached for model `whisper-large-v3-turbo` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Nee..."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:27.357Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 7,
+        "provider": "gemini-audio",
+        "latencyMs": 8266,
+        "audioLen": 510696,
+        "textLen": 29,
+        "textPreview": "védd meg a szemem se töröd át"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:27.359Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 7,
+        "path": "gated_music",
+        "textPreview": "védd meg a szemem se töröd át"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:28.595Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:40.670Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 12070,
+        "wavBytes": 383020,
+        "peakRms": 8166,
+        "avgRms": 740,
+        "noiseFloor": 122,
+        "threshold": 274,
+        "speechHits": 168,
+        "stopReason": "max",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 11
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:40.680Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 8,
+        "provider": "groq-v3",
+        "remSec": 817
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:40.680Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 8,
+        "provider": "groq-turbo",
+        "remSec": 853
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:42.199Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 8,
+        "provider": "gemini-audio",
+        "latencyMs": 1518,
+        "audioLen": 510696,
+        "textLen": 23,
+        "textPreview": "vedd lejjebb a hangerőt"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:42.201Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 8,
+        "path": "direct_player",
+        "textPreview": "vedd lejjebb a hangerőt"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:42.201Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 8,
+        "fromVoice": true,
+        "length": 23,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:42.207Z",
+      "tag": "local_handled",
+      "data": {
+        "turnId": 8,
+        "rule": "volume_down",
+        "value": "30%"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:42.208Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "volume_down"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:42.219Z",
+      "tag": "action_exec",
+      "data": {
+        "action": "volume_down",
+        "value": "30%",
+        "volBefore": 11,
+        "baseVol": 11,
+        "wasDucked": false,
+        "volTarget": 6,
+        "volAfter": 6,
+        "volMax": 15,
+        "volumeFixed": false,
+        "turnId": 8
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:44.704Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:50.969Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 6266,
+        "wavBytes": 47148,
+        "peakRms": 4216,
+        "avgRms": 270,
+        "noiseFloor": 280,
+        "threshold": 630,
+        "speechHits": 4,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 6
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:50.975Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 9,
+        "provider": "groq-v3",
+        "remSec": 806
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:50.975Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 9,
+        "provider": "groq-turbo",
+        "remSec": 843
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:58.379Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 9,
+        "provider": "gemini-audio",
+        "latencyMs": 7404,
+        "audioLen": 62864,
+        "textLen": 4,
+        "textPreview": "KAIN"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:58.381Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 9,
+        "path": "wake_strip",
+        "textPreview": "KAIN"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:58.382Z",
+      "tag": "barge_in",
+      "data": {
+        "turnId": 9,
+        "hasRemainder": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:58.402Z",
+      "tag": "duck_state",
+      "data": {
+        "phase": "duck",
+        "reason": "wake_only",
+        "volBefore": 6,
+        "volPrevSaved": 6,
+        "volAfter": 2,
+        "volMax": 15,
+        "turnId": 9
+      }
+    },
+    {
+      "ts": "2027-01-02T16:42:58.809Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:03.787Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 4977,
+        "wavBytes": 47148,
+        "peakRms": 2994,
+        "avgRms": 239,
+        "noiseFloor": 238,
+        "threshold": 536,
+        "speechHits": 4,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 2
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:03.790Z",
+      "tag": "awake_stt_hold",
+      "data": {
+        "turnId": 10,
+        "remainingMs": 9500,
+        "reason": "stt_start"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:03.793Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 10,
+        "provider": "groq-v3",
+        "remSec": 794
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:03.793Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 10,
+        "provider": "groq-turbo",
+        "remSec": 830
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:05.162Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 10,
+        "provider": "gemini-audio",
+        "latencyMs": 1369,
+        "audioLen": 62864,
+        "textLen": 4,
+        "textPreview": "KAIN"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:05.163Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 10,
+        "path": "wake_refresh",
+        "textPreview": "KAIN"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:05.168Z",
+      "tag": "duck_state",
+      "data": {
+        "phase": "duck",
+        "reason": "wake_refresh",
+        "volBefore": 2,
+        "volPrevSaved": 6,
+        "volAfter": 2,
+        "volMax": 15,
+        "turnId": 10
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:05.576Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:08.866Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 3288,
+        "wavBytes": 102444,
+        "peakRms": 3520,
+        "avgRms": 858,
+        "noiseFloor": 128,
+        "threshold": 288,
+        "speechHits": 33,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 2
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:08.869Z",
+      "tag": "awake_stt_hold",
+      "data": {
+        "turnId": 11,
+        "remainingMs": 9500,
+        "reason": "stt_start"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:08.870Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 11,
+        "provider": "groq-v3",
+        "remSec": 788
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:08.870Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 11,
+        "provider": "groq-turbo",
+        "remSec": 825
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:10.363Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 11,
+        "provider": "gemini-audio",
+        "latencyMs": 1492,
+        "audioLen": 136592,
+        "textLen": 26,
+        "textPreview": "vedd fel a hangot teljesen"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:10.365Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 11,
+        "path": "awake_cmd",
+        "textPreview": "vedd fel a hangot teljesen"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:10.366Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 11,
+        "fromVoice": true,
+        "length": 26,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:10.370Z",
+      "tag": "local_handled",
+      "data": {
+        "turnId": 11,
+        "rule": "vol_max"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:10.372Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "set_volume"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:10.388Z",
+      "tag": "action_exec",
+      "data": {
+        "action": "set_volume",
+        "value": "100%",
+        "volBefore": 2,
+        "baseVol": 6,
+        "wasDucked": true,
+        "volTarget": 15,
+        "volAfter": 15,
+        "volMax": 15,
+        "volumeFixed": false,
+        "turnId": 11
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:13.603Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:25.670Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 12064,
+        "wavBytes": 383020,
+        "peakRms": 7369,
+        "avgRms": 942,
+        "noiseFloor": 134,
+        "threshold": 302,
+        "speechHits": 178,
+        "stopReason": "max",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:25.682Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 12,
+        "provider": "groq-v3",
+        "remSec": 772
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:25.683Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 12,
+        "provider": "groq-turbo",
+        "remSec": 808
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:34.527Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 12,
+        "provider": "gemini-audio",
+        "latencyMs": 8844,
+        "audioLen": 510696,
+        "textLen": 20,
+        "textPreview": "zárd be a YouTube-ot"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:34.529Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 12,
+        "path": "direct_player",
+        "textPreview": "zárd be a YouTube-ot"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:34.530Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 12,
+        "fromVoice": true,
+        "length": 20,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:34.534Z",
+      "tag": "local_handled",
+      "data": {
+        "turnId": 12,
+        "rule": "close_youtube"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:34.549Z",
+      "tag": "yt_player_close",
+      "data": {}
+    },
+    {
+      "ts": "2027-01-02T16:43:34.551Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "close_youtube"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:37.736Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:41.988Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 4252,
+        "wavBytes": 49196,
+        "peakRms": 2781,
+        "avgRms": 255,
+        "noiseFloor": 181,
+        "threshold": 407,
+        "speechHits": 5,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:41.991Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 13,
+        "provider": "groq-v3",
+        "remSec": 755
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:41.991Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 13,
+        "provider": "groq-turbo",
+        "remSec": 792
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:51.027Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:52.043Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 13,
+        "provider": "gemini-audio",
+        "latencyMs": 10052,
+        "audioLen": 65596,
+        "textLen": 4,
+        "textPreview": "KAIN"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:52.044Z",
+      "tag": "barge_in",
+      "data": {
+        "turnId": 13,
+        "hasRemainder": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:57.141Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 13,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:43:57.454Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:00.372Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 2917,
+        "wavBytes": 73772,
+        "peakRms": 4533,
+        "avgRms": 872,
+        "noiseFloor": 204,
+        "threshold": 460,
+        "speechHits": 15,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:00.375Z",
+      "tag": "awake_stt_hold",
+      "data": {
+        "turnId": 14,
+        "remainingMs": 9500,
+        "reason": "stt_start"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:00.377Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 14,
+        "provider": "groq-v3",
+        "remSec": 737
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:00.377Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 14,
+        "provider": "groq-turbo",
+        "remSec": 773
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:01.459Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 14,
+        "provider": "gemini-audio",
+        "latencyMs": 1081,
+        "audioLen": 98364,
+        "textLen": 16,
+        "textPreview": "állandó módot ki"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:01.461Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 14,
+        "fromVoice": true,
+        "length": 16,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:01.465Z",
+      "tag": "local_handled",
+      "data": {
+        "rule": "jarvis_off"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:01.467Z",
+      "tag": "jarvis_set",
+      "data": {
+        "enabled": false,
+        "nativeMethodPresent": true,
+        "groqKeySet": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:06.213Z",
+      "tag": "mic_start_req",
+      "data": {}
+    },
+    {
+      "ts": "2027-01-02T16:44:06.247Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:10.765Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 4514,
+        "wavBytes": 77868,
+        "peakRms": 3859,
+        "avgRms": 715,
+        "noiseFloor": 165,
+        "threshold": 370,
+        "speechHits": 19,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:10.770Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 15,
+        "provider": "groq-v3",
+        "remSec": 727
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:10.772Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 15,
+        "provider": "groq-turbo",
+        "remSec": 763
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:17.842Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 15,
+        "provider": "gemini-audio",
+        "latencyMs": 7070,
+        "audioLen": 103824,
+        "textLen": 15,
+        "textPreview": "Állandó mód be."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:17.844Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 15,
+        "fromVoice": true,
+        "length": 15,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:17.848Z",
+      "tag": "local_handled",
+      "data": {
+        "rule": "jarvis_on"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:17.848Z",
+      "tag": "jarvis_set",
+      "data": {
+        "enabled": true,
+        "nativeMethodPresent": true,
+        "groqKeySet": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:26.349Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:31.644Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 5294,
+        "wavBytes": 143404,
+        "peakRms": 3646,
+        "avgRms": 1056,
+        "noiseFloor": 180,
+        "threshold": 404,
+        "speechHits": 40,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:31.651Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 16,
+        "provider": "groq-v3",
+        "remSec": 706
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:31.652Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 16,
+        "provider": "groq-turbo",
+        "remSec": 742
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:32.797Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 16,
+        "provider": "gemini-audio",
+        "latencyMs": 1144,
+        "audioLen": 191208,
+        "textLen": 20,
+        "textPreview": "Írd be a YouTube-ra."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:32.799Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 16,
+        "fromVoice": true,
+        "length": 20,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:33.918Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 16,
+        "provider": "gemini",
+        "latencyMs": 1110,
+        "groqCoolRemSec": 709,
+        "hasImage": false,
+        "replyPreview": "Mit írjak be? Dobj át egy címet vagy előadót, és már indítom"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:40.353Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:45.457Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 5102,
+        "wavBytes": 145452,
+        "peakRms": 6653,
+        "avgRms": 1618,
+        "noiseFloor": 188,
+        "threshold": 424,
+        "speechHits": 41,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:45.465Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 17,
+        "provider": "groq-v3",
+        "remSec": 692
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:45.465Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 17,
+        "provider": "groq-turbo",
+        "remSec": 728
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:52.047Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 17,
+        "provider": "gemini-audio",
+        "latencyMs": 6582,
+        "audioLen": 193936,
+        "textLen": 45,
+        "textPreview": "ítsd ki Android Dada című számát a YouTube-on"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:52.049Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 17,
+        "fromVoice": true,
+        "length": 45,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:52.555Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 17,
+        "provider": "gemini",
+        "latencyMs": 491,
+        "groqCoolRemSec": 690,
+        "hasImage": false,
+        "replyPreview": "Nyomom is! [STEPS: [{\"action\":\"play_youtube\",\"query\":\"Androi"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:52.557Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "play_youtube"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:52.982Z",
+      "tag": "yt_player_open",
+      "data": {
+        "turnId": 17,
+        "found": true,
+        "query": "Android Dada",
+        "retriedQuery": "",
+        "resultCount": 5,
+        "videoId": "88KEcQU-eUU",
+        "pickedTitle": "Transfer Data From Android to Android without any app - Watc",
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:55.004Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:59.336Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 4328,
+        "wavBytes": 135212,
+        "peakRms": 2112,
+        "avgRms": 663,
+        "noiseFloor": 252,
+        "threshold": 566,
+        "speechHits": 37,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:59.348Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 18,
+        "provider": "groq-v3",
+        "remSec": 678
+      }
+    },
+    {
+      "ts": "2027-01-02T16:44:59.350Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 18,
+        "provider": "groq-turbo",
+        "remSec": 714
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:05.560Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 18,
+        "provider": "gemini-audio",
+        "latencyMs": 6210,
+        "audioLen": 180284,
+        "textLen": 4,
+        "textPreview": "KAIN"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:05.562Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 18,
+        "path": "wake_strip",
+        "textPreview": "KAIN"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:05.562Z",
+      "tag": "barge_in",
+      "data": {
+        "turnId": 18,
+        "hasRemainder": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:05.580Z",
+      "tag": "duck_state",
+      "data": {
+        "phase": "duck",
+        "reason": "wake_only",
+        "volBefore": 15,
+        "volPrevSaved": 15,
+        "volAfter": 2,
+        "volMax": 15,
+        "turnId": 18
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:05.987Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:08.914Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 2925,
+        "wavBytes": 77868,
+        "peakRms": 3988,
+        "avgRms": 841,
+        "noiseFloor": 134,
+        "threshold": 302,
+        "speechHits": 19,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 2
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:08.921Z",
+      "tag": "awake_stt_hold",
+      "data": {
+        "turnId": 19,
+        "remainingMs": 9500,
+        "reason": "stt_start"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:08.923Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 19,
+        "provider": "groq-v3",
+        "remSec": 668
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:08.924Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 19,
+        "provider": "groq-turbo",
+        "remSec": 705
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:10.169Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 19,
+        "provider": "gemini-audio",
+        "latencyMs": 1245,
+        "audioLen": 103824,
+        "textLen": 21,
+        "textPreview": "Zárd le a YouTube-ot."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:10.171Z",
+      "tag": "route_decision",
+      "data": {
+        "turnId": 19,
+        "path": "awake_cmd",
+        "textPreview": "Zárd le a YouTube-ot."
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:10.171Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 19,
+        "fromVoice": true,
+        "length": 21,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:10.650Z",
+      "tag": "duck_state",
+      "data": {
+        "phase": "restore",
+        "reason": "awake_cmd_done",
+        "volBefore": 2,
+        "volRestored": 15,
+        "volMax": 15,
+        "profile": "bluetooth",
+        "turnId": 19
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:17.237Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 19,
+        "provider": "gemini",
+        "latencyMs": 7063,
+        "groqCoolRemSec": 672,
+        "hasImage": false,
+        "replyPreview": "Megy is! [STEPS: [{\"action\":\"close_youtube\"}]]"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:17.244Z",
+      "tag": "yt_player_close",
+      "data": {}
+    },
+    {
+      "ts": "2027-01-02T16:45:17.245Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "close_youtube"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:19.318Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    }
+  ]
 }
