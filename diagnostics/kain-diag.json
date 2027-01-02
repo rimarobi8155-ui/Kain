@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
-  "appVersion": "2.0.19",
+  "appVersion": "2.0.21",
   "branch": "Clean-base",
-  "generatedAt": "2027-01-02T08:11:39.605Z",
+  "generatedAt": "2027-01-02T09:03:40.888Z",
   "snapshot": {
-    "appVersion": "2.0.19",
-    "capturedAt": "2027-01-02T08:11:39.605Z",
+    "appVersion": "2.0.21",
+    "capturedAt": "2027-01-02T09:03:40.889Z",
     "userAgent": "Mozilla/5.0 (Linux; Android 17; TB321FU Build/CQ2A.260712.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Safari/537.36",
     "screen": "1024x640",
     "localStorageOk": true,
@@ -25,7 +25,7 @@
       "setJarvisMode": true,
       "openExternalYouTube": true,
       "ytEmbedProxy": true,
-      "wakeServiceRunning": true,
+      "wakeServiceRunning": false,
       "kainAndroidBridge": true,
       "accessibilityConnected": true,
       "evolverLoaded": true,
@@ -34,73 +34,42 @@
       "evolverExecute": true
     },
     "state": {
-      "jarvisMode": true,
-      "isRecording": true,
+      "jarvisMode": false,
+      "isRecording": false,
       "playerOpen": false,
       "playerFullscreen": false,
       "workBranch": "Clean-base",
-      "notesCount": 6,
+      "notesCount": 0,
       "chatMessagesCount": 40
     }
   },
   "events": [
     {
-      "ts": "2027-01-02T08:07:16.299Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 7,
-        "path": "gated_music",
-        "textPreview": "Védlejj elba hangarőt."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:17.534Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:23.651Z",
+      "ts": "2027-01-02T08:56:51.785Z",
       "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 7,
+        "turnId": 73,
         "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:07:24.785Z",
+      "ts": "2027-01-02T08:56:52.911Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:07:30.899Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 7,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:32.030Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:35.334Z",
+      "ts": "2027-01-02T08:56:55.968Z",
       "tag": "pcm_capture",
       "data": {
-        "durationMs": 3305,
-        "wavBytes": 102444,
-        "peakRms": 6213,
-        "avgRms": 1779,
-        "noiseFloor": 224,
-        "threshold": 620,
-        "speechHits": 22,
+        "durationMs": 3055,
+        "wavBytes": 94252,
+        "peakRms": 5704,
+        "avgRms": 1675,
+        "noiseFloor": 328,
+        "threshold": 868,
+        "speechHits": 21,
         "stopReason": "silence",
         "source": "VOICE_RECOGNITION",
         "aecActive": true,
@@ -109,430 +78,155 @@
       }
     },
     {
-      "ts": "2027-01-02T08:07:35.850Z",
+      "ts": "2027-01-02T08:56:55.975Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 74,
+        "provider": "groq-v3",
+        "remSec": 634
+      }
+    },
+    {
+      "ts": "2027-01-02T08:56:55.975Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 74,
+        "provider": "groq-turbo",
+        "remSec": 766
+      }
+    },
+    {
+      "ts": "2027-01-02T08:56:57.120Z",
       "tag": "stt_ok",
       "data": {
-        "turnId": 8,
-        "provider": "groq-turbo",
-        "latencyMs": 511,
-        "audioLen": 136592,
-        "textLen": 33,
-        "textPreview": "Hangerőt, hangerőt vedsz lejjebb."
+        "turnId": 74,
+        "provider": "gemini-audio",
+        "latencyMs": 1144,
+        "audioLen": 125672,
+        "textLen": 41,
+        "textPreview": "Roki, vedd feljebb a számot a YouTube-on!"
       }
     },
     {
-      "ts": "2027-01-02T08:07:35.850Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 8,
-        "path": "gated_music",
-        "textPreview": "Hangerőt, hangerőt vedsz lejjebb."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:37.066Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:43.180Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 8,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:44.306Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:49.521Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 5214,
-        "wavBytes": 71724,
-        "peakRms": 9141,
-        "avgRms": 889,
-        "noiseFloor": 276,
-        "threshold": 731,
-        "speechHits": 16,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 5
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:50.089Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 9,
-        "provider": "groq-turbo",
-        "latencyMs": 563,
-        "audioLen": 95632,
-        "textLen": 19,
-        "textPreview": "Védlő ha hangar ut."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:50.089Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 9,
-        "path": "gated_music",
-        "textPreview": "Védlő ha hangar ut."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:51.327Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:57.498Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 6171,
-        "wavBytes": 73772,
-        "peakRms": 4897,
-        "avgRms": 591,
-        "noiseFloor": 268,
-        "threshold": 711,
-        "speechHits": 15,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 5
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:57.971Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 10,
-        "provider": "groq-turbo",
-        "latencyMs": 465,
-        "audioLen": 98364,
-        "textLen": 22,
-        "textPreview": "Rákké nagyba a videót!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:57.974Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 10,
-        "path": "gated_music",
-        "textPreview": "Rákké nagyba a videót!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:07:59.210Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:05.333Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 10,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:06.463Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:12.577Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 10,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:13.701Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:19.821Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 10,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:20.949Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:27.059Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 10,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:28.189Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:34.290Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 10,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:35.412Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:42.939Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 7526,
-        "wavBytes": 63532,
-        "peakRms": 5891,
-        "avgRms": 350,
-        "noiseFloor": 176,
-        "threshold": 620,
-        "speechHits": 11,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:43.421Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 11,
-        "provider": "groq-turbo",
-        "latencyMs": 479,
-        "audioLen": 84712,
-        "textLen": 14,
-        "textPreview": "Adj rá hangot!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:43.422Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 11,
-        "path": "gated_music",
-        "textPreview": "Adj rá hangot!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:44.652Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:50.705Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 6052,
-        "wavBytes": 69676,
-        "peakRms": 3304,
-        "avgRms": 368,
-        "noiseFloor": 154,
-        "threshold": 620,
-        "speechHits": 13,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:51.228Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 12,
-        "provider": "groq-turbo",
-        "latencyMs": 519,
-        "audioLen": 92904,
-        "textLen": 17,
-        "textPreview": "Tegyél rá hangot!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:51.229Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 12,
-        "path": "gated_music",
-        "textPreview": "Tegyél rá hangot!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:52.455Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:58.567Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 12,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:08:59.697Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:03.250Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 3551,
-        "wavBytes": 81964,
-        "peakRms": 3693,
-        "avgRms": 619,
-        "noiseFloor": 141,
-        "threshold": 620,
-        "speechHits": 14,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:03.758Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 13,
-        "provider": "groq-turbo",
-        "latencyMs": 499,
-        "audioLen": 109288,
-        "textLen": 17,
-        "textPreview": "Nodíčky a videót."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:03.760Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 13,
-        "path": "gated_music",
-        "textPreview": "Nodíčky a videót."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:04.996Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:10.789Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 5792,
-        "wavBytes": 57388,
-        "peakRms": 3964,
-        "avgRms": 308,
-        "noiseFloor": 268,
-        "threshold": 711,
-        "speechHits": 8,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:11.278Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 14,
-        "provider": "groq-turbo",
-        "latencyMs": 483,
-        "audioLen": 76520,
-        "textLen": 21,
-        "textPreview": "Zárd be a Youtube-ot!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:11.280Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 14,
-        "path": "direct_player",
-        "textPreview": "Zárd be a Youtube-ot!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:11.281Z",
+      "ts": "2027-01-02T08:56:57.122Z",
       "tag": "cmd_sent",
       "data": {
-        "length": 21,
+        "length": 41,
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-02T08:09:11.284Z",
+      "ts": "2027-01-02T08:56:57.124Z",
       "tag": "local_handled",
       "data": {
-        "turnId": 14,
+        "turnId": 74,
+        "rule": "volume_up",
+        "value": "30%"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:56:57.125Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "volume_up"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:56:57.136Z",
+      "tag": "action_exec",
+      "data": {
+        "action": "volume_up",
+        "value": "30%",
+        "volBefore": 5,
+        "volTarget": 10,
+        "volAfter": 10,
+        "volMax": 15,
+        "volumeFixed": false,
+        "turnId": 74
+      }
+    },
+    {
+      "ts": "2027-01-02T08:56:59.817Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:04.610Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 4791,
+        "wavBytes": 110636,
+        "peakRms": 4152,
+        "avgRms": 889,
+        "noiseFloor": 207,
+        "threshold": 620,
+        "speechHits": 24,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 2
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:04.618Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 75,
+        "provider": "groq-v3",
+        "remSec": 626
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:04.619Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 75,
+        "provider": "groq-turbo",
+        "remSec": 757
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:05.825Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "gemini-audio",
+        "latencyMs": 1205,
+        "audioLen": 147516,
+        "textLen": 20,
+        "textPreview": "zárd be a YouTube-on"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:05.827Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 20,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:05.831Z",
+      "tag": "local_handled",
+      "data": {
+        "turnId": 75,
         "rule": "close_youtube"
       }
     },
     {
-      "ts": "2027-01-02T08:09:11.296Z",
+      "ts": "2027-01-02T08:57:05.833Z",
       "tag": "yt_player_close",
       "data": {}
     },
     {
-      "ts": "2027-01-02T08:09:11.296Z",
+      "ts": "2027-01-02T08:57:05.834Z",
       "tag": "run_steps",
       "data": {
         "actions": [
@@ -543,294 +237,124 @@
       }
     },
     {
-      "ts": "2027-01-02T08:09:14.461Z",
+      "ts": "2027-01-02T08:57:09.140Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:09:19.293Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 4832,
-        "wavBytes": 51244,
-        "peakRms": 3933,
-        "avgRms": 467,
-        "noiseFloor": 436,
-        "threshold": 1156,
-        "speechHits": 6,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:19.790Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 15,
-        "provider": "groq-turbo",
-        "latencyMs": 493,
-        "audioLen": 68328,
-        "textLen": 24,
-        "textPreview": "lett feljebb a hangerőt."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:19.790Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 24,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:19.795Z",
-      "tag": "local_handled",
-      "data": {
-        "turnId": 15,
-        "rule": "volume_up",
-        "value": "30%"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:19.795Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "volume_up"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:19.808Z",
-      "tag": "action_exec",
-      "data": {
-        "action": "volume_up",
-        "value": "30%",
-        "volBefore": 1,
-        "volTarget": 6,
-        "volAfter": 6,
-        "volMax": 15,
-        "volumeFixed": false,
-        "turnId": 15
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:22.298Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:29.516Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 7216,
-        "wavBytes": 86060,
-        "peakRms": 4986,
-        "avgRms": 432,
-        "noiseFloor": 246,
-        "threshold": 652,
-        "speechHits": 11,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:30.034Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 16,
-        "provider": "groq-turbo",
-        "latencyMs": 514,
-        "audioLen": 114748,
-        "textLen": 26,
-        "textPreview": "Véd, felyebb, a hangar ut."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:30.035Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 26,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:30.646Z",
-      "tag": "brain_ok",
-      "data": {
-        "turnId": 16,
-        "provider": "groq",
-        "latencyMs": 604,
-        "groqCoolRemSec": 0,
-        "hasImage": false,
-        "replyPreview": "Mi a helyzet? Mit szeretnél ezzel kapcsolatban?"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:35.385Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:37.659Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 2274,
-        "wavBytes": 65580,
-        "peakRms": 5329,
-        "avgRms": 1202,
-        "noiseFloor": 229,
-        "threshold": 620,
-        "speechHits": 12,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:38.228Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 17,
-        "provider": "groq-turbo",
-        "latencyMs": 563,
-        "audioLen": 87440,
-        "textLen": 12,
-        "textPreview": "Hangerő fel!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:38.229Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 12,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:38.232Z",
-      "tag": "local_handled",
-      "data": {
-        "turnId": 17,
-        "rule": "volume_up",
-        "value": "30%"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:38.234Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "volume_up"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:38.256Z",
-      "tag": "action_exec",
-      "data": {
-        "action": "volume_up",
-        "value": "30%",
-        "volBefore": 1,
-        "volTarget": 6,
-        "volAfter": 6,
-        "volMax": 15,
-        "volumeFixed": false,
-        "turnId": 17
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:40.798Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:09:46.908Z",
+      "ts": "2027-01-02T08:57:15.244Z",
       "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 17,
+        "turnId": 75,
         "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:09:48.043Z",
+      "ts": "2027-01-02T08:57:16.360Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:09:54.543Z",
-      "tag": "pcm_capture",
+      "ts": "2027-01-02T08:57:22.466Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "durationMs": 6498,
-        "wavBytes": 102444,
-        "peakRms": 3113,
-        "avgRms": 481,
-        "noiseFloor": 159,
-        "threshold": 620,
-        "speechHits": 21,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 1
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:09:55.052Z",
-      "tag": "stt_ok",
+      "ts": "2027-01-02T08:57:23.584Z",
+      "tag": "rec_started",
       "data": {
-        "turnId": 18,
-        "provider": "groq-turbo",
-        "latencyMs": 504,
-        "audioLen": 136592,
-        "textLen": 32,
-        "textPreview": "Rakd be Manoel Dada című számát."
+        "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:09:55.054Z",
+      "ts": "2027-01-02T08:57:29.695Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:30.820Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:36.924Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:38.041Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:44.150Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:45.273Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:48.931Z",
       "tag": "cmd_sent",
       "data": {
-        "length": 32,
+        "length": 54,
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-02T08:09:55.320Z",
-      "tag": "brain_ok",
+      "ts": "2027-01-02T08:57:51.387Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 18,
-        "provider": "groq",
-        "latencyMs": 261,
-        "groqCoolRemSec": 0,
-        "hasImage": false,
-        "replyPreview": "Oké, beindítom a Manoel Dada című számot. [STEPS: [{\"action\""
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:09:55.323Z",
+      "ts": "2027-01-02T08:57:52.515Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:52.518Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 3585,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "[STEPS: [{\"action\":\"play_youtube\",\"query\":\"Edda a kör\"}]]"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:57:52.519Z",
       "tag": "run_steps",
       "data": {
         "actions": [
@@ -841,98 +365,404 @@
       }
     },
     {
-      "ts": "2027-01-02T08:09:55.753Z",
+      "ts": "2027-01-02T08:57:52.935Z",
       "tag": "yt_player_open",
       "data": {
-        "turnId": 18,
+        "turnId": 75,
         "found": true,
-        "query": "Manoel Dada",
+        "query": "Edda a kör",
         "retriedQuery": "",
         "resultCount": 3,
-        "videoId": "BLhZUTO3wJE",
-        "pickedTitle": "Manuel x Azahriah - Dada (Official Music Video)",
+        "videoId": "dkV3DLCQnMw",
+        "pickedTitle": "A kör",
         "fullscreen": false,
         "proxy": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:00.258Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:06.370Z",
+      "ts": "2027-01-02T08:57:58.624Z",
       "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 18,
+        "turnId": 75,
         "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:07.504Z",
+      "ts": "2027-01-02T08:57:59.739Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:13.621Z",
+      "ts": "2027-01-02T08:58:05.847Z",
       "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 18,
+        "turnId": 75,
         "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:14.759Z",
+      "ts": "2027-01-02T08:58:06.964Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:20.055Z",
-      "tag": "pcm_capture",
+      "ts": "2027-01-02T08:58:08.898Z",
+      "tag": "cmd_sent",
       "data": {
-        "durationMs": 5295,
-        "wavBytes": 118828,
-        "peakRms": 6251,
-        "avgRms": 1059,
-        "noiseFloor": 136,
-        "threshold": 620,
-        "speechHits": 23,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 3
+        "length": 28,
+        "hasImage": false
       }
     },
     {
-      "ts": "2027-01-02T08:10:20.697Z",
-      "tag": "stt_ok",
+      "ts": "2027-01-02T08:58:08.901Z",
+      "tag": "local_handled",
       "data": {
-        "turnId": 19,
-        "provider": "groq-turbo",
-        "latencyMs": 634,
-        "audioLen": 158440,
-        "textLen": 27,
-        "textPreview": "Haló! Nagyítsd ki a videót!"
+        "turnId": 75,
+        "rule": "volume_up",
+        "value": "30%"
       }
     },
     {
-      "ts": "2027-01-02T08:10:20.698Z",
-      "tag": "route_decision",
+      "ts": "2027-01-02T08:58:08.901Z",
+      "tag": "run_steps",
       "data": {
-        "turnId": 19,
-        "path": "direct_player",
-        "textPreview": "Haló! Nagyítsd ki a videót!"
+        "actions": [
+          "volume_up"
+        ],
+        "nativeCount": 1,
+        "nativePresent": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:20.699Z",
+      "ts": "2027-01-02T08:58:08.913Z",
+      "tag": "action_exec",
+      "data": {
+        "action": "volume_up",
+        "value": "30%",
+        "volBefore": 2,
+        "volTarget": 7,
+        "volAfter": 7,
+        "volMax": 15,
+        "volumeFixed": false,
+        "turnId": 75
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:13.071Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:14.195Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:20.306Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:21.431Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:27.540Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:28.676Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:31.974Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 43,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:32.322Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 345,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "[STEPS: [{\"action\":\"play_youtube\",\"query\":\"Edda Középső út\"}"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:32.323Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "play_youtube"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:32.627Z",
+      "tag": "yt_player_open",
+      "data": {
+        "turnId": 75,
+        "found": true,
+        "query": "Edda Középső út",
+        "retriedQuery": "",
+        "resultCount": 3,
+        "videoId": "Ww2LX-IdB_s",
+        "pickedTitle": "Edda:A kor kozepen",
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:34.789Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:35.910Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:42.032Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:43.162Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:49.268Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:50.401Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:56.511Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:58:57.635Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:03.649Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 31,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:03.743Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:04.024Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 371,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "[STEPS: [{\"action\":\"play_youtube\",\"query\":\"Edda\"}]]"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:04.028Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "play_youtube"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:04.397Z",
+      "tag": "yt_player_open",
+      "data": {
+        "turnId": 75,
+        "found": true,
+        "query": "Edda",
+        "retriedQuery": "",
+        "resultCount": 3,
+        "videoId": "XRqp3ZDFBfw",
+        "pickedTitle": "EDDA Művek - Aréna 2026",
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:05.874Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:11.991Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:13.117Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:15.221Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 17,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:15.556Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 332,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "[STEPS: [{\"action\":\"youtube_minimize\"}]]"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:15.557Z",
+      "tag": "yt_player_resize",
+      "data": {
+        "fullscreen": false
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:15.557Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "youtube_minimize"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:19.224Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:20.347Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:26.453Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:27.574Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:33.685Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:34.808Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:35.753Z",
       "tag": "cmd_sent",
       "data": {
         "length": 27,
@@ -940,255 +770,392 @@
       }
     },
     {
-      "ts": "2027-01-02T08:10:20.701Z",
-      "tag": "local_handled",
+      "ts": "2027-01-02T08:59:36.174Z",
+      "tag": "brain_ok",
       "data": {
-        "turnId": 19,
-        "rule": "youtube_fullscreen"
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 418,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Na, akkor jöjjön egy régi kedvenc: Kispál és a Borz – Búcsú."
       }
     },
     {
-      "ts": "2027-01-02T08:10:20.702Z",
-      "tag": "yt_player_resize",
-      "data": {
-        "fullscreen": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:20.703Z",
+      "ts": "2027-01-02T08:59:36.176Z",
       "tag": "run_steps",
       "data": {
         "actions": [
-          "youtube_fullscreen"
+          "play_youtube"
         ],
         "nativeCount": 0,
         "nativePresent": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:23.909Z",
+      "ts": "2027-01-02T08:59:36.468Z",
+      "tag": "yt_player_open",
+      "data": {
+        "turnId": 75,
+        "found": true,
+        "query": "Kispál és a Borz Búcsú",
+        "retriedQuery": "",
+        "resultCount": 3,
+        "videoId": "-SFuWVNWEGo",
+        "pickedTitle": "Kispál és a Borz - Hang és fény [Napozz Holddal - 2010]",
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:40.920Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T08:59:42.046Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:31.254Z",
-      "tag": "pcm_capture",
+      "ts": "2027-01-02T08:59:48.152Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "durationMs": 7344,
-        "wavBytes": 88108,
-        "peakRms": 5235,
-        "avgRms": 587,
-        "noiseFloor": 260,
-        "threshold": 688,
-        "speechHits": 17,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 3
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:31.786Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 20,
-        "provider": "groq-turbo",
-        "latencyMs": 525,
-        "audioLen": 117480,
-        "textLen": 24,
-        "textPreview": "Vedd feljebb a hangerőt."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:31.787Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 20,
-        "path": "direct_player",
-        "textPreview": "Vedd feljebb a hangerőt."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:31.788Z",
+      "ts": "2027-01-02T08:59:48.312Z",
       "tag": "cmd_sent",
       "data": {
-        "length": 24,
+        "length": 16,
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-02T08:10:31.791Z",
-      "tag": "local_handled",
+      "ts": "2027-01-02T08:59:48.671Z",
+      "tag": "brain_ok",
       "data": {
-        "turnId": 20,
-        "rule": "volume_up",
-        "value": "30%"
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 357,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Hát persze, a Kispál‑Borz cuccai mindig jók, meló után megny"
       }
     },
     {
-      "ts": "2027-01-02T08:10:31.792Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "volume_up"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:31.812Z",
-      "tag": "action_exec",
-      "data": {
-        "action": "volume_up",
-        "value": "30%",
-        "volBefore": 3,
-        "volTarget": 8,
-        "volAfter": 8,
-        "volMax": 15,
-        "volumeFixed": false,
-        "turnId": 20
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:34.325Z",
+      "ts": "2027-01-02T08:59:55.358Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:39.170Z",
-      "tag": "pcm_capture",
+      "ts": "2027-01-02T09:00:01.466Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "durationMs": 4845,
-        "wavBytes": 90156,
-        "peakRms": 6742,
-        "avgRms": 1565,
-        "noiseFloor": 469,
-        "threshold": 1242,
-        "speechHits": 20,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 8
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:39.775Z",
-      "tag": "stt_ok",
+      "ts": "2027-01-02T09:00:02.591Z",
+      "tag": "rec_started",
       "data": {
-        "turnId": 21,
-        "provider": "groq-turbo",
-        "latencyMs": 601,
-        "audioLen": 120208,
-        "textLen": 29,
-        "textPreview": "Vedd fel a hangerőt teljesen."
+        "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:39.777Z",
-      "tag": "route_decision",
+      "ts": "2027-01-02T09:00:08.698Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 21,
-        "path": "direct_player",
-        "textPreview": "Vedd fel a hangerőt teljesen."
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:39.778Z",
+      "ts": "2027-01-02T09:00:09.831Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:09.939Z",
       "tag": "cmd_sent",
       "data": {
-        "length": 29,
+        "length": 18,
         "hasImage": false
       }
     },
     {
-      "ts": "2027-01-02T08:10:39.780Z",
-      "tag": "local_handled",
+      "ts": "2027-01-02T09:00:10.386Z",
+      "tag": "brain_ok",
       "data": {
-        "turnId": 21,
-        "rule": "volume_up",
-        "value": "30%"
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 443,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Nem, ez a Kispál és a Borz eredeti felvétele, nem egy „mirro"
       }
     },
     {
-      "ts": "2027-01-02T08:10:39.781Z",
-      "tag": "run_steps",
+      "ts": "2027-01-02T09:00:15.944Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "actions": [
-          "volume_up"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:39.797Z",
-      "tag": "action_exec",
-      "data": {
-        "action": "volume_up",
-        "value": "30%",
-        "volBefore": 8,
-        "volTarget": 13,
-        "volAfter": 13,
-        "volMax": 15,
-        "volumeFixed": false,
-        "turnId": 21
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:42.318Z",
+      "ts": "2027-01-02T09:00:18.298Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:45.056Z",
-      "tag": "pcm_capture",
+      "ts": "2027-01-02T09:00:24.405Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "durationMs": 2737,
-        "wavBytes": 81964,
-        "peakRms": 11157,
-        "avgRms": 3328,
-        "noiseFloor": 767,
-        "threshold": 2034,
-        "speechHits": 19,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 13
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:45.540Z",
-      "tag": "stt_ok",
+      "ts": "2027-01-02T09:00:25.530Z",
+      "tag": "rec_started",
       "data": {
-        "turnId": 22,
-        "provider": "groq-turbo",
-        "latencyMs": 476,
-        "audioLen": 109288,
-        "textLen": 26,
-        "textPreview": "Vedd le a hangot teljesen!"
+        "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:45.542Z",
-      "tag": "route_decision",
+      "ts": "2027-01-02T09:00:31.652Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 22,
-        "path": "direct_player",
-        "textPreview": "Vedd le a hangot teljesen!"
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:45.543Z",
+      "ts": "2027-01-02T09:00:32.770Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:34.511Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 50,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:34.825Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 311,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Jöjjön a magyar reggaeton csatorna a YouTube‑ról. [STEPS: [{"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:34.827Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "play_youtube"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:35.251Z",
+      "tag": "yt_player_open",
+      "data": {
+        "turnId": 75,
+        "found": true,
+        "query": "magyar reggaeton csatorna",
+        "retriedQuery": "",
+        "resultCount": 3,
+        "videoId": "cVH_RpFwLL4",
+        "pickedTitle": "Két Haver Zenekar - Reggaeton Mix 🇭🇺🔥(Cover/feldolgozás)",
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:38.883Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:40.007Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:46.119Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:47.242Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:53.359Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:00:54.503Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:00.616Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:00.820Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 16,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:01.177Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 354,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Jó, ha ez nem nyomta, szólj, milyen hangulatú cuccra vagy kí"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:10.408Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:11.846Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 9,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:12.322Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 473,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Jöjjön a Béna zenéje! [STEPS: [{\"action\":\"play_youtube\",\"que"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:12.324Z",
+      "tag": "run_steps",
+      "data": {
+        "actions": [
+          "play_youtube"
+        ],
+        "nativeCount": 0,
+        "nativePresent": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:12.699Z",
+      "tag": "yt_player_open",
+      "data": {
+        "turnId": 75,
+        "found": true,
+        "query": "Béna",
+        "retriedQuery": "",
+        "resultCount": 3,
+        "videoId": "odS6g9BoPoE",
+        "pickedTitle": "Bena",
+        "fullscreen": false,
+        "proxy": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:16.518Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:17.643Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:23.752Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:24.876Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:30.829Z",
       "tag": "cmd_sent",
       "data": {
         "length": 26,
@@ -1196,87 +1163,114 @@
       }
     },
     {
-      "ts": "2027-01-02T08:10:45.546Z",
-      "tag": "local_handled",
+      "ts": "2027-01-02T09:01:30.980Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 22,
-        "rule": "volume_down",
-        "value": "30%"
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:45.547Z",
-      "tag": "run_steps",
+      "ts": "2027-01-02T09:01:31.107Z",
+      "tag": "brain_ok",
       "data": {
-        "actions": [
-          "volume_down"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 274,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Ez magyarul van. 😎"
       }
     },
     {
-      "ts": "2027-01-02T08:10:45.569Z",
-      "tag": "action_exec",
-      "data": {
-        "action": "volume_down",
-        "value": "30%",
-        "volBefore": 13,
-        "volTarget": 8,
-        "volAfter": 8,
-        "volMax": 15,
-        "volumeFixed": false,
-        "turnId": 22
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:48.052Z",
+      "ts": "2027-01-02T09:01:33.866Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:53.468Z",
-      "tag": "pcm_capture",
+      "ts": "2027-01-02T09:01:39.976Z",
+      "tag": "audio_empty_or_err",
       "data": {
-        "durationMs": 5416,
-        "wavBytes": 63532,
-        "peakRms": 8720,
-        "avgRms": 1075,
-        "noiseFloor": 631,
-        "threshold": 1673,
-        "speechHits": 11,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 8
+        "turnId": 75,
+        "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:10:54.028Z",
-      "tag": "stt_ok",
+      "ts": "2027-01-02T09:01:41.099Z",
+      "tag": "rec_started",
       "data": {
-        "turnId": 23,
-        "provider": "groq-turbo",
-        "latencyMs": 557,
-        "audioLen": 84712,
-        "textLen": 25,
-        "textPreview": "Vedd le a videót kicsire!"
+        "jarvisMode": true
       }
     },
     {
-      "ts": "2027-01-02T08:10:54.030Z",
-      "tag": "route_decision",
+      "ts": "2027-01-02T09:01:47.190Z",
+      "tag": "cmd_sent",
       "data": {
-        "turnId": 23,
-        "path": "direct_player",
-        "textPreview": "Vedd le a videót kicsire!"
+        "length": 23,
+        "hasImage": false
       }
     },
     {
-      "ts": "2027-01-02T08:10:54.030Z",
+      "ts": "2027-01-02T09:01:47.215Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:47.810Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 618,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Nem, ez magyarul van, csak a szöveg kicsit laza stílusú. 😎"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:53.368Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:01:59.479Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:00.607Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:06.711Z",
+      "tag": "audio_empty_or_err",
+      "data": {
+        "turnId": 75,
+        "err": "empty"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:07.833Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:08.912Z",
       "tag": "cmd_sent",
       "data": {
         "length": 25,
@@ -1284,305 +1278,107 @@
       }
     },
     {
-      "ts": "2027-01-02T08:10:54.032Z",
-      "tag": "local_handled",
+      "ts": "2027-01-02T09:02:09.310Z",
+      "tag": "brain_ok",
       "data": {
-        "turnId": 23,
-        "rule": "volume_down",
-        "value": "30%"
+        "turnId": 75,
+        "provider": "groq",
+        "latencyMs": 396,
+        "groqCoolRemSec": 0,
+        "hasImage": false,
+        "replyPreview": "Na, csak a szöveget szórakoztatóra húztam, de ha valami konk"
       }
     },
     {
-      "ts": "2027-01-02T08:10:54.033Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "volume_down"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:54.053Z",
-      "tag": "action_exec",
-      "data": {
-        "action": "volume_down",
-        "value": "30%",
-        "volBefore": 8,
-        "volTarget": 3,
-        "volAfter": 3,
-        "volMax": 15,
-        "volumeFixed": false,
-        "turnId": 23
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:56.525Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:10:59.570Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 3044,
-        "wavBytes": 65580,
-        "peakRms": 8331,
-        "avgRms": 1149,
-        "noiseFloor": 303,
-        "threshold": 803,
-        "speechHits": 11,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 3
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:00.003Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 24,
-        "provider": "groq-turbo",
-        "latencyMs": 427,
-        "audioLen": 87440,
-        "textLen": 19,
-        "textPreview": "Vídeo utkítjénítsd!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:00.003Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 24,
-        "path": "gated_music",
-        "textPreview": "Vídeo utkítjénítsd!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:01.232Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:07.350Z",
+      "ts": "2027-01-02T09:02:13.931Z",
       "tag": "audio_empty_or_err",
       "data": {
-        "turnId": 24,
+        "turnId": 75,
         "err": "empty"
       }
     },
     {
-      "ts": "2027-01-02T08:11:08.482Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:14.600Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 24,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:15.726Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:18.320Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 2593,
-        "wavBytes": 65580,
-        "peakRms": 6784,
-        "avgRms": 970,
-        "noiseFloor": 188,
-        "threshold": 620,
-        "speechHits": 12,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 3
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:18.816Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 25,
-        "provider": "groq-turbo",
-        "latencyMs": 493,
-        "audioLen": 87440,
-        "textLen": 16,
-        "textPreview": "Zárva Youtube-ot"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:18.817Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 25,
-        "path": "gated_music",
-        "textPreview": "Zárva Youtube-ot"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:20.055Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:26.175Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 25,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:27.312Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:29.974Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 2660,
-        "wavBytes": 47148,
-        "peakRms": 5268,
-        "avgRms": 508,
-        "noiseFloor": 271,
-        "threshold": 719,
-        "speechHits": 5,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 3
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:30.473Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 26,
-        "provider": "groq-turbo",
-        "latencyMs": 496,
-        "audioLen": 62864,
-        "textLen": 5,
-        "textPreview": "Roló!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:30.474Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 26,
-        "path": "gated_music",
-        "textPreview": "Roló!"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:31.706Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:34.821Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 3113,
-        "wavBytes": 67628,
-        "peakRms": 7262,
-        "avgRms": 1008,
-        "noiseFloor": 229,
-        "threshold": 620,
-        "speechHits": 11,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 3
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:35.308Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 27,
-        "provider": "groq-turbo",
-        "latencyMs": 485,
-        "audioLen": 90172,
-        "textLen": 21,
-        "textPreview": "Zárt be a Youtube-ot."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:35.309Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 27,
-        "path": "direct_player",
-        "textPreview": "Zárt be a Youtube-ot."
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:35.309Z",
-      "tag": "cmd_sent",
-      "data": {
-        "length": 21,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:35.311Z",
-      "tag": "local_handled",
-      "data": {
-        "turnId": 27,
-        "rule": "close_youtube"
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:35.319Z",
+      "ts": "2027-01-02T09:02:15.055Z",
       "tag": "yt_player_close",
       "data": {}
     },
     {
-      "ts": "2027-01-02T08:11:35.319Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "close_youtube"
-        ],
-        "nativeCount": 1,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-02T08:11:38.481Z",
+      "ts": "2027-01-02T09:02:17.411Z",
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:22.886Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 5474,
+        "wavBytes": 45100,
+        "peakRms": 4425,
+        "avgRms": 398,
+        "noiseFloor": 628,
+        "threshold": 1663,
+        "speechHits": 4,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 7
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:22.888Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 76,
+        "provider": "groq-v3",
+        "remSec": 307
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:22.888Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 76,
+        "provider": "groq-turbo",
+        "remSec": 439
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:24.094Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 76,
+        "provider": "gemini-audio",
+        "latencyMs": 1205,
+        "audioLen": 60136,
+        "textLen": 14,
+        "textPreview": "állandó mód ki"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:24.096Z",
+      "tag": "cmd_sent",
+      "data": {
+        "length": 14,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:24.099Z",
+      "tag": "local_handled",
+      "data": {
+        "rule": "jarvis_off"
+      }
+    },
+    {
+      "ts": "2027-01-02T09:02:24.100Z",
+      "tag": "jarvis_set",
+      "data": {
+        "enabled": false,
+        "nativeMethodPresent": true,
+        "groqKeySet": true
       }
     }
   ]
