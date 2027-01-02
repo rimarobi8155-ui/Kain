@@ -777,7 +777,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     notifyJs("if(window.onCalibResult) window.onCalibResult({ok:false,error:'Nincs mikrofon engedély.'});")
                     return@runOnUiThread
                 }
-                val durClamped = durationMs.coerceIn(1500L, 4500L)
+                val durClamped = durationMs.coerceIn(1500L, 8000L)
                 if (isRecording) {
                     isRecording = false
                     handler.removeCallbacks(jarvisRestartRunnable)
