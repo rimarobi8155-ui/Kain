@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "appVersion": "2.0.27",
   "branch": "Clean-base",
-  "generatedAt": "2027-01-02T16:45:22.003Z",
+  "generatedAt": "2027-01-02T16:45:33.322Z",
   "snapshot": {
     "appVersion": "2.0.27",
-    "capturedAt": "2027-01-02T16:45:22.004Z",
+    "capturedAt": "2027-01-02T16:45:33.323Z",
     "userAgent": "Mozilla/5.0 (Linux; Android 17; TB321FU Build/CQ2A.260712.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Safari/537.36",
     "screen": "1024x640",
     "localStorageOk": true,
@@ -25,7 +25,7 @@
       "setJarvisMode": true,
       "openExternalYouTube": true,
       "ytEmbedProxy": true,
-      "wakeServiceRunning": true,
+      "wakeServiceRunning": false,
       "kainAndroidBridge": true,
       "accessibilityConnected": true,
       "evolverLoaded": true,
@@ -34,64 +34,16 @@
       "evolverExecute": true
     },
     "state": {
-      "jarvisMode": true,
-      "isRecording": true,
+      "jarvisMode": false,
+      "isRecording": false,
       "playerOpen": false,
       "playerFullscreen": false,
       "workBranch": "Clean-base",
       "notesCount": 3,
-      "chatMessagesCount": 25
+      "chatMessagesCount": 26
     }
   },
   "events": [
-    {
-      "ts": "2027-01-02T16:41:17.006Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "set_jarvis_mode"
-        ],
-        "nativeCount": 0,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:22.360Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:27.838Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 5476,
-        "wavBytes": 151596,
-        "peakRms": 6335,
-        "avgRms": 1558,
-        "noiseFloor": 209,
-        "threshold": 471,
-        "speechHits": 45,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 7
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:28.369Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 3,
-        "provider": "groq-v3",
-        "latencyMs": 524,
-        "audioLen": 202128,
-        "textLen": 48,
-        "textPreview": "Indítsd el Manuel Dada című számát a Youtube-on!"
-      }
-    },
     {
       "ts": "2027-01-02T16:41:28.374Z",
       "tag": "cmd_sent",
@@ -1632,6 +1584,51 @@
       "tag": "rec_started",
       "data": {
         "jarvisMode": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:31.391Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 12072,
+        "wavBytes": 215084,
+        "peakRms": 2249,
+        "avgRms": 521,
+        "noiseFloor": 153,
+        "threshold": 344,
+        "speechHits": 84,
+        "stopReason": "max",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:31.397Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 20,
+        "provider": "groq-v3",
+        "remSec": 646
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:31.398Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 20,
+        "provider": "groq-turbo",
+        "remSec": 682
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:31.995Z",
+      "tag": "jarvis_set",
+      "data": {
+        "enabled": false,
+        "nativeMethodPresent": true,
+        "groqKeySet": true
       }
     }
   ]
