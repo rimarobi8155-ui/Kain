@@ -96,6 +96,14 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var jarvisMode = false
     @Volatile private var duckActive = false
     @Volatile private var duckPrevVol = -1
+    @Volatile private var activeProfile = "internal"
+    @Volatile private var cfgBaseSpeechRms = PCM_BASE_SPEECH_RMS
+    @Volatile private var cfgNoiseMult = 2.65f
+    @Volatile private var cfgMinSpeechHits = MIN_SPEECH_HITS
+    @Volatile private var cfgSilenceCutMs = SILENCE_CUT_MS
+    @Volatile private var cfgDuckTargetStep = -1
+    @Volatile private var cfgBtSettleMs = 280L
+    @Volatile private var calibActive = false
     private var activityVisible = false
     private var activityDestroyed = false
     private var pendingRecordAfterPermission = false
@@ -568,6 +576,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val prev = if (duckPrevVol >= 0) duckPrevVol else curVol
         val duckTarget = if (prev <= 1) {
             prev
+        } else if (cfgDuckTargetStep >= 0) {
+            cfgDuckTargetStep.coerceIn(0, prev - 1)
         } else {
             ((maxVol * 0.10).roundToInt()).coerceAtLeast(1).coerceAtMost(prev - 1)
         }
@@ -594,7 +604,16 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             }
             val after = am.getStreamVolume(AudioManager.STREAM_MUSIC)
             val safeReason = reason.replace("'", "").replace("\n", " ")
-            notifyJs("if(window.onDuckDiag) window.onDuckDiag({phase:'restore',reason:'$safeReason',volBefore:$cur,volRestored:$after,volMax:$maxVol});")
+            notifyJs("if(window.onDuckDiag) window.onDuckDiag({phase:'restore',reason:'$safeReason',volBefore:$cur,volRestored:$after,volMax:$maxVol,profile:'$activeProfile'});")
+            handler.postDelayed({
+                if (!activityDestroyed) {
+                    val verifyAm = getSystemService(AUDIO_SERVICE) as AudioManager
+                    val verifyVol = verifyAm.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    if (verifyVol != after) {
+                        notifyJs("if(window.onDuckDiag) window.onDuckDiag({phase:'restore_drift',reason:'$safeReason',expected:$after,actual:$verifyVol,profile:'$activeProfile'});")
+                    }
+                }
+            }, 350L)
         }
     }
 
@@ -717,6 +736,125 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun isMusicDucked(): Boolean = duckActive
+
+        @JavascriptInterface
+        fun getActiveAudioProfile(): String = activeProfile
+
+        @JavascriptInterface
+        fun setAudioProfileConfig(json: String) {
+            runOnUiThread {
+                try {
+                    val obj = org.json.JSONObject(json)
+                    val prof = if (obj.optString("profile", "internal") == "bluetooth") "bluetooth" else "internal"
+                    activeProfile = prof
+                    if (prof == "internal") {
+                        cfgBaseSpeechRms = PCM_BASE_SPEECH_RMS
+                        cfgNoiseMult = 2.65f
+                        cfgMinSpeechHits = MIN_SPEECH_HITS
+                        cfgSilenceCutMs = SILENCE_CUT_MS
+                        cfgDuckTargetStep = -1
+                        cfgBtSettleMs = 280L
+                    } else {
+                        cfgBaseSpeechRms = obj.optDouble("baseSpeechRms", 320.0).toFloat().coerceIn(180f, 1400f)
+                        cfgNoiseMult = obj.optDouble("noiseMult", 2.25).toFloat().coerceIn(1.6f, 3.5f)
+                        cfgMinSpeechHits = obj.optInt("minSpeechHits", 2).coerceIn(2, 6)
+                        cfgSilenceCutMs = obj.optLong("silenceCutMs", 850L).coerceIn(500L, 1600L)
+                        cfgDuckTargetStep = obj.optInt("duckTargetStep", 1).coerceIn(-1, 4)
+                        cfgBtSettleMs = obj.optLong("settleMs", 380L).coerceIn(250L, 1200L)
+                    }
+                    val rmsInt = cfgBaseSpeechRms.roundToInt()
+                    notifyJs("if(window.onProfileDiag) window.onProfileDiag({profile:'$activeProfile',baseSpeechRms:$rmsInt,minSpeechHits:$cfgMinSpeechHits,silenceCutMs:$cfgSilenceCutMs,duckTargetStep:$cfgDuckTargetStep,settleMs:$cfgBtSettleMs});")
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun measureMicRms(durationMs: Long) {
+            runOnUiThread {
+                if (activityDestroyed || calibActive) return@runOnUiThread
+                if (!hasRecordPermission()) {
+                    notifyJs("if(window.onCalibResult) window.onCalibResult({ok:false,error:'Nincs mikrofon engedély.'});")
+                    return@runOnUiThread
+                }
+                val durClamped = durationMs.coerceIn(1500L, 4500L)
+                if (isRecording) {
+                    isRecording = false
+                    handler.removeCallbacks(jarvisRestartRunnable)
+                    handler.removeCallbacks(silenceCheckRunnable)
+                    stopRecorderSafely()
+                }
+                calibActive = true
+                Thread {
+                    val minBuf = AudioRecord.getMinBufferSize(PCM_SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                    if (minBuf <= 0) {
+                        calibActive = false
+                        notifyJs("if(window.onCalibResult) window.onCalibResult({ok:false,error:'AudioRecord init hiba.'});")
+                        return@Thread
+                    }
+                    val rec = createConfiguredAudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, minBuf)
+                        ?: createConfiguredAudioRecord(MediaRecorder.AudioSource.MIC, minBuf)
+                    if (rec == null) {
+                        calibActive = false
+                        notifyJs("if(window.onCalibResult) window.onCalibResult({ok:false,error:'Mikrofon nem érhető el.'});")
+                        return@Thread
+                    }
+                    var aecOn = false
+                    try {
+                        if (AcousticEchoCanceler.isAvailable()) {
+                            echoCanceler = AcousticEchoCanceler.create(rec.audioSessionId)?.apply { enabled = true }
+                            aecOn = echoCanceler?.enabled == true
+                        }
+                    } catch (_: Exception) {}
+                    val buf = ShortArray(PCM_FRAME_SAMPLES)
+                    val rmsList = ArrayList<Float>()
+                    var peak = 0f
+                    var sum = 0.0
+                    var hpfPrevIn = 0f
+                    var hpfPrevOut = 0f
+                    val start = System.currentTimeMillis()
+                    try {
+                        rec.startRecording()
+                        while (calibActive && !activityDestroyed && System.currentTimeMillis() - start < durClamped) {
+                            val n = rec.read(buf, 0, buf.size)
+                            if (n <= 0) continue
+                            var sq = 0.0
+                            for (i in 0 until n) {
+                                val raw = buf[i].toFloat()
+                                val hp = PCM_HPF_ALPHA * (hpfPrevOut + raw - hpfPrevIn)
+                                hpfPrevIn = raw
+                                hpfPrevOut = hp
+                                sq += (hp * hp).toDouble()
+                            }
+                            val rms = sqrt(sq / n.toDouble()).toFloat()
+                            rmsList.add(rms)
+                            sum += rms.toDouble()
+                            if (rms > peak) peak = rms
+                        }
+                    } catch (_: Exception) {
+                    } finally {
+                        try { rec.stop() } catch (_: Exception) {}
+                        try { rec.release() } catch (_: Exception) {}
+                        releaseAudioEffects()
+                        calibActive = false
+                    }
+                    val count = rmsList.size
+                    val avg = if (count > 0) (sum / count).roundToInt() else 0
+                    val sorted = rmsList.sorted()
+                    val p25 = if (count > 0) sorted[(count * 0.25).toInt().coerceIn(0, count - 1)].roundToInt() else 0
+                    val p90 = if (count > 0) sorted[(count * 0.90).toInt().coerceIn(0, count - 1)].roundToInt() else 0
+                    val peakInt = peak.roundToInt()
+                    handler.post {
+                        notifyJs("if(window.onCalibResult) window.onCalibResult({ok:true,frames:$count,avgRms:$avg,p25Rms:$p25,p90Rms:$p90,peakRms:$peakInt,aecActive:$aecOn});")
+                        if (canContinueJarvis() && !isRecording && !ttsSpeaking) scheduleJarvisListen(450L)
+                    }
+                }.apply {
+                    name = "KainMicCalib"
+                    isDaemon = true
+                    start()
+                }
+            }
+        }
 
         @JavascriptInterface
         fun holdJarvisListen(delayMs: Long) {
@@ -975,7 +1113,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             val out = ByteArrayOutputStream()
             var hpfPrevIn = 0f
             var hpfPrevOut = 0f
-            var noiseFloor = 220f
+            val usedProfile = activeProfile
+            val baseSpeechRms = cfgBaseSpeechRms
+            val noiseMultCfg = cfgNoiseMult
+            val minSpeechHitsCfg = cfgMinSpeechHits
+            val silenceCutMsCfg = cfgSilenceCutMs
+            var noiseFloor = minOf(220f, baseSpeechRms * 0.45f)
             var localHasSpoken = false
             var localSpeechHits = 0
             var localSilenceStart = 0L
@@ -984,7 +1127,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             var sumRms = 0.0
             var frameCount = 0
             var maxSpeechHits = 0
-            var lastThreshold = PCM_BASE_SPEECH_RMS
+            var lastThreshold = baseSpeechRms
             var stopReason = "abort"
             val aecActive = echoCanceler != null
 
@@ -1021,7 +1164,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         noiseFloor = noiseFloor * 0.92f + rms * 0.08f
                     }
 
-                    val speechThreshold = max(PCM_BASE_SPEECH_RMS, noiseFloor * 2.65f)
+                    val speechThreshold = max(baseSpeechRms, noiseFloor * noiseMultCfg)
                     lastThreshold = speechThreshold
                     if (rms > peakRms) peakRms = rms
                     sumRms += rms.toDouble()
@@ -1038,7 +1181,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     if (isVoiceFrame) {
                         localSpeechHits++
                         if (localSpeechHits > maxSpeechHits) maxSpeechHits = localSpeechHits
-                        if (localSpeechHits >= MIN_SPEECH_HITS) {
+                        if (localSpeechHits >= minSpeechHitsCfg) {
                             if (!localHasSpoken) {
                                 localHasSpoken = true
                                 while (preRoll.isNotEmpty()) {
@@ -1056,7 +1199,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         if (!isVoiceFrame) {
                             if (localSilenceStart == 0L) {
                                 localSilenceStart = now
-                            } else if (now - localSilenceStart >= SILENCE_CUT_MS) {
+                            } else if (now - localSilenceStart >= silenceCutMsCfg) {
                                 stopReason = "silence"
                                 break
                             }
@@ -1108,7 +1251,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         val wavBytes = encodeWavBytes(pcmBytes)
                         val wavSize = wavBytes.size
                         val base64 = Base64.encodeToString(wavBytes, Base64.NO_WRAP)
-                        notifyJs("if(window.onPcmCaptureDiag) window.onPcmCaptureDiag({durationMs:$durMs,wavBytes:$wavSize,peakRms:$peakInt,avgRms:$avgRms,noiseFloor:$floorInt,threshold:$thrInt,speechHits:$maxSpeechHits,stopReason:'$finalStop',source:'$usedSource',aecActive:$aecActive,hasSpoken:$localHasSpoken,volNow:$volNow,volMax:$volMax,ducked:$duckActive,duckPrevVol:$duckPrevVol});")
+                        notifyJs("if(window.onPcmCaptureDiag) window.onPcmCaptureDiag({durationMs:$durMs,wavBytes:$wavSize,peakRms:$peakInt,avgRms:$avgRms,noiseFloor:$floorInt,threshold:$thrInt,speechHits:$maxSpeechHits,stopReason:'$finalStop',source:'$usedSource',aecActive:$aecActive,hasSpoken:$localHasSpoken,volNow:$volNow,volMax:$volMax,ducked:$duckActive,duckPrevVol:$duckPrevVol,profile:'$usedProfile'});")
                         notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded('$base64'); }")
                         if (canContinueJarvis()) {
                             scheduleJarvisListen(JARVIS_AFTER_SEND_MS)
@@ -1157,6 +1300,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         activityDestroyed = true
         activityVisible = false
         KainWakeService.onStopRequested = null
+        calibActive = false
         restoreMusicInternal("destroy")
         stopWakeService()
         handler.removeCallbacksAndMessages(null)
