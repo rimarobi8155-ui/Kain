@@ -363,15 +363,25 @@
     async createCleanClone() {
       var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
       if (!ghToken) return say('Add meg a GitHub tokent a Modulok fülön!');
-      say('Tiszta műhely-ág (Clean-base) szinkronizálása...');
+      say('Clean-base műhely-ág ellenőrzése...');
       try {
+        var existingRes = await fetch(REPO_API + '/git/ref/heads/Clean-base?t=' + Date.now(), {
+          headers: { Authorization: 'Bearer ' + ghToken, Accept: 'application/vnd.github.v3+json' }
+        });
+        if (existingRes.ok) {
+          localStorage.setItem('kain_work_branch', SAFE_WRITE_BRANCH);
+          diagLog('evolver_clone_blocked_exists', { branch: SAFE_WRITE_BRANCH });
+          return say('A Clean-base ág már létezik, ezért biztonsági okokból nem írom felül a main ágról. A fejlesztéseid érintetlenek.');
+        }
+        if (existingRes.status !== 404) {
+          throw new Error('Nem sikerült ellenőrizni a Clean-base ágat (' + existingRes.status + ').');
+        }
         var refRes = await fetch(REPO_API + '/git/ref/heads/main?t=' + Date.now(), {
           headers: { Authorization: 'Bearer ' + ghToken, Accept: 'application/vnd.github.v3+json' }
         });
         if (!refRes.ok) throw new Error('Nem sikerült elérni a main ágat.');
         var refData = await refRes.json();
         var mainSha = refData.object.sha;
-
         var createRes = await fetch(REPO_API + '/git/refs', {
           method: 'POST',
           headers: {
@@ -381,28 +391,18 @@
           },
           body: JSON.stringify({ ref: 'refs/heads/Clean-base', sha: mainSha })
         });
-        if (!createRes.ok) {
-          var patchRes = await fetch(REPO_API + '/git/refs/heads/Clean-base', {
-            method: 'PATCH',
-            headers: {
-              Authorization: 'Bearer ' + ghToken,
-              'Content-Type': 'application/json',
-              Accept: 'application/vnd.github.v3+json'
-            },
-            body: JSON.stringify({ sha: mainSha, force: true })
-          });
-          if (!patchRes.ok) throw new Error('Nem sikerült frissíteni a Clean-base ágat.');
-        }
+        if (!createRes.ok) throw new Error('Nem sikerült létrehozni a Clean-base ágat.');
         localStorage.setItem('kain_work_branch', SAFE_WRITE_BRANCH);
         diagLog('evolver_clone_ok', { branch: SAFE_WRITE_BRANCH });
-        say('Kész! A Clean-base munkaág szinkronizálva. A main ág érintetlen.');
+        say('Kész! Létrejött az új Clean-base munkaág. A main ág érintetlen.');
       } catch (e) {
         diagLog('evolver_clone_err', { msg: e.message });
         say('Másolat hiba: ' + e.message);
       }
     },
 
-    async promoteCloneToMain() {
+    async promoteCloneToMain(confirmed) {
+      if (confirmed !== true) return say('Biztonsági okból a main ág frissítése csak kézi megerősítéssel engedélyezett.');
       var ghToken = (localStorage.getItem('kain_gh_token') || '').trim();
       if (!ghToken) return say('Add meg a GitHub tokent a Modulok fülön!');
       say('Clean-base ág élesítése (main)...');
@@ -628,8 +628,6 @@
 
   window.selfImprove = function(goal) {
     var g = String(goal || '').toLowerCase().trim();
-    if (g.indexOf('másolat') !== -1 || g.indexOf('klón készít') !== -1) return window.KainEvolver.createCleanClone();
-    if (g.indexOf('élesre') !== -1 || g.indexOf('klónozd át') !== -1) return window.KainEvolver.promoteCloneToMain();
     if (window.KainEvolver.pendingGoal) {
       if (/\b(igen|indítsd|indítsa|jóváhagy|mehet)\b/.test(g)) return window.KainEvolver.execute(window.KainEvolver.pendingGoal, true);
       if (/\b(nem|mégse|töröld|állj)\b/.test(g)) { window.KainEvolver.pendingGoal = null; return say('Elvetve.'); }
