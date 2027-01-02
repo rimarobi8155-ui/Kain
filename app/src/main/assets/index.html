@@ -87,6 +87,30 @@
   .list-item { padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .list-item:last-child { border-bottom: none; }
   .del-btn { background: transparent; border: 1px solid var(--border); color: var(--danger); border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+  .calib-wizard { display: none; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .calib-wizard.open { display: block; }
+  .calib-diagram { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px; margin-bottom: 10px; }
+  .calib-diagram svg { width: 100%; height: auto; display: block; }
+  .calib-step { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .calib-step.active { border-color: rgba(56,189,248,0.65); }
+  .calib-step.ok { border-color: rgba(52,211,153,0.55); }
+  .calib-step.warn { border-color: rgba(251,191,36,0.6); }
+  .calib-step-head { display: flex; align-items: center; gap: 8px; }
+  .calib-badge { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+  .calib-badge.ok { background: rgba(52,211,153,0.16); border-color: #34D399; color: #34D399; }
+  .calib-badge.warn { background: rgba(251,191,36,0.16); border-color: #FBBF24; color: #FBBF24; }
+  .calib-badge.active { background: rgba(56,189,248,0.16); border-color: var(--primary); color: var(--primary); }
+  .calib-step-title { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); }
+  .calib-help-btn { background: var(--surface); border: 1px solid var(--border); color: var(--primary); border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+  .calib-help-box { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 9px; background: var(--surface); border-left: 3px solid var(--primary); font-size: 11.5px; color: var(--text-soft); line-height: 1.45; }
+  .calib-help-box.open { display: block; }
+  .calib-msg { margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .calib-msg.ok { color: #34D399; }
+  .calib-msg.warn { color: #FBBF24; }
+  .calib-msg.run { color: var(--primary); font-weight: 600; }
+  .calib-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .calib-save-box { display: none; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.45); border-radius: 12px; padding: 10px; margin-top: 8px; }
+  .calib-save-box.open { display: block; }
   @media (min-width: 900px) {
     .main { flex-direction: row; }
     .face-stage { width: 40%; border-bottom: none; border-right: 1px solid var(--border); justify-content: center; }
@@ -118,7 +142,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.24</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.25</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -220,14 +244,103 @@
           </div>
           <div class="card-sub" id="audioProfileInfo" style="margin-top:6px;color:var(--primary)">Profil betöltése...</div>
           <div class="grid-2" style="margin-top:8px">
-            <button class="vbtn on" id="btCalibBtn" onclick="startBtCalibration()">BT kalibrálás (3 lépés)</button>
+            <button class="vbtn on" id="btCalibBtn" onclick="toggleBtCalibWizard()">BT kalibrálás (3 lépés)</button>
             <button class="vbtn" onclick="testBtDuckOnce()">BT halkítás teszt</button>
           </div>
           <div class="card-sub" id="btCalibStatus" style="margin-top:6px">Csak a Bluetooth profilt módosítja.</div>
+          <div class="calib-wizard" id="btCalibWizard">
+            <div class="calib-diagram">
+              <div style="font-size:11px;color:var(--text-soft);font-weight:600;margin-bottom:6px;text-align:center">Ajánlott elhelyezés Bluetooth hangszóróval</div>
+              <svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Elhelyezési ábra">
+                <rect x="0" y="0" width="360" height="116" rx="10" fill="#0A0D12"/>
+                <!-- User -->
+                <circle cx="44" cy="40" r="13" fill="#1E293B" stroke="#38BDF8" stroke-width="2"/>
+                <path d="M26 76 C26 60, 62 60, 62 76" fill="#1E293B" stroke="#38BDF8" stroke-width="2"/>
+                <path d="M63 36 Q71 42 63 48" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M69 31 Q81 42 69 53" fill="none" stroke="#38BDF8" stroke-width="1.4" opacity="0.6" stroke-linecap="round"/>
+                <text x="44" y="96" fill="#E2E8F0" font-size="10" font-weight="600" text-anchor="middle">Te</text>
+                <text x="44" y="108" fill="#94A3B8" font-size="8.5" text-anchor="middle">(normál hang)</text>
+                <!-- Distance arrow User -> Tablet -->
+                <line x1="80" y1="62" x2="146" y2="62" stroke="#38BDF8" stroke-width="1.4" stroke-dasharray="4 3"/>
+                <polygon points="146,59 152,62 146,65" fill="#38BDF8"/>
+                <polygon points="80,59 74,62 80,65" fill="#38BDF8"/>
+                <text x="113" y="55" fill="#38BDF8" font-size="9.5" font-weight="700" text-anchor="middle">1–1,5 m</text>
+                <!-- Tablet -->
+                <rect x="156" y="34" width="52" height="38" rx="6" fill="#1E293B" stroke="#34D399" stroke-width="2"/>
+                <rect x="162" y="40" width="40" height="26" rx="3" fill="#0F172A"/>
+                <!-- Mic dot facing user -->
+                <circle cx="156" cy="53" r="4.5" fill="#34D399"/>
+                <circle cx="156" cy="53" r="8" fill="none" stroke="#34D399" stroke-width="1.2" opacity="0.6"/>
+                <text x="182" y="56" fill="#38BDF8" font-size="8" font-weight="700" text-anchor="middle">KAIN</text>
+                <text x="182" y="88" fill="#E2E8F0" font-size="10" font-weight="600" text-anchor="middle">Tablet</text>
+                <text x="182" y="100" fill="#34D399" font-size="8.5" text-anchor="middle">● mikrofon feléd</text>
+                <text x="182" y="110" fill="#94A3B8" font-size="7.5" text-anchor="middle">(az asztalon állítva)</text>
+                <!-- Distance arrow Tablet -> BT Speaker -->
+                <line x1="214" y1="62" x2="282" y2="62" stroke="#FBBF24" stroke-width="1.4" stroke-dasharray="4 3"/>
+                <polygon points="282,59 288,62 282,65" fill="#FBBF24"/>
+                <polygon points="214,59 208,62 214,65" fill="#FBBF24"/>
+                <text x="248" y="55" fill="#FBBF24" font-size="9.5" font-weight="700" text-anchor="middle">≥ 1 m</text>
+                <!-- BT Speaker angled away -->
+                <rect x="292" y="34" width="44" height="44" rx="8" fill="#1E293B" stroke="#FBBF24" stroke-width="2"/>
+                <circle cx="314" cy="56" r="11" fill="#0F172A" stroke="#94A3B8" stroke-width="1.5"/>
+                <circle cx="314" cy="56" r="4" fill="#FBBF24"/>
+                <path d="M339 46 Q347 56 339 66" fill="none" stroke="#FBBF24" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M345 41 Q356 56 345 71" fill="none" stroke="#FBBF24" stroke-width="1.3" opacity="0.6" stroke-linecap="round"/>
+                <text x="314" y="94" fill="#E2E8F0" font-size="10" font-weight="600" text-anchor="middle">BT hangszóró</text>
+                <text x="314" y="106" fill="#94A3B8" font-size="8" text-anchor="middle">ne a mikrofonba szóljon</text>
+              </svg>
+            </div>
+            <div class="calib-step active" id="calibRow1">
+              <div class="calib-step-head">
+                <div class="calib-badge active" id="calibBadge1">1</div>
+                <div class="calib-step-title">Szoba alapzaj (csend)</div>
+                <button class="calib-help-btn" onclick="toggleCalibHelp(1)">Súgó</button>
+              </div>
+              <div class="calib-help-box" id="calibHelp1">Állítsd meg a zenét és maradj csendben. A mérés <strong>2 mp várakozás után 5 mp-ig</strong> fut — így megtudja, milyen halk a szoba, amikor nem beszélsz.</div>
+              <div class="calib-msg" id="calibMsg1">Még nincs mérve. Készülj csendre, majd indítsd!</div>
+              <div class="calib-actions">
+                <button class="btn-ok" id="calibRun1" onclick="startCalibSingleStep(1)">Mérés (2+5 mp)</button>
+                <button class="btn-cancel" id="calibNext1" style="display:none" onclick="goToCalibStep(2)">OK, következő →</button>
+              </div>
+            </div>
+            <div class="calib-step" id="calibRow2">
+              <div class="calib-step-head">
+                <div class="calib-badge" id="calibBadge2">2</div>
+                <div class="calib-step-title">Bluetooth zene szintje</div>
+                <button class="calib-help-btn" onclick="toggleCalibHelp(2)">Súgó</button>
+              </div>
+              <div class="calib-help-box" id="calibHelp2">Indíts el zenét vagy online rádiót a BT hangszórón <strong>kb. fél hangerőn</strong> (ahogy általában hallgatod). Ne fordítsd a hangszórót közvetlenül a tablet mikrofonjába.</div>
+              <div class="calib-msg" id="calibMsg2">Várakozás az 1. lépésre.</div>
+              <div class="calib-actions">
+                <button class="btn-ok" id="calibRun2" onclick="startCalibSingleStep(2)">Mérés (2+5 mp)</button>
+                <button class="btn-cancel" id="calibNext2" style="display:none" onclick="goToCalibStep(3)">OK, következő →</button>
+              </div>
+            </div>
+            <div class="calib-step" id="calibRow3">
+              <div class="calib-step-head">
+                <div class="calib-badge" id="calibBadge3">3</div>
+                <div class="calib-step-title">Normál beszéd (1–1,5 m)</div>
+                <button class="calib-help-btn" onclick="toggleCalibHelp(3)">Súgó</button>
+              </div>
+              <div class="calib-help-box" id="calibHelp3"><strong>Állítsd meg a zenét</strong>, lépj a szokásos távolságodra (1–1,5 m), és beszélj <strong>normál hangon</strong> („KAIN, vedd feljebb a hangerőt”). <strong>Ne közelről és ne kiabálva</strong>, mert attól túl magas lesz a küszöb és távolról nehezebben hall majd!</div>
+              <div class="calib-msg" id="calibMsg3">Várakozás a 2. lépésre.</div>
+              <div class="calib-actions">
+                <button class="btn-ok" id="calibRun3" onclick="startCalibSingleStep(3)">Mérés (2+5 mp)</button>
+              </div>
+            </div>
+            <div class="calib-save-box" id="btCalibSaveBox">
+              <div class="card-title" style="color:#34D399;font-size:13px">Mind a 3 mérés kész ✓</div>
+              <div class="card-sub" id="btCalibPreview" style="margin-top:4px;color:var(--text-soft)"></div>
+              <div class="grid-2" style="margin-top:8px">
+                <button class="btn-ok" onclick="saveBtCalibration()">Mentés a BT profilba</button>
+                <button class="btn-cancel" onclick="toggleBtCalibWizard()">Bezárás</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.24)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.25)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -370,7 +483,7 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.24';
+  var APP_VERSION = '2.0.25';
   var AUDIO_PROFILES_KEY = 'kain_audio_profiles_v1';
   var DEFAULT_INTERNAL_PROFILE = { baseSpeechRms: 620, noiseMult: 2.65, minSpeechHits: 3, silenceCutMs: 850, duckTargetStep: -1, settleMs: 280 };
   var DEFAULT_BT_PROFILE = { baseSpeechRms: 320, noiseMult: 2.25, minSpeechHits: 2, silenceCutMs: 850, duckTargetStep: 1, settleMs: 380 };
@@ -1392,11 +1505,9 @@
   }
 
   var calibCountdownTimer = null;
-
-  function setCalibBtnState(running) {
-    var btn = document.getElementById('btCalibBtn');
-    if (btn) btn.textContent = running ? 'Kalibrálás megszakítása' : 'BT kalibrálás (3 lépés)';
-  }
+  var calibActiveStep = 0;
+  var calibCurrentFocus = 1;
+  var calibStatusMap = { 1: null, 2: null, 3: null };
 
   function clearCalibTimer() {
     if (calibCountdownTimer) {
@@ -1405,118 +1516,238 @@
     }
   }
 
-  function runCalibCountdown(prepSec, measureMs, prepText, measureText) {
-    clearCalibTimer();
-    var left = prepSec;
-    setCalibStatus(prepText + ' (' + left + ' mp múlva indul)');
-    calibCountdownTimer = setInterval(function() {
-      if (calibStep === 0) { clearCalibTimer(); return; }
-      left -= 1;
-      if (left > 0) {
-        setCalibStatus(prepText + ' (' + left + ' mp múlva indul)');
-        return;
+  function setCalibRowVisual(step, state, msg, msgKind) {
+    var row = document.getElementById('calibRow' + step);
+    var badge = document.getElementById('calibBadge' + step);
+    var msgEl = document.getElementById('calibMsg' + step);
+    var runBtn = document.getElementById('calibRun' + step);
+    var nextBtn = document.getElementById('calibNext' + step);
+    if (row) {
+      row.className = 'calib-step' + (state === 'ok' ? ' ok' : (state === 'warn' ? ' warn' : (step === calibCurrentFocus ? ' active' : '')));
+    }
+    if (badge) {
+      badge.className = 'calib-badge' + (state === 'ok' ? ' ok' : (state === 'warn' ? ' warn' : (step === calibCurrentFocus ? ' active' : '')));
+      badge.textContent = state === 'ok' ? '✓' : (state === 'warn' ? '!' : String(step));
+    }
+    if (msgEl && typeof msg === 'string') {
+      msgEl.className = 'calib-msg' + (msgKind ? (' ' + msgKind) : '');
+      msgEl.textContent = msg;
+    }
+    if (runBtn) {
+      if (calibActiveStep === step) {
+        runBtn.textContent = 'Megszakítás';
+      } else if (state === 'ok' || state === 'warn') {
+        runBtn.textContent = 'Újramérés (2+5 mp)';
+      } else {
+        runBtn.textContent = 'Mérés (2+5 mp)';
       }
-      clearCalibTimer();
-      setCalibStatus(measureText + ' (' + Math.round(measureMs / 1000) + ' mp)...');
-      try {
-        window.AndroidAudio.measureMicRms(measureMs);
-      } catch (e) {
-        setCalibStatus('Mérési hiba: ' + e.message);
-        calibStep = 0;
-        setCalibBtnState(false);
-      }
-    }, 1000);
+    }
+    if (nextBtn) {
+      nextBtn.style.display = (state === 'ok' || state === 'warn') ? 'inline-flex' : 'none';
+    }
   }
 
-  window.startBtCalibration = function() {
-    if (calibStep !== 0) {
+  function computeBtProfileFromCalib() {
+    var silFloor = Math.max(80, Number((calibData.silence && calibData.silence.p25Rms) || 150));
+    var musAvg = Number((calibData.music && calibData.music.avgRms) || 350);
+    var voiAvg = Math.max(silFloor + 120, Number((calibData.voice && calibData.voice.avgRms) || 420));
+    var voiPeak = Number((calibData.voice && calibData.voice.peakRms) || 2200);
+    return {
+      silFloor: silFloor,
+      musAvg: musAvg,
+      voiAvg: voiAvg,
+      voiPeak: voiPeak,
+      cfg: {
+        baseSpeechRms: Math.round(Math.max(220, Math.min(900, Math.max(silFloor * 2.1, voiAvg * 0.68)))),
+        noiseMult: 2.25,
+        minSpeechHits: voiPeak < 3200 ? 2 : 3,
+        silenceCutMs: 850,
+        duckTargetStep: musAvg > 900 ? 0 : (musAvg < 240 ? 2 : 1),
+        settleMs: musAvg > 600 ? 480 : 380
+      }
+    };
+  }
+
+  function refreshCalibSaveBox() {
+    var box = document.getElementById('btCalibSaveBox');
+    var prev = document.getElementById('btCalibPreview');
+    if (!box) return;
+    if (calibData.silence && calibData.music && calibData.voice) {
+      var res = computeBtProfileFromCalib();
+      if (prev) {
+        prev.textContent = 'Javasolt BT beállítás: küszöb ' + res.cfg.baseSpeechRms + ' RMS · ' + res.cfg.minSpeechHits + ' találat · halkítás: ' + res.cfg.duckTargetStep + ' · várakozás: ' + res.cfg.settleMs + ' ms. A Belső profil érintetlen marad.';
+      }
+      box.className = 'calib-save-box open';
+    } else {
+      box.className = 'calib-save-box';
+    }
+  }
+
+  window.toggleBtCalibWizard = function() {
+    var wiz = document.getElementById('btCalibWizard');
+    var btn = document.getElementById('btCalibBtn');
+    if (!wiz) return;
+    var isOpen = wiz.classList.contains('open');
+    if (isOpen) {
       clearCalibTimer();
       calibStep = 0;
-      calibData = {};
-      setCalibBtnState(false);
-      setCalibStatus('Kalibrálás megszakítva. A meglévő profil érintetlen.');
+      calibActiveStep = 0;
+      wiz.classList.remove('open');
+      if (btn) btn.textContent = 'BT kalibrálás (3 lépés)';
+    } else {
+      wiz.classList.add('open');
+      if (btn) btn.textContent = 'Varázsló bezárása';
+      setCalibStatus('Minden lépésnél 2 mp felkészülés után 5 mp mérés indul. Koppints a Súgóra bátran!');
+      setCalibRowVisual(1, calibStatusMap[1]);
+      setCalibRowVisual(2, calibStatusMap[2]);
+      setCalibRowVisual(3, calibStatusMap[3]);
+      refreshCalibSaveBox();
+    }
+  };
+
+  window.toggleCalibHelp = function(step) {
+    var el = document.getElementById('calibHelp' + step);
+    if (!el) return;
+    el.classList.toggle('open');
+  };
+
+  window.goToCalibStep = function(step) {
+    calibCurrentFocus = step;
+    setCalibRowVisual(1, calibStatusMap[1]);
+    setCalibRowVisual(2, calibStatusMap[2]);
+    setCalibRowVisual(3, calibStatusMap[3]);
+    var helpEl = document.getElementById('calibHelp' + step);
+    if (helpEl) helpEl.classList.add('open');
+    var rowEl = document.getElementById('calibRow' + step);
+    if (rowEl && typeof rowEl.scrollIntoView === 'function') {
+      try { rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    }
+    var msgEl = document.getElementById('calibMsg' + step);
+    if (msgEl && !calibStatusMap[step]) {
+      msgEl.className = 'calib-msg';
+      msgEl.textContent = 'Készen állsz? Nyomd meg a „Mérés (2+5 mp)” gombot!';
+    }
+  };
+
+  window.startCalibSingleStep = function(step) {
+    if (calibActiveStep === step) {
+      clearCalibTimer();
+      calibStep = 0;
+      calibActiveStep = 0;
+      setCalibRowVisual(step, calibStatusMap[step], 'Mérés megszakítva. Bármikor újraindíthatod.', '');
+      return;
+    }
+    if (calibActiveStep !== 0) {
+      setCalibStatus('Előbb várd meg vagy szakítsd meg a futó mérést.');
       return;
     }
     if (!window.AndroidAudio || typeof window.AndroidAudio.measureMicRms !== 'function') {
-      setCalibStatus('A kalibráció csak az Android APK-ban érhető el.');
+      setCalibRowVisual(step, 'warn', 'A mikrofon mérés csak az Android APK-ban érhető el.', 'warn');
       return;
     }
-    calibStep = 1;
-    calibData = {};
-    setCalibBtnState(true);
-    runCalibCountdown(
-      4,
-      3000,
-      '1/3 lépés: Tedd le a tabletet és maradj csendben',
-      '1/3 MÉRÉS MOST: Maradj csendben'
-    );
+    calibCurrentFocus = step;
+    calibStep = step;
+    calibActiveStep = step;
+    var prepLeft = 2;
+    setCalibRowVisual(step, null, 'Indul ' + prepLeft + ' mp múlva — készülj!', 'run');
+    clearCalibTimer();
+    calibCountdownTimer = setInterval(function() {
+      if (calibActiveStep !== step) { clearCalibTimer(); return; }
+      prepLeft -= 1;
+      if (prepLeft > 0) {
+        setCalibRowVisual(step, null, 'Indul ' + prepLeft + ' mp múlva — készülj!', 'run');
+        return;
+      }
+      clearCalibTimer();
+      var hint = step === 1 ? 'Maradj csendben!' : (step === 2 ? 'Szóljon a BT zene!' : 'Beszélj normál hangon!');
+      setCalibRowVisual(step, null, 'MÉRÉS MOST (5 mp) — ' + hint, 'run');
+      try {
+        window.AndroidAudio.measureMicRms(5000);
+      } catch (e) {
+        calibStep = 0;
+        calibActiveStep = 0;
+        setCalibRowVisual(step, 'warn', 'Mérési hiba: ' + e.message, 'warn');
+      }
+    }, 1000);
+  };
+
+  window.startBtCalibration = function() {
+    window.toggleBtCalibWizard();
   };
 
   window.onCalibResult = function(res) {
-    if (calibStep === 0) return;
+    var step = calibActiveStep || calibStep;
+    if (step === 0) return;
+    clearCalibTimer();
+    calibStep = 0;
+    calibActiveStep = 0;
     if (!res || !res.ok) {
-      clearCalibTimer();
-      setCalibStatus('Kalibrációs hiba: ' + ((res && res.error) || 'ismeretlen'));
-      calibStep = 0;
-      setCalibBtnState(false);
+      calibStatusMap[step] = 'warn';
+      setCalibRowVisual(step, 'warn', 'Mérési hiba: ' + ((res && res.error) || 'ismeretlen'), 'warn');
       return;
     }
-    if (calibStep === 1) {
+    var silFloorNow = Math.max(80, Number((calibData.silence && calibData.silence.p25Rms) || 120));
+    if (step === 1) {
       calibData.silence = res;
-      calibStep = 2;
-      runCalibCountdown(
-        6,
-        4000,
-        '2/3 lépés: Indíts zenét a BT hangszórón',
-        '2/3 MÉRÉS MOST: Szóljon a BT zene'
-      );
-      return;
-    }
-    if (calibStep === 2) {
+      var p25 = Number(res.p25Rms || 0);
+      if (p25 < 600) {
+        calibStatusMap[1] = 'ok';
+        setCalibRowVisual(1, 'ok', 'Rendben! Alapzaj: ' + p25 + ' RMS (csúcs: ' + (res.peakRms || 0) + ').', 'ok');
+      } else {
+        calibStatusMap[1] = 'warn';
+        setCalibRowVisual(1, 'warn', 'Elég hangos a szoba (' + p25 + ' RMS). Próbáld csendesebben, vagy lépj tovább OK-val.', 'warn');
+      }
+    } else if (step === 2) {
       calibData.music = res;
-      calibStep = 3;
-      runCalibCountdown(
-        7,
-        5000,
-        '3/3 lépés: Tedd le a tabletet és lépj hátra 1,5–2 m-re',
-        '3/3 MÉRÉS MOST: Beszélj normál hangon („KAIN, vedd feljebb a hangerőt”)'
-      );
+      var mAvg = Number(res.avgRms || 0);
+      if (mAvg >= silFloorNow + 20) {
+        calibStatusMap[2] = 'ok';
+        setCalibRowVisual(2, 'ok', 'Rendben! BT zene: ' + mAvg + ' RMS (csúcs: ' + (res.peakRms || 0) + ').', 'ok');
+      } else {
+        calibStatusMap[2] = 'warn';
+        setCalibRowVisual(2, 'warn', 'Alig hallatszott a BT zene (' + mAvg + ' RMS). Hangosítsd feljebb kb. felére, vagy OK-val mehet tovább.', 'warn');
+      }
+    } else if (step === 3) {
+      calibData.voice = res;
+      var vAvg = Number(res.avgRms || 0);
+      var vPeak = Number(res.peakRms || 0);
+      if (vPeak < silFloorNow + 180) {
+        calibStatusMap[3] = 'warn';
+        setCalibRowVisual(3, 'warn', 'Túl halk volt (csúcs: ' + vPeak + ' RMS). Nem jutott el jól a hangod — érdemes újramérni!', 'warn');
+      } else if (vAvg >= 1400) {
+        calibStatusMap[3] = 'warn';
+        setCalibRowVisual(3, 'warn', 'Túl hangos / közeli volt (' + vAvg + ' RMS). Lépj hátrébb 1–1,5 m-re, hogy ne legyen érzéketlen!', 'warn');
+      } else {
+        calibStatusMap[3] = 'ok';
+        setCalibRowVisual(3, 'ok', 'Tökéletes! Beszéd: ' + vAvg + ' RMS (csúcs: ' + vPeak + ').', 'ok');
+      }
+    }
+    refreshCalibSaveBox();
+  };
+
+  window.saveBtCalibration = function() {
+    if (!calibData.silence || !calibData.music || !calibData.voice) {
+      setCalibStatus('Előbb mérd le mindhárom lépést!');
       return;
     }
-    if (calibStep === 3) {
-      clearCalibTimer();
-      setCalibBtnState(false);
-      calibData.voice = res;
-      calibStep = 0;
-      var silFloor = Math.max(80, Number((calibData.silence && calibData.silence.p25Rms) || 150));
-      var musAvg = Number((calibData.music && calibData.music.avgRms) || 350);
-      var voiAvg = Math.max(silFloor + 120, Number((calibData.voice && calibData.voice.avgRms) || 420));
-      var voiPeak = Number((calibData.voice && calibData.voice.peakRms) || 2200);
-      var computedThreshold = Math.round(Math.max(220, Math.min(900, Math.max(silFloor * 2.1, voiAvg * 0.68))));
-      var computedHits = voiPeak < 3200 ? 2 : 3;
-      var computedDuck = musAvg > 900 ? 0 : (musAvg < 240 ? 2 : 1);
-      var computedSettle = musAvg > 600 ? 480 : 380;
-      var st = loadAudioProfilesState();
-      st.active = 'bluetooth';
-      st.bluetooth = {
-        baseSpeechRms: computedThreshold,
-        noiseMult: 2.25,
-        minSpeechHits: computedHits,
-        silenceCutMs: 850,
-        duckTargetStep: computedDuck,
-        settleMs: computedSettle
-      };
-      saveAudioProfilesState(st);
-      applyActiveAudioProfileToNative();
-      window.KainDiag.log('bt_calibrated', {
-        silFloor: silFloor,
-        musAvg: musAvg,
-        voiAvg: voiAvg,
-        voiPeak: voiPeak,
-        saved: st.bluetooth
-      });
-      setCalibStatus('Kész! BT profil elmentve (küszöb: ' + computedThreshold + ' RMS, halkítás: ' + computedDuck + ', várakozás: ' + computedSettle + ' ms). A Belső profil érintetlen.');
-    }
+    var calc = computeBtProfileFromCalib();
+    var st = loadAudioProfilesState();
+    st.active = 'bluetooth';
+    st.bluetooth = calc.cfg;
+    saveAudioProfilesState(st);
+    applyActiveAudioProfileToNative();
+    window.KainDiag.log('bt_calibrated', {
+      silFloor: calc.silFloor,
+      musAvg: calc.musAvg,
+      voiAvg: calc.voiAvg,
+      voiPeak: calc.voiPeak,
+      saved: st.bluetooth
+    });
+    setCalibStatus('Elmentve! BT küszöb: ' + calc.cfg.baseSpeechRms + ' RMS, találat: ' + calc.cfg.minSpeechHits + ', halkítás: ' + calc.cfg.duckTargetStep + ', várakozás: ' + calc.cfg.settleMs + ' ms. A Belső profil érintetlen.');
+    var wiz = document.getElementById('btCalibWizard');
+    var btn = document.getElementById('btCalibBtn');
+    if (wiz) wiz.classList.remove('open');
+    if (btn) btn.textContent = 'BT kalibrálás (3 lépés)';
   };
 
   function enterAwakeWindow(reason) {
