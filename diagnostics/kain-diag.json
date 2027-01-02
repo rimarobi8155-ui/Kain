@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "appVersion": "2.0.27",
   "branch": "Clean-base",
-  "generatedAt": "2027-01-02T16:45:33.322Z",
+  "generatedAt": "2027-01-02T16:45:54.861Z",
   "snapshot": {
     "appVersion": "2.0.27",
-    "capturedAt": "2027-01-02T16:45:33.323Z",
+    "capturedAt": "2027-01-02T16:45:54.862Z",
     "userAgent": "Mozilla/5.0 (Linux; Android 17; TB321FU Build/CQ2A.260712.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Safari/537.36",
     "screen": "1024x640",
     "localStorageOk": true,
@@ -39,130 +39,11 @@
       "playerOpen": false,
       "playerFullscreen": false,
       "workBranch": "Clean-base",
-      "notesCount": 3,
-      "chatMessagesCount": 26
+      "notesCount": 5,
+      "chatMessagesCount": 31
     }
   },
   "events": [
-    {
-      "ts": "2027-01-02T16:41:28.374Z",
-      "tag": "cmd_sent",
-      "data": {
-        "turnId": 3,
-        "fromVoice": true,
-        "length": 48,
-        "hasImage": false
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:28.880Z",
-      "tag": "brain_ok",
-      "data": {
-        "turnId": 3,
-        "provider": "groq",
-        "latencyMs": 497,
-        "groqCoolRemSec": 0,
-        "hasImage": false,
-        "replyPreview": "Jó, indítom a Manuel Dada című számot. [STEPS: [{\"action\":\"p"
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:28.882Z",
-      "tag": "run_steps",
-      "data": {
-        "actions": [
-          "play_youtube"
-        ],
-        "nativeCount": 0,
-        "nativePresent": true
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:29.503Z",
-      "tag": "yt_player_open",
-      "data": {
-        "turnId": 3,
-        "found": true,
-        "query": "Manuel Dada",
-        "retriedQuery": "",
-        "resultCount": 5,
-        "videoId": "BLhZUTO3wJE",
-        "pickedTitle": "Manuel x Azahriah - Dada (Official Music Video)",
-        "fullscreen": false,
-        "proxy": true
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:33.225Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:39.344Z",
-      "tag": "audio_empty_or_err",
-      "data": {
-        "turnId": 3,
-        "err": "empty"
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:40.487Z",
-      "tag": "rec_started",
-      "data": {
-        "jarvisMode": true
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:42.376Z",
-      "tag": "pcm_capture",
-      "data": {
-        "durationMs": 1889,
-        "wavBytes": 53292,
-        "peakRms": 7267,
-        "avgRms": 978,
-        "noiseFloor": 228,
-        "threshold": 514,
-        "speechHits": 7,
-        "stopReason": "silence",
-        "source": "VOICE_RECOGNITION",
-        "aecActive": true,
-        "hasSpoken": true,
-        "volNow": 7
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:42.833Z",
-      "tag": "stt_fail",
-      "data": {
-        "turnId": 4,
-        "provider": "groq-v3",
-        "latencyMs": 447,
-        "msg": "Rate limit reached for model `whisper-large-v3` in organization `org_01ma7gwkgdeb9bvyb9gwfwewe2` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more..."
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:43.544Z",
-      "tag": "stt_ok",
-      "data": {
-        "turnId": 4,
-        "provider": "groq-turbo",
-        "latencyMs": 1158,
-        "audioLen": 71056,
-        "textLen": 5,
-        "textPreview": "Káin."
-      }
-    },
-    {
-      "ts": "2027-01-02T16:41:43.546Z",
-      "tag": "route_decision",
-      "data": {
-        "turnId": 4,
-        "path": "wake_strip",
-        "textPreview": "Káin."
-      }
-    },
     {
       "ts": "2027-01-02T16:41:43.547Z",
       "tag": "barge_in",
@@ -1629,6 +1510,122 @@
         "enabled": false,
         "nativeMethodPresent": true,
         "groqKeySet": true
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:34.771Z",
+      "tag": "mic_start_req",
+      "data": {}
+    },
+    {
+      "ts": "2027-01-02T16:45:34.795Z",
+      "tag": "rec_started",
+      "data": {
+        "jarvisMode": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:37.100Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 20,
+        "provider": "gemini-audio",
+        "latencyMs": 5702,
+        "audioLen": 286780,
+        "textLen": 89,
+        "textPreview": "Diagnosztikai jelentés elmentve a gyökér könyvtárba, diagnos"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:37.103Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 20,
+        "fromVoice": true,
+        "length": 89,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:37.818Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 20,
+        "provider": "gemini",
+        "latencyMs": 711,
+        "groqCoolRemSec": 645,
+        "hasImage": false,
+        "replyPreview": "Megvolt, elmentettem. [SAVE_NOTE: Diagnosztikai jelentés elm"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:41.047Z",
+      "tag": "pcm_capture",
+      "data": {
+        "durationMs": 6249,
+        "wavBytes": 155692,
+        "peakRms": 1869,
+        "avgRms": 633,
+        "noiseFloor": 147,
+        "threshold": 331,
+        "speechHits": 49,
+        "stopReason": "silence",
+        "source": "VOICE_RECOGNITION",
+        "aecActive": true,
+        "hasSpoken": true,
+        "volNow": 15
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:41.053Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 21,
+        "provider": "groq-v3",
+        "remSec": 636
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:41.054Z",
+      "tag": "stt_cooldown_skip",
+      "data": {
+        "turnId": 21,
+        "provider": "groq-turbo",
+        "remSec": 673
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:42.223Z",
+      "tag": "stt_ok",
+      "data": {
+        "turnId": 21,
+        "provider": "gemini-audio",
+        "latencyMs": 1169,
+        "audioLen": 207592,
+        "textLen": 52,
+        "textPreview": "diagnosztika jelentés elmentve, megvolt, elmentettem"
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:42.225Z",
+      "tag": "cmd_sent",
+      "data": {
+        "turnId": 21,
+        "fromVoice": true,
+        "length": 52,
+        "hasImage": false
+      }
+    },
+    {
+      "ts": "2027-01-02T16:45:43.038Z",
+      "tag": "brain_ok",
+      "data": {
+        "turnId": 21,
+        "provider": "gemini",
+        "latencyMs": 807,
+        "groqCoolRemSec": 640,
+        "hasImage": false,
+        "replyPreview": "Megvan, eltettem! Épp most mentettem el a diagnosztikai jele"
       }
     }
   ]
