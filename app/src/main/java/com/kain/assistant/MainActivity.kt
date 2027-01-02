@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var recordingStartTime = 0L
     private var silenceStartTime = 0L
     private var jarvisMode = false
+    @Volatile private var duckActive = false
+    @Volatile private var duckPrevVol = -1
     private var activityVisible = false
     private var activityDestroyed = false
     private var pendingRecordAfterPermission = false
@@ -290,6 +292,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     override fun onPause() {
         activityVisible = false
         if (jarvisMode && !KainWakeService.isRunning) {
+            restoreMusicInternal("pause")
             notifyJs("if(window.onMicLoopEvent) window.onMicLoopEvent('mic_loop_pause_stop', 'wake_not_running');")
             handler.removeCallbacks(jarvisRestartRunnable)
             handler.removeCallbacks(silenceCheckRunnable)
@@ -298,6 +301,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 stopRecorderSafely()
             }
         } else if (!jarvisMode) {
+            restoreMusicInternal("pause_idle")
             handler.removeCallbacks(jarvisRestartRunnable)
             handler.removeCallbacks(silenceCheckRunnable)
             if (isRecording) {
@@ -553,6 +557,47 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun duckMusicInternal(reason: String) {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        if (!duckActive) {
+            duckPrevVol = curVol
+            duckActive = true
+        }
+        val prev = if (duckPrevVol >= 0) duckPrevVol else curVol
+        val duckTarget = if (prev <= 1) {
+            prev
+        } else {
+            ((maxVol * 0.10).roundToInt()).coerceAtLeast(1).coerceAtMost(prev - 1)
+        }
+        if (duckTarget < curVol) {
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, duckTarget, 0)
+        }
+        val after = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val safeReason = reason.replace("'", "").replace("\n", " ")
+        notifyJs("if(window.onDuckDiag) window.onDuckDiag({phase:'duck',reason:'$safeReason',volBefore:$curVol,volPrevSaved:$prev,volAfter:$after,volMax:$maxVol});")
+    }
+
+    private fun restoreMusicInternal(reason: String) {
+        if (!duckActive) return
+        val target = duckPrevVol
+        duckActive = false
+        duckPrevVol = -1
+        if (target >= 0) {
+            val am = getSystemService(AUDIO_SERVICE) as AudioManager
+            val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val clamped = target.coerceIn(0, maxVol)
+            if (cur != clamped) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, clamped, 0)
+            }
+            val after = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val safeReason = reason.replace("'", "").replace("\n", " ")
+            notifyJs("if(window.onDuckDiag) window.onDuckDiag({phase:'restore',reason:'$safeReason',volBefore:$cur,volRestored:$after,volMax:$maxVol});")
+        }
+    }
+
     private fun pauseExternalMedia() {
         val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
@@ -625,6 +670,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         scheduleJarvisListen(450L)
                     }
                 } else {
+                    restoreMusicInternal("jarvis_off")
                     stopWakeService()
                     if (isRecording) {
                         isRecording = false
@@ -656,10 +702,27 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
 
         @JavascriptInterface
+        fun duckForCommand(reason: String) {
+            runOnUiThread {
+                if (!activityDestroyed) duckMusicInternal(reason)
+            }
+        }
+
+        @JavascriptInterface
+        fun restoreFromDuck(reason: String) {
+            runOnUiThread {
+                if (!activityDestroyed) restoreMusicInternal(reason)
+            }
+        }
+
+        @JavascriptInterface
+        fun isMusicDucked(): Boolean = duckActive
+
+        @JavascriptInterface
         fun holdJarvisListen(delayMs: Long) {
             runOnUiThread {
                 if (!jarvisMode || isRecording || ttsSpeaking || activityDestroyed) return@runOnUiThread
-                val clamped = delayMs.coerceIn(900L, 12000L)
+                val clamped = delayMs.coerceIn(250L, 12000L)
                 scheduleJarvisListen(clamped)
             }
         }
@@ -731,6 +794,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     runOnUiThread {
                         when (action) {
                             "close_youtube" -> {
+                                restoreMusicInternal("close_youtube")
                                 returnToKain()
                                 handler.postDelayed({ processStep(index + 1) }, 250L)
                             }
@@ -744,35 +808,47 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 handler.postDelayed({ processStep(index + 1) }, 250L)
                             }
                             "set_volume" -> {
+                                val wasDucked = duckActive
+                                val baseVol = if (wasDucked && duckPrevVol >= 0) duckPrevVol else audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val before = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                duckActive = false
+                                duckPrevVol = -1
                                 val target = resolveTargetStep(valueStr)
                                 val fixed = audioManager.isVolumeFixed
                                 audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
                                 val after = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val safeVal = valueStr.replace('\'', ' ')
-                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'set_volume',value:'$safeVal',volBefore:$before,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
+                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'set_volume',value:'$safeVal',volBefore:$before,baseVol:$baseVol,wasDucked:$wasDucked,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
                                 handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "volume_up" -> {
+                                val wasDucked = duckActive
+                                val baseVol = if (wasDucked && duckPrevVol >= 0) duckPrevVol else audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val before = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                duckActive = false
+                                duckPrevVol = -1
                                 val delta = resolveDeltaSteps(valueStr)
-                                val target = (before + delta).coerceIn(0, maxVolume)
+                                val target = (baseVol + delta).coerceIn(0, maxVolume)
                                 val fixed = audioManager.isVolumeFixed
                                 audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
                                 val after = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val safeVal = valueStr.replace('\'', ' ')
-                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'volume_up',value:'$safeVal',volBefore:$before,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
+                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'volume_up',value:'$safeVal',volBefore:$before,baseVol:$baseVol,wasDucked:$wasDucked,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
                                 handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "volume_down" -> {
+                                val wasDucked = duckActive
+                                val baseVol = if (wasDucked && duckPrevVol >= 0) duckPrevVol else audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val before = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                duckActive = false
+                                duckPrevVol = -1
                                 val delta = resolveDeltaSteps(valueStr)
-                                val target = (before - delta).coerceIn(0, maxVolume)
+                                val target = (baseVol - delta).coerceIn(0, maxVolume)
                                 val fixed = audioManager.isVolumeFixed
                                 audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
                                 val after = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                                 val safeVal = valueStr.replace('\'', ' ')
-                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'volume_down',value:'$safeVal',volBefore:$before,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
+                                notifyJs("if(window.onActionDiag) window.onActionDiag({action:'volume_down',value:'$safeVal',volBefore:$before,baseVol:$baseVol,wasDucked:$wasDucked,volTarget:$target,volAfter:$after,volMax:$maxVolume,volumeFixed:$fixed});")
                                 handler.postDelayed({ processStep(index + 1) }, 150L)
                             }
                             "open_package" -> {
@@ -1032,7 +1108,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         val wavBytes = encodeWavBytes(pcmBytes)
                         val wavSize = wavBytes.size
                         val base64 = Base64.encodeToString(wavBytes, Base64.NO_WRAP)
-                        notifyJs("if(window.onPcmCaptureDiag) window.onPcmCaptureDiag({durationMs:$durMs,wavBytes:$wavSize,peakRms:$peakInt,avgRms:$avgRms,noiseFloor:$floorInt,threshold:$thrInt,speechHits:$maxSpeechHits,stopReason:'$finalStop',source:'$usedSource',aecActive:$aecActive,hasSpoken:$localHasSpoken,volNow:$volNow,volMax:$volMax});")
+                        notifyJs("if(window.onPcmCaptureDiag) window.onPcmCaptureDiag({durationMs:$durMs,wavBytes:$wavSize,peakRms:$peakInt,avgRms:$avgRms,noiseFloor:$floorInt,threshold:$thrInt,speechHits:$maxSpeechHits,stopReason:'$finalStop',source:'$usedSource',aecActive:$aecActive,hasSpoken:$localHasSpoken,volNow:$volNow,volMax:$volMax,ducked:$duckActive,duckPrevVol:$duckPrevVol});")
                         notifyJs("if (typeof window.onAudioRecorded === 'function') { window.onAudioRecorded('$base64'); }")
                         if (canContinueJarvis()) {
                             scheduleJarvisListen(JARVIS_AFTER_SEND_MS)
@@ -1081,6 +1157,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         activityDestroyed = true
         activityVisible = false
         KainWakeService.onStopRequested = null
+        restoreMusicInternal("destroy")
         stopWakeService()
         handler.removeCallbacksAndMessages(null)
         tts?.stop()

@@ -118,7 +118,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.21</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.22</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -210,7 +210,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.21)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.22)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -353,7 +353,10 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.21';
+  var APP_VERSION = '2.0.22';
+  var awakeUntil = 0;
+  var duckSafetyTimer = null;
+  var postCmdRestoreTimer = null;
   var diagTurnId = 0;
   var currentTurnId = 0;
   var BRAIN_COOLDOWN_KEY = 'kain_brain_cooldown_v1';
@@ -1251,6 +1254,65 @@
     } catch (e) {}
   };
 
+  window.onDuckDiag = function(info) {
+    try {
+      var d = info || {};
+      d.turnId = currentTurnId;
+      window.KainDiag.log('duck_state', d);
+    } catch (e) {}
+  };
+
+  function isPlayerActuallyPlaying() {
+    return Boolean(
+      window.KainPlayer &&
+      (typeof window.KainPlayer.isPlaying === 'function' ? window.KainPlayer.isPlaying() : window.KainPlayer.isOpen())
+    );
+  }
+
+  function clearDuckTimers() {
+    if (duckSafetyTimer) { clearTimeout(duckSafetyTimer); duckSafetyTimer = null; }
+    if (postCmdRestoreTimer) { clearTimeout(postCmdRestoreTimer); postCmdRestoreTimer = null; }
+  }
+
+  function exitAwakeWindow(reason) {
+    awakeUntil = 0;
+    clearDuckTimers();
+    if (window.AndroidAudio && typeof window.AndroidAudio.restoreFromDuck === 'function') {
+      try { window.AndroidAudio.restoreFromDuck(String(reason || 'exit')); } catch (e) {}
+    }
+  }
+
+  function enterAwakeWindow(reason) {
+    clearDuckTimers();
+    awakeUntil = Date.now() + 8500;
+    if (isPlayerActuallyPlaying() && window.AndroidAudio && typeof window.AndroidAudio.duckForCommand === 'function') {
+      try { window.AndroidAudio.duckForCommand(String(reason || 'wake_only')); } catch (e) {}
+    }
+    window.setFaceState('listening', 'Halkítva · Figyelek, mondd a parancsot');
+    holdJarvis(280);
+    duckSafetyTimer = setTimeout(function() {
+      duckSafetyTimer = null;
+      if (awakeUntil > 0 && Date.now() >= awakeUntil) {
+        exitAwakeWindow('safety_timeout');
+        if (jarvisMode && !isRecording) window.setFaceState(null, idleFaceText());
+      }
+    }, 9500);
+  }
+
+  function scheduleDuckRestoreAfterCmd(reason) {
+    if (postCmdRestoreTimer) clearTimeout(postCmdRestoreTimer);
+    postCmdRestoreTimer = setTimeout(function() {
+      postCmdRestoreTimer = null;
+      if (window.AndroidAudio && typeof window.AndroidAudio.isMusicDucked === 'function') {
+        try {
+          if (window.AndroidAudio.isMusicDucked()) {
+            exitAwakeWindow(reason || 'cmd_done');
+          }
+        } catch (e) {}
+      }
+    }, 450);
+  }
+
   window.onAudioRecorded = async function(base64OrErr) {
     if (recStartTimer) { clearTimeout(recStartTimer); recStartTimer = null; }
     isRecording = false;
@@ -1262,6 +1324,13 @@
         turnId: currentTurnId,
         err: base64OrErr ? String(base64OrErr).slice(0, 120) : 'empty'
       });
+      if (awakeUntil > 0 && Date.now() >= awakeUntil) {
+        exitAwakeWindow('empty_timeout');
+      } else if (awakeUntil > 0) {
+        window.setFaceState('listening', 'Halkítva · Figyelek, mondd a parancsot');
+        holdJarvis(280);
+        return;
+      }
       window.setFaceState(null, idleFaceText());
       if (base64OrErr) window.addMsg(String(base64OrErr), 'kain');
       return;
@@ -1324,8 +1393,14 @@
           audioLen: cleanB64.length,
           textLen: txt ? txt.length : 0
         });
-        holdJarvis(1200);
-        window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Nem hallottam érthető beszédet');
+        if (awakeUntil > 0 && Date.now() < awakeUntil) {
+          holdJarvis(280);
+          window.setFaceState('listening', 'Halkítva · Figyelek, mondd a parancsot');
+        } else {
+          if (awakeUntil > 0) exitAwakeWindow('noise_timeout');
+          holdJarvis(1200);
+          window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Nem hallottam érthető beszédet');
+        }
         return;
       }
       lastRecActivityTs = Date.now();
@@ -1337,29 +1412,40 @@
         textLen: txt.length,
         textPreview: safeDiagPreview(txt)
       });
-      var playerActuallyPlaying = Boolean(
-        window.KainPlayer &&
-        (typeof window.KainPlayer.isPlaying === 'function' ? window.KainPlayer.isPlaying() : window.KainPlayer.isOpen())
-      );
+      var normTxt = normalizeFuzzyHungarian(txt);
+      var playerActuallyPlaying = isPlayerActuallyPlaying();
+      var inAwakeWindow = awakeUntil > 0 && Date.now() < awakeUntil;
       if (jarvisMode && playerActuallyPlaying) {
-        var directPlayerCmd = /(teljes\s+k[eé]p(?:erny[oő])?|teljes\s+kijelz[oő]|nagy\s+k[eé]p|tedd\s+(?:ki\s+)?nagyba|rakd\s+(?:ki\s+)?nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd(?:\s+(?:fel|ki|meg))?|maximaliz[aá]l\w*|max\s+m[eé]ret|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kicsire|kis\s+m[eé]ret|vedd\s+le\s+(?:a\s+)?vide[oó]t|z[aá]r(?:d|t|ja|va)?[,\s]+(?:be\s+)?(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|hanger[oő]\s+(?:max|maximum|min|minimum|nulla)|(?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|halkabb(?:ra|an)?|halk[ií]ts(?:d)?|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?|hanger[oő]\s+(?:fel|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|feljebb|fejbe|le|fel)|(?:plusz|m[eé]g|m[ií]nusz)\s*\d{1,3}|[aá]ll[ií]tsd\s+\d{1,3}|^(?:sz[uü]net|folytasd|tov[aá]bb|pause|play|[aá]ll[ií]tsd\s+meg)$)/i.test(txt);
-        if (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt)) {
+        var directPlayerCmd = /(teljes\s+k[eé]p(?:erny[oő])?|teljes\s+kijelz[oő]|nagy\s+k[eé]p|tedd\s+(?:ki\s+)?nagyba|rakd\s+(?:ki\s+)?nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd(?:\s+(?:fel|ki|meg))?|maximaliz[aá]l\w*|max\s+m[eé]ret|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kicsire|kis\s+m[eé]ret|vedd\s+le\s+(?:a\s+)?vide[oó]t|z[aá]r(?:d|t|ja|va)?[,\s]+(?:be\s+)?(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|hanger[oő]\s+(?:max|maximum|min|minimum|nulla)|(?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|halkabb(?:ra|an)?|halk[ií]ts(?:d)?|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?|hanger[oő]t?\s+(?:feljebb|lejjebb|fel|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|feljebb|fejbe|le|fel)|(?:plusz|m[eé]g|m[ií]nusz)\s*\d{1,3}|[aá]ll[ií]tsd\s+\d{1,3}|^(?:sz[uü]net|folytasd|tov[aá]bb|pause|play|[aá]ll[ií]tsd\s+meg)$)/i.test(normTxt);
+        if (inAwakeWindow) {
+          var strippedInAwake = txt.replace(STRIP_TRIGGER_RE, ' ').replace(/\s+/g, ' ').trim();
+          if (strippedInAwake.length < 2 && (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt))) {
+            window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'wake_refresh', textPreview: safeDiagPreview(txt) });
+            enterAwakeWindow('wake_refresh');
+            return;
+          }
+          window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'awake_cmd', textPreview: safeDiagPreview(txt) });
+          awakeUntil = 0;
+          if (duckSafetyTimer) { clearTimeout(duckSafetyTimer); duckSafetyTimer = null; }
+          window.sendCmd(strippedInAwake.length >= 2 ? strippedInAwake : txt, { fromVoice: true });
+          scheduleDuckRestoreAfterCmd('awake_cmd_done');
+        } else if (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt)) {
           window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'wake_strip', textPreview: safeDiagPreview(txt) });
           window.KainVoiceIO.handleTranscript(txt);
         } else if (directPlayerCmd) {
           window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'direct_player', textPreview: safeDiagPreview(txt) });
-          window.sendCmd(txt);
+          window.sendCmd(txt, { fromVoice: true });
         } else {
           window.KainDiag.log('route_decision', { turnId: currentTurnId, path: 'gated_music', textPreview: safeDiagPreview(txt) });
           holdJarvis(1200);
-          window.setFaceState(null, 'Zene megy · Mondd: „KAIN” / „kicsinyítsd” / „bezár”');
+          window.setFaceState(null, 'Zene megy · Mondd: „KAIN” / „Haló” / „kicsinyítsd”');
         }
         return;
       }
       if (jarvisMode && window.KainVoiceIO && window.KainVoiceIO.handleTranscript(txt)) {
         return;
       }
-      window.sendCmd(txt);
+      window.sendCmd(txt, { fromVoice: true });
     } catch (e) {
       holdJarvis(1500);
       window.setFaceState(null, idleFaceText());
@@ -1408,22 +1494,28 @@
     }
   };
 
-  var WAKE_RE = /(?:^|[\s,.!?:-])(kain|káin|kén|kéjn|kajn|kein|kájn|cain|cane)(?=$|[\s,.!?:-])/i;
+  var WAKE_RE = /(?:^|[\s,.!?:-])(kain|káin|kén|kéjn|kajn|kein|kájn|cain|cane|hal[oó]|hall[oó])(?=$|[\s,.!?:-])/i;
   var INTERRUPT_RE = /(?:^|[\s,.!?:-])(á+l+j+|a+l+j+|állj(?:on)?|st+o+p+|vá+r+j+|szünet|figyelj|elég|csend|hagyd\s+abba)(?=$|[\s,.!?:-])/i;
-  var STRIP_TRIGGER_RE = /(?:^|[\s,.!?:-])(kain|káin|kén|kéjn|kajn|kein|kájn|cain|cane|á+l+j+|a+l+j+|állj(?:on)?|st+o+p+|vá+r+j+|szünet|figyelj|elég|csend|hagyd\s+abba)(?=$|[\s,.!?:-])[,:\s-]*/gi;
+  var STRIP_TRIGGER_RE = /(?:^|[\s,.!?:-])(kain|káin|kén|kéjn|kajn|kein|kájn|cain|cane|hal[oó]|hall[oó]|á+l+j+|a+l+j+|állj(?:on)?|st+o+p+|vá+r+j+|szünet|figyelj|elég|csend|hagyd\s+abba)(?=$|[\s,.!?:-])[,:\s-]*/gi;
 
-  function duckVolumeForCommand() {
-    if (window.AndroidAudio && typeof window.AndroidAudio.executeMultiStep === 'function') {
-      try {
-        window.AndroidAudio.executeMultiStep(JSON.stringify([{ action: 'set_volume', value: '15%' }]));
-      } catch (e) {}
-    }
+  function normalizeFuzzyHungarian(rawText) {
+    var s = String(rawText || '');
+    if (typeof s.normalize === 'function') s = s.normalize('NFC');
+    return s
+      .toLowerCase()
+      .replace(/[\u00A0\u2013\u2014\-:;,.\u2026!?„"»«()]+/g, ' ')
+      .replace(/\b(?:hangar\s+(?:ut|ot)|hangar(?:o|u|ut|ot)?|hangér(?:o|ő|ot|őt)?|hangozt)\b/gi, 'hangerőt')
+      .replace(/\b(?:utk[ií]tj[eé]n[ií]tsd|utkiny[ií]tsd|kiny[ií]tsd|nagy[ií]cst|nagyicst)\b/gi, 'nagyítsd')
+      .replace(/\b(?:kicsin[yi]tsd|kicsinicsd)\b/gi, 'kicsinyítsd')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   window.KainVoiceIO = {
     isContinuous: function() { return jarvisMode; },
     setJarvis: function(enable) {
       var want = Boolean(enable);
+      if (!want) exitAwakeWindow('jarvis_off');
       var groqKey = (localStorage.getItem('kain_groq_key') || '').trim();
       if (want && !groqKey) {
         window.addMsg('Az Állandó beszédhez add meg a Groq kulcsot a Modulok fülön.', 'kain');
@@ -1445,18 +1537,18 @@
       }
     },
     interruptAndListen: function(remainder) {
-      window.KainDiag.log('barge_in', { hasRemainder: Boolean(remainder) });
+      window.KainDiag.log('barge_in', { turnId: currentTurnId, hasRemainder: Boolean(remainder) });
       window.stopSpeakNow();
-      duckVolumeForCommand();
       var cleaned = String(remainder || '').replace(STRIP_TRIGGER_RE, ' ').replace(/\s+/g, ' ').trim();
       if (cleaned.length >= 2) {
-        window.sendCmd(cleaned);
+        // Wake word + command in one breath: run immediately without ducking volume first.
+        awakeUntil = 0;
+        clearDuckTimers();
+        window.sendCmd(cleaned, { fromVoice: true });
         return;
       }
-      window.setFaceState('listening', 'Halkítva · Mondd a parancsot...');
-      if (window.AndroidAudio && typeof window.AndroidAudio.startRecording === 'function' && !isRecording) {
-        try { window.AndroidAudio.startRecording(); } catch (e) {}
-      }
+      // Bare wake word ("KAIN" / "Haló"): duck music softly (~10%) and open clean 8.5s command window.
+      enterAwakeWindow('wake_only');
     },
     handleTranscript: function(text) {
       var raw = String(text || '').trim();
@@ -1870,9 +1962,7 @@
   };
 
   function handleLocal(rawText) {
-    var low = String(rawText || '');
-    if (typeof low.normalize === 'function') low = low.normalize('NFC');
-    low = low.toLowerCase().replace(/[\u00A0\u2013\u2014\-:;,.\u2026!?„"»«()]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var low = normalizeFuzzyHungarian(rawText);
     var continuousNounRe = /(?:(?:kain|káin|kén|kéjn|kajn|kein|kém|cain|cane)\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d(?:et|be|ben|del)?|figyel[eé]s(?:t|be|ben)?|hallgat[aá]s(?:t|ba|ban)?)|folyamatos\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d(?:et|be|ben|del)?|figyel[eé]s(?:t|be|ben)?|hallgat[aá]s(?:t|ba|ban)?))/i;
     if (continuousNounRe.test(low)) {
       if (/(?:\bki\b|kikapcsol\w*|le[aá]ll[ií]t\w*|[aá]ll[ií]tsd\s+le|deaktiv[aá]l\w*|kapcsold\s+(?:ki|le)|vedd\s+ki|z[aá]rd\s+be|sz[uü]neteltet\w*|\bstop\b|hagyd\s+abba|v[eé]ge|ne\s+figyelj|\ble\b)/i.test(low)) {
@@ -1922,8 +2012,8 @@
     var pctMatch = low.match(/(?:állítsd|vedd|tedd|hangerő)(?:\s+(?:már|le|fel|a|az))*\s*(?:hangerőt?\s*)?(?:(?:le|fel)\s+)?(\d{1,3})\s*(?:%|százalék)?(?:\s*[-]?\s*(?:ra|re))?\b/i);
     var isPlusDelta = /\b(?:plusz|m[eé]g)\s*(\d{1,3})\s*(?:%|sz[aá]zal[eé]k)?/i.test(low);
     var isMinusDelta = /\b(?:m[ií]nusz)\s*(\d{1,3})\s*(?:%|sz[aá]zal[eé]k)?/i.test(low);
-    var relUp = isPlusDelta || /((?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|hanger[oő]\s+fel|vedd\s+(?:m[aá]r\s+)?(?:feljebb|fejbe|fel)|feljebb\s+a\s+hanger[oő]|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?)/i.test(low);
-    var relDown = isMinusDelta || /(hanger[oő]\s+le|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|le)|lejjebb\s+a\s+hanger[oő]|halkabb(?:ra|an)?|halk[ií]ts(?:d)?)/i.test(low);
+    var relUp = isPlusDelta || /((?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|hanger[oő]t?\s+(?:feljebb|fel)|vedd\s+(?:m[aá]r\s+)?(?:feljebb|fejbe|fel)|feljebb\s+a\s+hanger[oő]|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?)/i.test(low);
+    var relDown = isMinusDelta || /(hanger[oő]t?\s+(?:lejjebb|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|le)|lejjebb\s+a\s+hanger[oő]|halkabb(?:ra|an)?|halk[ií]ts(?:d)?)/i.test(low);
     var hasSuffix = /\d{1,3}\s*(?:%|százalék)?\s*[-]?\s*(?:ra|re)\b/i.test(low);
     var directSet = /^(?:hangerő|állítsd\s+(?:a\s+)?hangerőt|tedd\s+(?:a\s+)?hangerőt|állítsd)\s+\d{1,3}/i.test(low);
     if (pctMatch && pctMatch[1] && (hasSuffix || directSet || (!relUp && !relDown))) {
@@ -2098,17 +2188,21 @@
       window.addMsg('Agy hiba: ' + err.message, 'kain');
     } finally {
       window.setFaceState(null, jarvisMode ? 'Állandó beszéd aktív · Figyelek' : 'Koppints a beszédhez');
+      scheduleDuckRestoreAfterCmd('brain_done');
       holdJarvis(1800);
     }
   }
 
-  window.sendCmd = function(overrideText) {
+  window.sendCmd = function(overrideText, opts) {
     var raw = (overrideText || cmdInput.value || '').trim();
     var imgB64 = window.attachedImageBase64;
     if (!raw && !imgB64) return;
+    if (!opts || !opts.fromVoice) {
+      currentTurnId = ++diagTurnId;
+    }
     cmdInput.value = '';
     var imgPrev = imgB64 ? 'data:' + window.attachedImageMimeType + ';base64,' + imgB64 : null;
-    window.KainDiag.log('cmd_sent', { length: raw.length, hasImage: Boolean(imgB64) });
+    window.KainDiag.log('cmd_sent', { turnId: currentTurnId, fromVoice: Boolean(opts && opts.fromVoice), length: raw.length, hasImage: Boolean(imgB64) });
     window.addMsg(raw || 'Kép elemzése', 'user', imgPrev);
     processSingleCommand(raw || 'Elemezd ezt a képet magyarul!');
   };
