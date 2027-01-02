@@ -142,7 +142,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.25</span></div>
+    <div class="brand">KAIN CORE <span style="font-size:10px;font-weight:500;color:var(--muted);letter-spacing:0">v2.0.26</span></div>
     <div class="header-right">
       <div id="accStatus" class="status-txt">Híd ellenőrzése...</div>
       <button class="btn-clear" onclick="clearChat()">Törlés</button>
@@ -340,7 +340,7 @@
         </div>
         <div class="card">
           <div class="row-between">
-            <div class="card-title">Diagnosztika és önteszt (v2.0.25)</div>
+            <div class="card-title">Diagnosztika és önteszt (v2.0.26)</div>
             <button class="del-btn" onclick="clearDiagLog()">Törlés</button>
           </div>
           <div class="card-sub" id="micDiagText" style="margin-top:6px">Ellenőrzés...</div>
@@ -483,7 +483,7 @@
   var localPendingGoal = null;
   var cachedGroqModel = null;
 
-  var APP_VERSION = '2.0.25';
+  var APP_VERSION = '2.0.26';
   var AUDIO_PROFILES_KEY = 'kain_audio_profiles_v1';
   var DEFAULT_INTERNAL_PROFILE = { baseSpeechRms: 620, noiseMult: 2.65, minSpeechHits: 3, silenceCutMs: 850, duckTargetStep: -1, settleMs: 280 };
   var DEFAULT_BT_PROFILE = { baseSpeechRms: 320, noiseMult: 2.25, minSpeechHits: 2, silenceCutMs: 850, duckTargetStep: 1, settleMs: 380 };
@@ -991,7 +991,7 @@
 
         try {
           async function ytSearch(queryStr, maxRes) {
-            var u = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=' + maxRes + '&q=' + encodeURIComponent(queryStr) + '&key=' + encodeURIComponent(ytKey);
+            var u = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&relevanceLanguage=hu&regionCode=HU&maxResults=' + maxRes + '&q=' + encodeURIComponent(queryStr) + '&key=' + encodeURIComponent(ytKey);
             var r = await fetch(u);
             var d = await r.json();
             if (!r.ok) {
@@ -999,20 +999,31 @@
             }
             return d && Array.isArray(d.items) ? d.items : [];
           }
-          var items = await ytSearch(q, 3);
+          var items = await ytSearch(q, 5);
           var retriedQuery = '';
-          if (!items.length) {
+          var queryHasCjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(q);
+          function pickBestYtItem(list) {
+            if (!Array.isArray(list) || !list.length) return null;
+            if (queryHasCjk) return list[0];
+            for (var yi = 0; yi < list.length; yi++) {
+              var yTitle = decodeEntities((list[yi] && list[yi].snippet && list[yi].snippet.title) || '');
+              if (yTitle && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(yTitle)) return list[yi];
+            }
+            return null;
+          }
+          var item = pickBestYtItem(items);
+          if (!item) {
             var cleanedQ = q
               .replace(/\b(c[ií]m[uű]|sz[aá]m[aá]?t?|dal[aá]?t?|zen[eé]t?|vide[oó]t?|you\s*tube\s*-?on|youtubon|ind[ií]tsd|kapcsold|be|egy|az|a)\b/gi, ' ')
               .replace(/\s+/g, ' ')
               .trim();
-            if (cleanedQ && cleanedQ.toLowerCase() !== q.toLowerCase()) {
+            if (cleanedQ.length >= 4 && cleanedQ.toLowerCase() !== q.toLowerCase()) {
               retriedQuery = cleanedQ;
-              items = await ytSearch(cleanedQ, 3);
+              items = await ytSearch(cleanedQ, 5);
+              item = pickBestYtItem(items);
             }
           }
           if (mySeq !== state.seq || !state.open) return;
-          var item = items[0];
           var vid = item && item.id && item.id.videoId;
           if (!vid) {
             showFallback('Nem találtam beágyazható videót ehhez: „' + q + '”.');
@@ -1885,7 +1896,7 @@
       var playerActuallyPlaying = isPlayerActuallyPlaying();
       var inAwakeWindow = awakeUntil > 0 && Date.now() < awakeUntil;
       if (jarvisMode && playerActuallyPlaying) {
-        var directPlayerCmd = /(teljes\s+k[eé]p(?:erny[oő])?|teljes\s+kijelz[oő]|nagy\s+k[eé]p|tedd\s+(?:ki\s+)?nagyba|rakd\s+(?:ki\s+)?nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd(?:\s+(?:fel|ki|meg))?|maximaliz[aá]l\w*|max\s+m[eé]ret|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kicsire|kis\s+m[eé]ret|vedd\s+le\s+(?:a\s+)?vide[oó]t|z[aá]r(?:d|t|ja|va)?[,\s]+(?:be\s+)?(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|hanger[oő]\s+(?:max|maximum|min|minimum|nulla)|(?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|halkabb(?:ra|an)?|halk[ií]ts(?:d)?|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?|hanger[oő]t?\s+(?:feljebb|lejjebb|fel|le)|hang\s*(?:feljebb|lejjebb|fel|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|feljebb|fejbe|le|fel)|(?:plusz|m[eé]g|m[ií]nusz)\s*\d{1,3}|[aá]ll[ií]tsd\s+\d{1,3}|^(?:sz[uü]net|folytasd|tov[aá]bb|pause|play|[aá]ll[ií]tsd\s+meg)$)/i.test(normTxt);
+        var directPlayerCmd = /(teljes\s+k[eé]p(?:erny[oő])?|teljes\s+kijelz[oő]|nagy\s+k[eé]p|tedd\s+(?:ki\s+)?nagyba|rakd\s+(?:ki\s+)?nagyba|nagyba\s+a\s+youtube|nagy\s+ablak|nagy[ií]tsd(?:\s+(?:fel|ki|meg))?|maximaliz[aá]l\w*|max\s+m[eé]ret|kis\s+ablak|negyed\s+kijelz[oő]|kicsiny[ií]tsd|kicsibe|kicsire|kis\s+m[eé]ret|vedd\s+le\s+(?:a\s+)?vide[oó]t|z[aá]r(?:d|t|ja|va)?[,\s]+(?:be\s+)?(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t|lej[aá]tsz[oó]t)|csukd\s+be\s+(?:a\s+)?(?:you\s*tube|zen[eé]t|vide[oó]t)|you\s*tube\s+bez[aá]r|you\s*tube\s+ki|kapcsold\s+ki\s+a\s+zen[eé]t|zene\s+ki|[aá]ll[ií]tsd\s+le\s+a\s+(?:you\s*tube|zen[eé]t)|[aá]l{1,2}[aá]nd[oó]\s*(?:m[oó]d(?:ot|ba|ban|dal|b[oó]l)?|m[oó]t|mode|besz[eé]d|figyel[eé]s|hallgat[aá]s)|folyamatos\s*(?:m[oó]d|besz[eé]d|figyel[eé]s)|kain\s*m[oó]d|hanger[oő]\s+(?:max|maximum|min|minimum|nulla)|(?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|halkabb(?:ra|an)?|halk[ií]ts(?:d)?|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?|hanger[oő]t?\s+(?:feljebb|lejjebb|fel|le)|hang\s*(?:feljebb|lejjebb|fel|le)|(?:^|\s)vedd\s+(?:m[aá]r\s+)?(?:lejjebb|feljebb|fejbe|le|fel)(?=\s*(?:$|egy\s+kicsit|kicsit|jobban|\d{1,3}\s*(?:%|sz[aá]zal[eé]k)?|(?:a\s+)?(?:hangot|hanger[oő]t?|zen[eé]t)))|(?:plusz|m[eé]g|m[ií]nusz)\s*\d{1,3}|[aá]ll[ií]tsd\s+\d{1,3}|^(?:sz[uü]net|folytasd|tov[aá]bb|pause|play|[aá]ll[ií]tsd\s+meg)$)/i.test(normTxt);
         if (inAwakeWindow) {
           var strippedInAwake = txt.replace(STRIP_TRIGGER_RE, ' ').replace(/\s+/g, ' ').trim();
           if (strippedInAwake.length < 2 && (WAKE_RE.test(txt) || INTERRUPT_RE.test(txt))) {
@@ -2484,8 +2495,8 @@
     var pctMatch = low.match(/(?:állítsd|vedd|tedd|hangerő)(?:\s+(?:már|le|fel|a|az))*\s*(?:hangerőt?\s*)?(?:(?:le|fel)\s+)?(\d{1,3})\s*(?:%|százalék)?(?:\s*[-]?\s*(?:ra|re))?\b/i);
     var isPlusDelta = /\b(?:plusz|m[eé]g)\s*(\d{1,3})\s*(?:%|sz[aá]zal[eé]k)?/i.test(low);
     var isMinusDelta = /\b(?:m[ií]nusz)\s*(\d{1,3})\s*(?:%|sz[aá]zal[eé]k)?/i.test(low);
-    var relUp = isPlusDelta || /((?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|(?:hanger[oő]t?|hang)\s*(?:feljebb|fel)|vedd\s+(?:m[aá]r\s+)?(?:feljebb|fejbe|fel)|feljebb\s+a\s+hanger[oő]|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?)/i.test(low);
-    var relDown = isMinusDelta || /((?:hanger[oő]t?|hang)\s*(?:lejjebb|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|le)|lejjebb\s+a\s+hanger[oő]|halkabb(?:ra|an)?|halk[ií]ts(?:d)?)/i.test(low);
+    var relUp = isPlusDelta || /((?:adj|tegy[eé]l|rakj)\s+(?:m[eé]g\s+)?r[aá]\s+(?:egy\s+kis\s+)?hangot|(?:hanger[oő]t?|hang)\s*(?:feljebb|fel)|vedd\s+(?:m[aá]r\s+)?(?:feljebb|fejbe|fel)(?=\s*(?:$|egy\s+kicsit|kicsit|jobban|\d{1,3}\s*(?:%|sz[aá]zal[eé]k)?|(?:a\s+)?(?:hangot|hanger[oő]t?|zen[eé]t)))|feljebb\s+a\s+hanger[oő]|hangosabb(?:ra|an)?|hangos[ií]ts(?:d)?)/i.test(low);
+    var relDown = isMinusDelta || /((?:hanger[oő]t?|hang)\s*(?:lejjebb|le)|vedd\s+(?:m[aá]r\s+)?(?:lejjebb|le)(?=\s*(?:$|egy\s+kicsit|kicsit|jobban|\d{1,3}\s*(?:%|sz[aá]zal[eé]k)?|(?:a\s+)?(?:hangot|hanger[oő]t?|zen[eé]t)))|lejjebb\s+a\s+hanger[oő]|halkabb(?:ra|an)?|halk[ií]ts(?:d)?)/i.test(low);
     var hasSuffix = /\d{1,3}\s*(?:%|százalék)?\s*[-]?\s*(?:ra|re)\b/i.test(low);
     var directSet = /^(?:hangerő|állítsd\s+(?:a\s+)?hangerőt|tedd\s+(?:a\s+)?hangerőt|állítsd)\s+\d{1,3}/i.test(low);
     if (pctMatch && pctMatch[1] && (hasSuffix || directSet || (!relUp && !relDown))) {
